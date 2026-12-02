@@ -44,6 +44,20 @@ class Phase(StrEnum):
     BUILD = "build"
 
 
+_PACKAGE = Path(__file__).parent
+_INSTRUCTIONS = _PACKAGE / "instructions.md"
+_COMPACTION_PROMPT = _PACKAGE / "conversation" / "compaction.md"
+_COMPACTION_KEEP_LAST_STEPS = 3
+_DEFAULT_CONTEXT_WINDOW = 272_000
+_MAX_STEPS = {Phase.ONBOARDING: 6, Phase.BUILD: 48}
+_TOOL_TIMEOUT_SECONDS = 90.0
+_MAX_PARALLEL_TOOLS = 4
+_MAX_TOOL_OUTPUT_CHARS = 24_000
+# Deck changes, previews and deltas of a long turn must not block the loop
+# while the consumer forwards them to a websocket.
+_STREAM_BUFFER_SIZE = 1024
+
+
 class Agent:
     """Prompster's deck-building agent: one live harnessed session.
 
@@ -197,20 +211,6 @@ class Agent:
             ]
         # Hooks run in mount order: the deck settles before the final reply.
         return [*capabilities, ProviderReplayGuard(), ReplyPlugin()]
-
-
-_PACKAGE = Path(__file__).parent
-_INSTRUCTIONS = _PACKAGE / "instructions.md"
-_COMPACTION_PROMPT = _PACKAGE / "conversation" / "compaction.md"
-_COMPACTION_KEEP_LAST_STEPS = 3
-_DEFAULT_CONTEXT_WINDOW = 272_000
-_MAX_STEPS = {Phase.ONBOARDING: 6, Phase.BUILD: 48}
-_TOOL_TIMEOUT_SECONDS = 90.0
-_MAX_PARALLEL_TOOLS = 4
-_MAX_TOOL_OUTPUT_CHARS = 24_000
-# Deck changes, previews and deltas of a long turn must not block the loop
-# while the consumer forwards them to a websocket.
-_STREAM_BUFFER_SIZE = 1024
 
 
 def _format_tool_error(_call: ToolCall, error: Exception) -> str:

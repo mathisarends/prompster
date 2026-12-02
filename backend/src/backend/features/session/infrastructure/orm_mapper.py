@@ -5,6 +5,7 @@ from backend.features.session.domain import (
     ArtistReference,
     AssistantMessage,
     CompletedCall,
+    Entry,
     FailedCall,
     ImageAttachment,
     OnboardingQuestion,
@@ -14,7 +15,6 @@ from backend.features.session.domain import (
     PlaylistReference,
     PlaylistTrack,
     Session,
-    SessionEntry,
     ToolActionType,
     ToolCall,
     ToolCallSequence,
@@ -27,25 +27,29 @@ from backend.features.session.domain import (
     UserMessageAttachmentKind,
 )
 from backend.platform.database import (
-    PlaylistTrackModel,
-    SessionArtistReferenceModel,
-    SessionAssistantMessageModel,
-    SessionModel,
-    SessionOnboardingQuestionModel,
-    SessionPlaylistModel,
-    SessionPlaylistReferenceModel,
-    SessionToolCallModel,
-    SessionToolCallSequenceModel,
-    SessionUserCurationEventModel,
-    SessionUserMessageAttachmentModel,
-    SessionUserMessageImageAttachmentModel,
-    SessionUserMessageModel,
+    ArtistReferenceRow,
+    AssistantMessageRow,
+    CurationEventRow,
+    ImageAttachmentRow,
+    MessageAttachmentRow,
+    OnboardingQuestionRow,
+    PlaylistReferenceRow,
+    PlaylistRow,
+    PlaylistTrackRow,
+    SessionRow,
+    ToolCallRow,
+    ToolCallSequenceRow,
+    UserMessageRow,
 )
 
+_PENDING_STATE = "pending"
+_COMPLETED_STATE = "completed"
+_FAILED_STATE = "failed"
 
-class SessionOrmMapper:
-    def to_domain(self, orm: SessionModel) -> Session:
-        entries: list[tuple[int, SessionEntry]] = []
+
+class OrmMapper:
+    def to_domain(self, orm: SessionRow) -> Session:
+        entries: list[tuple[int, Entry]] = []
         for row in orm.user_messages:
             entries.append((row.position, self._to_domain_user_message(row)))
         for row in orm.assistant_messages:
@@ -112,12 +116,12 @@ class SessionOrmMapper:
             onboarding_questions=domain_onboarding_questions,
         )
 
-    def to_orm(self, domain: Session) -> SessionModel:
-        orm = SessionModel(id=domain.id)
+    def to_orm(self, domain: Session) -> SessionRow:
+        orm = SessionRow(id=domain.id)
         self.sync(orm=orm, session=domain)
         return orm
 
-    def sync(self, *, orm: SessionModel, session: Session) -> None:
+    def sync(self, *, orm: SessionRow, session: Session) -> None:
         orm.title = session.title
         orm.owner_id = session.owner_id
         orm.is_starred = session.is_starred
@@ -158,7 +162,7 @@ class SessionOrmMapper:
     def _hydrate_user_message_curation_events(
         self,
         *,
-        entries: list[SessionEntry],
+        entries: list[Entry],
         events: list[UserCurationEvent],
     ) -> None:
         for event in events:
@@ -167,7 +171,7 @@ class SessionOrmMapper:
     def _bind_user_curation_event_to_message(
         self,
         *,
-        entries: list[SessionEntry],
+        entries: list[Entry],
         event: UserCurationEvent,
     ) -> None:
         if self._is_user_curation_event_bound(entries=entries, event_id=event.id):
@@ -182,7 +186,7 @@ class SessionOrmMapper:
     def _find_target_user_message_for_event(
         self,
         *,
-        entries: list[SessionEntry],
+        entries: list[Entry],
         event: UserCurationEvent,
     ) -> UserMessage | None:
         for entry in entries:
@@ -193,7 +197,7 @@ class SessionOrmMapper:
     def _is_user_curation_event_bound(
         self,
         *,
-        entries: list[SessionEntry],
+        entries: list[Entry],
         event_id: UUID,
     ) -> bool:
         for entry in entries:
@@ -206,9 +210,9 @@ class SessionOrmMapper:
     def _sync_entries(
         self,
         *,
-        orm: SessionModel,
+        orm: SessionRow,
         session_id: UUID,
-        entries: tuple[SessionEntry, ...],
+        entries: tuple[Entry, ...],
     ) -> None:
         existing_user_rows = {
             row.id: row for row in orm.user_messages if row.id is not None
@@ -219,9 +223,9 @@ class SessionOrmMapper:
         existing_tool_sequence_rows = {
             row.id: row for row in orm.tool_call_sequences if row.id is not None
         }
-        user_rows: list[SessionUserMessageModel] = []
-        assistant_rows: list[SessionAssistantMessageModel] = []
-        tool_sequence_rows: list[SessionToolCallSequenceModel] = []
+        user_rows: list[UserMessageRow] = []
+        assistant_rows: list[AssistantMessageRow] = []
+        tool_sequence_rows: list[ToolCallSequenceRow] = []
 
         for position, entry in enumerate(entries):
             match entry:
@@ -237,7 +241,7 @@ class SessionOrmMapper:
                 case AssistantMessage():
                     row = existing_assistant_rows.get(entry.id)
                     if row is None:
-                        row = SessionAssistantMessageModel(id=entry.id)
+                        row = AssistantMessageRow(id=entry.id)
                     row.session_id = session_id
                     row.position = position
                     row.content = entry.content
@@ -263,12 +267,12 @@ class SessionOrmMapper:
         message: UserMessage,
         session_id: UUID,
         position: int,
-        existing_message: SessionUserMessageModel | None = None,
-    ) -> SessionUserMessageModel:
+        existing_message: UserMessageRow | None = None,
+    ) -> UserMessageRow:
         orm_message = (
             existing_message
             if existing_message is not None
-            else SessionUserMessageModel(id=message.id)
+            else UserMessageRow(id=message.id)
         )
         orm_message.session_id = session_id
         orm_message.position = position
@@ -304,12 +308,12 @@ class SessionOrmMapper:
         attachment: UserMessageAttachment,
         user_message_id: UUID,
         position: int,
-        existing_attachment: SessionUserMessageAttachmentModel | None = None,
-    ) -> SessionUserMessageAttachmentModel:
+        existing_attachment: MessageAttachmentRow | None = None,
+    ) -> MessageAttachmentRow:
         orm_attachment = (
             existing_attachment
             if existing_attachment is not None
-            else SessionUserMessageAttachmentModel()
+            else MessageAttachmentRow()
         )
         orm_attachment.user_message_id = user_message_id
         orm_attachment.position = position
@@ -326,12 +330,12 @@ class SessionOrmMapper:
         *,
         attachment: ImageAttachment,
         user_message_id: UUID,
-        existing_attachment: SessionUserMessageImageAttachmentModel | None = None,
-    ) -> SessionUserMessageImageAttachmentModel:
+        existing_attachment: ImageAttachmentRow | None = None,
+    ) -> ImageAttachmentRow:
         orm_attachment = (
             existing_attachment
             if existing_attachment is not None
-            else SessionUserMessageImageAttachmentModel(id=attachment.id)
+            else ImageAttachmentRow(id=attachment.id)
         )
         orm_attachment.user_message_id = user_message_id
         orm_attachment.storage_key = attachment.storage_key
@@ -344,7 +348,7 @@ class SessionOrmMapper:
     def _sync_user_curation_events(
         self,
         *,
-        orm: SessionModel,
+        orm: SessionRow,
         session_id: UUID,
         events: tuple[UserCurationEvent, ...],
     ) -> None:
@@ -352,11 +356,11 @@ class SessionOrmMapper:
             row.id: row for row in orm.user_curation_events if row.id is not None
         }
 
-        user_curation_event_rows: list[SessionUserCurationEventModel] = []
+        user_curation_event_rows: list[CurationEventRow] = []
         for position, event in enumerate(events):
             row = existing_user_curation_event_rows.get(event.id)
             if row is None:
-                row = SessionUserCurationEventModel(id=event.id)
+                row = CurationEventRow(id=event.id)
             row.session_id = session_id
             row.position = position
             row.event_type = event.event_type.value
@@ -375,17 +379,17 @@ class SessionOrmMapper:
     def _sync_playlist_references(
         self,
         *,
-        orm: SessionModel,
+        orm: SessionRow,
         session_id: UUID,
         references: tuple[PlaylistReference, ...],
     ) -> None:
         existing_rows = {row.id: row for row in orm.playlist_references if row.id}
 
-        rows: list[SessionPlaylistReferenceModel] = []
+        rows: list[PlaylistReferenceRow] = []
         for position, reference in enumerate(references):
             row = existing_rows.get(reference.id)
             if row is None:
-                row = SessionPlaylistReferenceModel(id=reference.id)
+                row = PlaylistReferenceRow(id=reference.id)
             row.session_id = session_id
             row.position = position
             row.spotify_playlist_id = reference.spotify_playlist_id
@@ -401,17 +405,17 @@ class SessionOrmMapper:
     def _sync_artist_references(
         self,
         *,
-        orm: SessionModel,
+        orm: SessionRow,
         session_id: UUID,
         references: tuple[ArtistReference, ...],
     ) -> None:
         existing_rows = {row.id: row for row in orm.artist_references if row.id}
 
-        rows: list[SessionArtistReferenceModel] = []
+        rows: list[ArtistReferenceRow] = []
         for position, reference in enumerate(references):
             row = existing_rows.get(reference.id)
             if row is None:
-                row = SessionArtistReferenceModel(id=reference.id)
+                row = ArtistReferenceRow(id=reference.id)
             row.session_id = session_id
             row.position = position
             row.spotify_artist_id = reference.spotify_artist_id
@@ -428,17 +432,17 @@ class SessionOrmMapper:
     def _sync_onboarding_questions(
         self,
         *,
-        orm: SessionModel,
+        orm: SessionRow,
         session_id: UUID,
         questions: tuple[OnboardingQuestion, ...],
     ) -> None:
         existing_rows = {row.id: row for row in orm.onboarding_questions if row.id}
 
-        rows: list[SessionOnboardingQuestionModel] = []
+        rows: list[OnboardingQuestionRow] = []
         for question in questions:
             row = existing_rows.get(question.id)
             if row is None:
-                row = SessionOnboardingQuestionModel(id=question.id)
+                row = OnboardingQuestionRow(id=question.id)
             row.session_id = session_id
             row.sequence_number = question.sequence_number
             row.question_text = question.question_text
@@ -474,7 +478,7 @@ class SessionOrmMapper:
         return latest
 
     def _to_domain_user_curation_event(
-        self, row: SessionUserCurationEventModel
+        self, row: CurationEventRow
     ) -> UserCurationEvent | None:
         try:
             event_type = UserCurationEventType(row.event_type)
@@ -495,7 +499,7 @@ class SessionOrmMapper:
         )
 
     def _to_domain_playlist_reference(
-        self, row: SessionPlaylistReferenceModel
+        self, row: PlaylistReferenceRow
     ) -> PlaylistReference:
         return PlaylistReference.restore(
             id=row.id,
@@ -507,9 +511,7 @@ class SessionOrmMapper:
             total_tracks=row.total_tracks,
         )
 
-    def _to_domain_artist_reference(
-        self, row: SessionArtistReferenceModel
-    ) -> ArtistReference:
+    def _to_domain_artist_reference(self, row: ArtistReferenceRow) -> ArtistReference:
         return ArtistReference.restore(
             id=row.id,
             created_at=row.created_at,
@@ -522,7 +524,7 @@ class SessionOrmMapper:
         )
 
     def _to_domain_onboarding_question(
-        self, row: SessionOnboardingQuestionModel
+        self, row: OnboardingQuestionRow
     ) -> OnboardingQuestion:
         return OnboardingQuestion.restore(
             id=row.id,
@@ -540,7 +542,7 @@ class SessionOrmMapper:
             answered_at=row.answered_at,
         )
 
-    def _to_domain_user_message(self, row: SessionUserMessageModel) -> UserMessage:
+    def _to_domain_user_message(self, row: UserMessageRow) -> UserMessage:
         attachments = sorted(row.attachments, key=lambda item: item.position)
         image_attachments = sorted(
             row.image_attachments,
@@ -564,7 +566,7 @@ class SessionOrmMapper:
 
     def _to_domain_user_message_attachment(
         self,
-        row: SessionUserMessageAttachmentModel,
+        row: MessageAttachmentRow,
     ) -> UserMessageAttachment:
         return UserMessageAttachment(
             kind=UserMessageAttachmentKind(row.kind),
@@ -577,7 +579,7 @@ class SessionOrmMapper:
 
     def _to_domain_user_message_image_attachment(
         self,
-        row: SessionUserMessageImageAttachmentModel,
+        row: ImageAttachmentRow,
     ) -> ImageAttachment:
         return ImageAttachment.restore(
             id=row.id,
@@ -589,14 +591,14 @@ class SessionOrmMapper:
         )
 
     def _to_domain_assistant_message(
-        self, row: SessionAssistantMessageModel
+        self, row: AssistantMessageRow
     ) -> AssistantMessage:
         return AssistantMessage.restore(
             id=row.id, created_at=row.created_at, content=row.content
         )
 
     def _to_domain_tool_call_sequence(
-        self, row: SessionToolCallSequenceModel
+        self, row: ToolCallSequenceRow
     ) -> ToolCallSequence:
         calls = sorted(row.calls, key=lambda c: c.position)
         domain_calls = [self._to_domain_tool_call(call) for call in calls]
@@ -607,7 +609,7 @@ class SessionOrmMapper:
             label=row.label,
         )
 
-    def _to_domain_tool_call(self, row: SessionToolCallModel) -> ToolCall:
+    def _to_domain_tool_call(self, row: ToolCallRow) -> ToolCall:
         function = ToolFunction(
             name=row.function_name,
             arguments=row.function_arguments or {},
@@ -632,12 +634,12 @@ class SessionOrmMapper:
         sequence: ToolCallSequence,
         session_id: UUID,
         position: int,
-        existing_sequence: SessionToolCallSequenceModel | None = None,
-    ) -> SessionToolCallSequenceModel:
+        existing_sequence: ToolCallSequenceRow | None = None,
+    ) -> ToolCallSequenceRow:
         orm = (
             existing_sequence
             if existing_sequence is not None
-            else SessionToolCallSequenceModel(id=sequence.id)
+            else ToolCallSequenceRow(id=sequence.id)
         )
         orm.session_id = session_id
         orm.position = position
@@ -662,8 +664,8 @@ class SessionOrmMapper:
         call: ToolCall,
         sequence_id: UUID,
         position: int,
-        existing_call: SessionToolCallModel | None = None,
-    ) -> SessionToolCallModel:
+        existing_call: ToolCallRow | None = None,
+    ) -> ToolCallRow:
         if isinstance(call, CompletedCall):
             state, result, error = _COMPLETED_STATE, call.result, None
             result_items = self._to_orm_tool_result_items(call.items)
@@ -674,7 +676,7 @@ class SessionOrmMapper:
             state, result, error = _PENDING_STATE, None, None
             result_items = None
 
-        orm = existing_call if existing_call is not None else SessionToolCallModel()
+        orm = existing_call if existing_call is not None else ToolCallRow()
         orm.sequence_id = sequence_id
         orm.position = position
         orm.call_id = call.id
@@ -734,8 +736,8 @@ class SessionOrmMapper:
         *,
         domain_playlist: Playlist | None,
         session_id: UUID,
-        existing_playlist: SessionPlaylistModel | None = None,
-    ) -> SessionPlaylistModel | None:
+        existing_playlist: PlaylistRow | None = None,
+    ) -> PlaylistRow | None:
         if domain_playlist is None:
             return None
 
@@ -743,7 +745,7 @@ class SessionOrmMapper:
             existing_playlist
             if existing_playlist is not None
             and existing_playlist.id == domain_playlist.id
-            else SessionPlaylistModel(id=domain_playlist.id)
+            else PlaylistRow(id=domain_playlist.id)
         )
         orm_playlist.session_id = session_id
         orm_playlist.name = domain_playlist.name
@@ -764,7 +766,7 @@ class SessionOrmMapper:
 
     def _to_domain_playlist(
         self,
-        orm_playlist: SessionPlaylistModel | None,
+        orm_playlist: PlaylistRow | None,
     ) -> Playlist | None:
         if orm_playlist is None:
             return None
@@ -785,12 +787,12 @@ class SessionOrmMapper:
         track: PlaylistTrack,
         playlist_id: UUID,
         position: int,
-        existing_track: PlaylistTrackModel | None = None,
-    ) -> PlaylistTrackModel:
+        existing_track: PlaylistTrackRow | None = None,
+    ) -> PlaylistTrackRow:
         orm = (
             existing_track
             if existing_track is not None
-            else PlaylistTrackModel(id=track.id)
+            else PlaylistTrackRow(id=track.id)
         )
         orm.playlist_id = playlist_id
         orm.position = position
@@ -802,7 +804,7 @@ class SessionOrmMapper:
         orm.created_at = track.created_at
         return orm
 
-    def _to_domain_track(self, orm_track: PlaylistTrackModel) -> PlaylistTrack:
+    def _to_domain_track(self, orm_track: PlaylistTrackRow) -> PlaylistTrack:
         if orm_track.year is None:
             raise ValueError(f"Playlist track {orm_track.id} is missing required year.")
 
@@ -815,8 +817,3 @@ class SessionOrmMapper:
             spotify_uri=orm_track.spotify_uri,
             cover_url=orm_track.cover_url,
         )
-
-
-_PENDING_STATE = "pending"
-_COMPLETED_STATE = "completed"
-_FAILED_STATE = "failed"

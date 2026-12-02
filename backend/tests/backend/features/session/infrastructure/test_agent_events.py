@@ -29,20 +29,20 @@ from harnessed.events.completion import TurnResultEvent
 from harnessed.models import StopReason, ToolCall, ToolResult
 
 from backend.features.session.application import (
-    SessionRunnerAssistantMessage,
-    SessionRunnerAssistantMessageChunk,
-    SessionRunnerCancelled,
-    SessionRunnerContextCompacted,
-    SessionRunnerPlaylistTracksAdded,
-    SessionRunnerPlaylistTracksRemoved,
-    SessionRunnerPlaylistTracksReplaced,
-    SessionRunnerPlaylistUpdated,
-    SessionRunnerQuestionAsked,
-    SessionRunnerRunStatusChanged,
-    SessionRunnerSuspendedForInput,
-    SessionRunnerToolCallCompleted,
-    SessionRunnerToolCallSequenceStarted,
-    SessionRunnerToolCallStarted,
+    RunnerAssistantMessage,
+    RunnerAssistantMessageChunk,
+    RunnerCancelled,
+    RunnerContextCompacted,
+    RunnerPlaylistTracksAdded,
+    RunnerPlaylistTracksRemoved,
+    RunnerPlaylistTracksReplaced,
+    RunnerPlaylistUpdated,
+    RunnerQuestionAsked,
+    RunnerStatusChanged,
+    RunnerSuspendedForInput,
+    RunnerToolCallCompleted,
+    RunnerToolCallSequenceStarted,
+    RunnerToolCallStarted,
 )
 from backend.features.session.domain import RunStatus, ToolActionType
 from backend.features.session.infrastructure.agent_events import (
@@ -78,8 +78,8 @@ def test_text_deltas_and_replies_map_to_assistant_messages() -> None:
     ]
 
     assert events == [
-        SessionRunnerAssistantMessageChunk(chunk="Hal"),
-        SessionRunnerAssistantMessage(content="Hallo"),
+        RunnerAssistantMessageChunk(chunk="Hal"),
+        RunnerAssistantMessage(content="Hallo"),
     ]
 
 
@@ -95,9 +95,9 @@ def test_announced_call_starts_a_labelled_tool_call() -> None:
         )
     )
 
-    assert events[0] == SessionRunnerToolCallSequenceStarted(label="Recherche")
+    assert events[0] == RunnerToolCallSequenceStarted(label="Recherche")
     started = events[1]
-    assert isinstance(started, SessionRunnerToolCallStarted)
+    assert isinstance(started, RunnerToolCallStarted)
     assert started.call.id == "call-1"
     assert dict(started.call.function.arguments) == {"query": "a-ha"}
     assert started.call.function.status_label == "Suche Tracks: a-ha"
@@ -115,7 +115,7 @@ def test_finished_call_carries_the_previews_its_tool_found() -> None:
 
     [completed] = mapper.map(_finished(_SEARCH, "<track />"))
 
-    assert isinstance(completed, SessionRunnerToolCallCompleted)
+    assert isinstance(completed, RunnerToolCallCompleted)
     assert completed.result == "<track />"
     assert len(completed.items) == 10
     assert completed.items[0].track_uri == "spotify:track:0"
@@ -145,13 +145,13 @@ def test_deck_events_map_to_playlist_changes() -> None:
         )
     )
 
-    assert isinstance(created, SessionRunnerPlaylistUpdated)
+    assert isinstance(created, RunnerPlaylistUpdated)
     assert created.playlist.id == UUID(_DECK_ID)
-    assert isinstance(added, SessionRunnerPlaylistTracksAdded)
+    assert isinstance(added, RunnerPlaylistTracksAdded)
     assert added.tracks[0].id == UUID(_TRACK_ID)
-    assert isinstance(removed, SessionRunnerPlaylistTracksRemoved)
+    assert isinstance(removed, RunnerPlaylistTracksRemoved)
     assert removed.track_ids == [UUID(_TRACK_ID)]
-    assert isinstance(replaced, SessionRunnerPlaylistTracksReplaced)
+    assert isinstance(replaced, RunnerPlaylistTracksReplaced)
     assert replaced.replacements[0].track.id == UUID(int=3)
 
 
@@ -172,8 +172,8 @@ def test_only_the_last_onboarding_question_suspends_the_run() -> None:
     asked = ask(is_last=False)
     suspended = ask(is_last=True)
 
-    assert isinstance(asked, SessionRunnerQuestionAsked)
-    assert isinstance(suspended, SessionRunnerSuspendedForInput)
+    assert isinstance(asked, RunnerQuestionAsked)
+    assert isinstance(suspended, RunnerSuspendedForInput)
     assert suspended.options == ["Freunde", "Familie"]
     assert suspended.is_last_question is True
 
@@ -191,10 +191,10 @@ def test_compaction_reports_its_status_and_result() -> None:
         )
     )
 
-    assert started == [SessionRunnerRunStatusChanged(status=RunStatus.COMPACTING)]
+    assert started == [RunnerStatusChanged(status=RunStatus.COMPACTING)]
     assert finished == [
-        SessionRunnerContextCompacted(tokens_before=900, tokens_after=200),
-        SessionRunnerRunStatusChanged(status=RunStatus.RUNNING),
+        RunnerContextCompacted(tokens_before=900, tokens_after=200),
+        RunnerStatusChanged(status=RunStatus.RUNNING),
     ]
 
 
@@ -206,10 +206,10 @@ def test_pause_and_resume_change_the_run_status_once() -> None:
 
     assert status(SessionStatus.RUNNING) == []
     assert status(SessionStatus.PAUSED) == [
-        SessionRunnerRunStatusChanged(status=RunStatus.PAUSED)
+        RunnerStatusChanged(status=RunStatus.PAUSED)
     ]
     assert status(SessionStatus.RUNNING) == [
-        SessionRunnerRunStatusChanged(status=RunStatus.RUNNING)
+        RunnerStatusChanged(status=RunStatus.RUNNING)
     ]
     assert status(SessionStatus.IDLE) == []
 
@@ -218,5 +218,5 @@ def test_only_interrupted_turns_are_cancelled() -> None:
     mapper = AgentRunEventMapper()
 
     assert mapper.map(_turn_result(StopReason.END)) == []
-    assert mapper.map(_turn_result(StopReason.ABORTED)) == [SessionRunnerCancelled()]
-    assert mapper.map(_turn_result(StopReason.STOPPED)) == [SessionRunnerCancelled()]
+    assert mapper.map(_turn_result(StopReason.ABORTED)) == [RunnerCancelled()]
+    assert mapper.map(_turn_result(StopReason.STOPPED)) == [RunnerCancelled()]

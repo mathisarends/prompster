@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.features.user.domain import AuthIdentity, AuthProvider, User
 from backend.features.user.infrastructure.repository import SqlUserRepository
-from backend.platform.database import AuthIdentityModel, UserModel
+from backend.platform.database import AuthIdentityRow, UserRow
 
 
 def test_create_with_auth_identity_flushes_user_before_identity_insert() -> None:
@@ -27,8 +27,8 @@ def test_create_with_auth_identity_flushes_user_before_identity_insert() -> None
         repository.create_with_auth_identity(user=user, auth_identity=auth_identity)
     )
 
-    assert isinstance(session.add.call_args_list[0].args[0], UserModel)
-    assert isinstance(session.add.call_args_list[1].args[0], AuthIdentityModel)
+    assert isinstance(session.add.call_args_list[0].args[0], UserRow)
+    assert isinstance(session.add.call_args_list[1].args[0], AuthIdentityRow)
     assert session.mock_calls[0][0] == "add"
     assert session.mock_calls[1][0] == "flush"
     assert session.mock_calls[2][0] == "add"

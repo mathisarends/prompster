@@ -16,6 +16,22 @@ class ActionType(StrEnum):
     SELF_REVIEW = "self_review"
 
 
+_ACTION_TYPES = {
+    "search_tracks": ActionType.SEARCH_TRACKS,
+    "search_playlists": ActionType.SEARCH_PLAYLISTS,
+    "add_deck_tracks": ActionType.ADD_DECK_TRACKS,
+    "remove_deck_tracks": ActionType.REMOVE_DECK_TRACKS,
+    "replace_deck_tracks": ActionType.REPLACE_DECK_TRACKS,
+    "get_spotify_playlist_tracks": ActionType.GET_SPOTIFY_PLAYLIST_TRACKS,
+    "review_deck": ActionType.SELF_REVIEW,
+}
+_DERIVED_STATUS_TOOLS = frozenset(
+    {"search_tracks", "search_playlists", "get_spotify_playlist_tracks"}
+)
+_MAX_LABEL_LENGTH = 80
+_MAX_VALUE_LENGTH = 32
+
+
 class StatusLabel(BaseModel):
     """UI status for tools whose label cannot be derived from their arguments."""
 
@@ -70,22 +86,6 @@ def batch_label(calls: Sequence[ToolCall]) -> str | None:
         if (status := status_label(call)) is not None:
             return status
     return None
-
-
-_ACTION_TYPES = {
-    "search_tracks": ActionType.SEARCH_TRACKS,
-    "search_playlists": ActionType.SEARCH_PLAYLISTS,
-    "add_deck_tracks": ActionType.ADD_DECK_TRACKS,
-    "remove_deck_tracks": ActionType.REMOVE_DECK_TRACKS,
-    "replace_deck_tracks": ActionType.REPLACE_DECK_TRACKS,
-    "get_spotify_playlist_tracks": ActionType.GET_SPOTIFY_PLAYLIST_TRACKS,
-    "review_deck": ActionType.SELF_REVIEW,
-}
-_DERIVED_STATUS_TOOLS = frozenset(
-    {"search_tracks", "search_playlists", "get_spotify_playlist_tracks"}
-)
-_MAX_LABEL_LENGTH = 80
-_MAX_VALUE_LENGTH = 32
 
 
 def _derived_label(prefix: str, value: object) -> str | None:

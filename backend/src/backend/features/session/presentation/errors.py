@@ -4,18 +4,18 @@ from fastapi_canon import Error
 from backend.features.session.application import InvalidImageAttachmentError
 from backend.features.session.domain import (
     ArtistReferenceNotFoundError,
-    InvalidSessionPhaseTransitionError,
+    EmptyPlaylistError,
+    InvalidPhaseTransitionError,
     NoCurrentAssistantMessageError,
     NoPendingToolCallSequenceError,
+    NoSpotifyTracksError,
     PendingToolCallsError,
     PlaylistReferenceNotFoundError,
     PlaylistTrackLimitExceededError,
     PlaylistTrackNotFoundError,
     SessionAccessDeniedError,
-    SessionExportRequiresSpotifyConnectionError,
     SessionNotFoundError,
-    SessionPlaylistEmptyError,
-    SessionPlaylistMissingSpotifyTracksError,
+    SpotifyConnectionRequiredError,
     ToolCallAlreadyResolvedError,
     ToolCallNotFoundError,
     UserCurationEventAlreadyConsumedError,
@@ -44,7 +44,7 @@ SESSION_ACCESS_DENIED_ERROR = Error(
     code="session_access_denied",
 )
 INVALID_SESSION_PHASE_TRANSITION_ERROR = Error(
-    InvalidSessionPhaseTransitionError,
+    InvalidPhaseTransitionError,
     status=status.HTTP_409_CONFLICT,
     code="invalid_session_phase_transition",
 )
@@ -69,19 +69,19 @@ _ARTIST_REFERENCE_NOT_FOUND_ERROR = Error(
     code="artist_reference_not_found",
 )
 SESSION_PLAYLIST_EMPTY_ERROR = Error(
-    SessionPlaylistEmptyError,
+    EmptyPlaylistError,
     status=status.HTTP_400_BAD_REQUEST,
     code="session_playlist_empty",
     title="Session playlist is empty",
 )
 SESSION_PLAYLIST_MISSING_SPOTIFY_TRACKS_ERROR = Error(
-    SessionPlaylistMissingSpotifyTracksError,
+    NoSpotifyTracksError,
     status=status.HTTP_400_BAD_REQUEST,
     code="session_playlist_missing_spotify_tracks",
     title="Session playlist has no Spotify tracks",
 )
 SESSION_EXPORT_REQUIRES_SPOTIFY_CONNECTION_ERROR = Error(
-    SessionExportRequiresSpotifyConnectionError,
+    SpotifyConnectionRequiredError,
     status=status.HTTP_409_CONFLICT,
     code="session_export_requires_spotify_connection",
     title="Spotify connection required",

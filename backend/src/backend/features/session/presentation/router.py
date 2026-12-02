@@ -7,7 +7,7 @@ from backend.features.session.application import (
     Conversation,
     ExportPlaylistPdf,
     ResolveImageUrls,
-    SessionService,
+    Sessions,
 )
 from backend.features.session.presentation.errors import (
     INVALID_SESSION_PHASE_TRANSITION_ERROR,
@@ -58,7 +58,7 @@ router = APIRouter(
 )
 async def list_sessions(
     current_user: Inject[AuthenticatedUser],
-    service: Inject[SessionService],
+    service: Inject[Sessions],
     q: str | None = Query(default=None, min_length=1, max_length=120),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
@@ -86,7 +86,7 @@ async def list_sessions(
 async def get_session_by_id(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
-    service: Inject[SessionService],
+    service: Inject[Sessions],
     resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
     session = await service.get_by_id(
@@ -108,7 +108,7 @@ async def get_session_by_id(
 )
 async def create_session(
     current_user: Inject[AuthenticatedUser],
-    service: Inject[SessionService],
+    service: Inject[Sessions],
     resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
     session = await service.create(
@@ -231,7 +231,7 @@ async def add_session_playlist_track(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     body: AddPlaylistTrackRequest,
-    service: Inject[SessionService],
+    service: Inject[Sessions],
 ) -> PlaylistTrackResponse:
     track = await service.add_track(
         session_id=session_id,
@@ -263,7 +263,7 @@ async def add_session_spotify_playlist_track(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     body: AddSpotifyPlaylistTrackRequest,
-    service: Inject[SessionService],
+    service: Inject[Sessions],
     spotify_search: Inject[SpotifySearch],
 ) -> PlaylistTrackResponse:
     spotify_track = await spotify_search.get_track(spotify_uri=body.spotify_uri)
@@ -295,7 +295,7 @@ async def remove_session_playlist_track(
     session_id: UUID,
     track_id: UUID,
     current_user: Inject[AuthenticatedUser],
-    service: Inject[SessionService],
+    service: Inject[Sessions],
 ) -> Response:
     await service.remove_track(
         session_id=session_id,
@@ -322,7 +322,7 @@ async def restore_session_user_curation_event(
     session_id: UUID,
     event_id: UUID,
     current_user: Inject[AuthenticatedUser],
-    service: Inject[SessionService],
+    service: Inject[Sessions],
     resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
     session = await service.restore_user_curation_event(
@@ -385,7 +385,7 @@ async def update_session(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     body: SessionUpdateRequest,
-    service: Inject[SessionService],
+    service: Inject[Sessions],
     resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
     session = await service.update(
@@ -413,7 +413,7 @@ async def update_session(
 async def star_session(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
-    service: Inject[SessionService],
+    service: Inject[Sessions],
     resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
     session = await service.star(
@@ -440,7 +440,7 @@ async def star_session(
 async def unstar_session(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
-    service: Inject[SessionService],
+    service: Inject[Sessions],
     resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
     session = await service.unstar(
@@ -466,7 +466,7 @@ async def unstar_session(
 async def delete_session(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
-    service: Inject[SessionService],
+    service: Inject[Sessions],
 ) -> Response:
     await service.delete(session_id=session_id, user_id=current_user.id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

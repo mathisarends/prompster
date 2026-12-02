@@ -2,7 +2,7 @@ from pydantic_ai import Agent
 from pydantic_ai.models import Model
 
 from backend.features.session.application import (
-    SessionTitleGenerator,
+    TitleGenerator,
 )
 
 _INSTRUCTIONS = (
@@ -11,7 +11,7 @@ _INSTRUCTIONS = (
 )
 
 
-class LLMSessionTitleGenerator(SessionTitleGenerator):
+class LLMTitleGenerator(TitleGenerator):
     def __init__(self, llm: Model) -> None:
         self._llm = llm
         self._agent = Agent(llm, instructions=_INSTRUCTIONS)

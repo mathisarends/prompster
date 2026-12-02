@@ -9,7 +9,7 @@ from backend.features.session.domain import (
     AssistantMessage,
     CompletedCall,
     FailedCall,
-    InvalidSessionPhaseTransitionError,
+    InvalidPhaseTransitionError,
     NoCurrentAssistantMessageError,
     NoPendingToolCallSequenceError,
     OnboardingQuestionSelectionMode,
@@ -135,7 +135,7 @@ class TestSessionDomainSession:
             owner_id=owner_id,
             phase=Phase.BUILD,
         )
-        with pytest.raises(InvalidSessionPhaseTransitionError):
+        with pytest.raises(InvalidPhaseTransitionError):
             session.advance_to_building_phase()
 
     def test_advance_to_building_phase_rejects_unanswered_onboarding_questions(
@@ -144,7 +144,7 @@ class TestSessionDomainSession:
         session.add_onboarding_question(question_text="Fuer wen?")
 
         with pytest.raises(
-            InvalidSessionPhaseTransitionError,
+            InvalidPhaseTransitionError,
             match="onboarding questions are unanswered",
         ):
             session.advance_to_building_phase()

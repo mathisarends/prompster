@@ -10,16 +10,16 @@ from backend.features.oauth_connections.domain import (
 from backend.features.oauth_connections.infrastructure.cipher import (
     OAuthTokenCipher,
 )
-from backend.platform.database import OAuthConnectionModel, Repository
+from backend.platform.database import OAuthConnectionRow, Repository
 from backend.shared.oauth_provider import OAuthProvider
 
 
 class SqlOAuthConnectionRepository(
-    Repository[OAuthConnectionModel, OAuthConnection],
+    Repository[OAuthConnectionRow, OAuthConnection],
     OAuthConnectionRepository,
 ):
     def __init__(self, session: AsyncSession, token_cipher: OAuthTokenCipher) -> None:
-        super().__init__(session=session, model=OAuthConnectionModel)
+        super().__init__(session=session, model=OAuthConnectionRow)
         self._token_cipher = token_cipher
 
     async def get(
@@ -44,7 +44,7 @@ class SqlOAuthConnectionRepository(
     async def exists(self, *, user_id: UUID, provider: OAuthProvider) -> bool:
         return await super().exists(user_id=user_id, provider=provider.value)
 
-    def _to_domain(self, orm: OAuthConnectionModel) -> OAuthConnection:
+    def _to_domain(self, orm: OAuthConnectionRow) -> OAuthConnection:
         return OAuthConnection.restore(
             id=orm.id,
             created_at=orm.created_at,
@@ -57,8 +57,8 @@ class SqlOAuthConnectionRepository(
             is_premium=orm.is_premium,
         )
 
-    def _to_orm(self, domain: OAuthConnection) -> OAuthConnectionModel:
-        return OAuthConnectionModel(
+    def _to_orm(self, domain: OAuthConnection) -> OAuthConnectionRow:
+        return OAuthConnectionRow(
             id=domain.id,
             created_at=domain.created_at,
             user_id=domain.user_id,

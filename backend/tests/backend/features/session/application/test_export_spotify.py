@@ -17,8 +17,8 @@ from backend.features.session.application import (
 )
 from backend.features.session.domain import (
     Session,
-    SessionExportRequiresSpotifyConnectionError,
     SessionRepository,
+    SpotifyConnectionRequiredError,
 )
 from backend.features.user.domain import SpotifyAccount, User, UserRepository
 
@@ -278,7 +278,7 @@ class TestSessionSpotifyPlaylistExporter:
         )
 
         with pytest.raises(
-            SessionExportRequiresSpotifyConnectionError,
+            SpotifyConnectionRequiredError,
             match="no connected Spotify account",
         ):
             asyncio.run(exporter.export(session_id=session.id, user_id=owner_id))
@@ -301,7 +301,7 @@ class TestSessionSpotifyPlaylistExporter:
         )
 
         with pytest.raises(
-            SessionExportRequiresSpotifyConnectionError,
+            SpotifyConnectionRequiredError,
             match="no connected Spotify account",
         ):
             asyncio.run(

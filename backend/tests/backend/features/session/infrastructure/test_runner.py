@@ -20,15 +20,15 @@ from backend.features.llm.domain import (
     ModelPresentation,
 )
 from backend.features.session.application import (
-    ActiveSessionRunStore,
     Conversation,
     MessageAttachmentStore,
-    SessionRunner,
-    SessionRunnerAssistantMessage,
-    SessionRunnerCancelled,
-    SessionRunnerEvent,
-    SessionTitleGenerator,
+    Runner,
+    RunnerAssistantMessage,
+    RunnerCancelled,
+    RunnerEvent,
+    RunStore,
     StoredAttachment,
+    TitleGenerator,
 )
 from backend.features.session.domain import (
     Phase,
@@ -42,8 +42,8 @@ from backend.features.session.infrastructure.checkpoints import (
     SqlAgentCheckpointStore,
 )
 from backend.features.session.infrastructure.runner import (
+    AgentRunner,
     AgentRuntimeRegistry,
-    AgentSessionRunner,
 )
 
 _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)
@@ -69,30 +69,30 @@ class _SessionRepositoryStub(SessionRepository):
         return None
 
 
-class _EmptyRunner(SessionRunner):
+class _EmptyRunner(Runner):
     async def run(
         self,
         *,
         session: Session,
         model_id: str | None = None,
-    ) -> AsyncIterator[SessionRunnerEvent]:
+    ) -> AsyncIterator[RunnerEvent]:
         if False:
             yield
 
 
-class _TitleGeneratorStub(SessionTitleGenerator):
+class _TitleGeneratorStub(TitleGenerator):
     async def generate(self, initial_prompt: str) -> str:
         return "Deck"
 
 
-class _CancelledRunner(SessionRunner):
+class _CancelledRunner(Runner):
     async def run(
         self,
         *,
         session: Session,
         model_id: str | None = None,
-    ) -> AsyncIterator[SessionRunnerEvent]:
-        yield SessionRunnerCancelled()
+    ) -> AsyncIterator[RunnerEvent]:
+        yield RunnerCancelled()
 
 
 class _MessageAttachmentStoreStub(MessageAttachmentStore):
@@ -283,7 +283,7 @@ class _MemoryCheckpointStore(SqlAgentCheckpointStore):
         self.checkpoint = AgentCheckpoint(state=state, execution=commit.execution)
 
 
-class _MemoryActiveRuns(ActiveSessionRunStore):
+class _MemoryActiveRuns(RunStore):
     def __init__(self) -> None:
         self.runs: dict[UUID, UUID] = {}
 
@@ -323,15 +323,13 @@ def _replying_model(prompts: list[list[str]], reply: str) -> FunctionModel:
     return FunctionModel(stream_function=stream, model_name="scripted")
 
 
-def _runner(
-    llm: FunctionModel, checkpoints: SqlAgentCheckpointStore
-) -> AgentSessionRunner:
+def _runner(llm: FunctionModel, checkpoints: SqlAgentCheckpointStore) -> AgentRunner:
     model = LLMModelInfo(
         id="scripted",
         provider_model="scripted",
         presentation=ModelPresentation(label="Scripted", profile="test", order=0),
     )
-    return AgentSessionRunner(
+    return AgentRunner(
         llm=llm,
         chat_models=cast(ChatModels, None),
         spotify=cast(SpotifyClient, SimpleNamespace(http=_SpotifyHttp())),
@@ -345,11 +343,11 @@ def _runner(
     )
 
 
-async def _run(runner: AgentSessionRunner, session: Session) -> list[object]:
+async def _run(runner: AgentRunner, session: Session) -> list[object]:
     return [event async for event in runner.run(session=session)]
 
 
-class TestAgentSessionRunner:
+class TestAgentRunner:
     def test_next_run_continues_from_the_saved_checkpoint(self) -> None:
         checkpoints = _MemoryCheckpointStore()
         prompts: list[list[str]] = []
@@ -363,7 +361,7 @@ class TestAgentSessionRunner:
         session.add_user_message("Weiter")
         asyncio.run(_run(_runner(_replying_model(prompts, "Ok"), checkpoints), session))
 
-        assert SessionRunnerAssistantMessage(content="Hi") in first
+        assert RunnerAssistantMessage(content="Hi") in first
         assert checkpoints.checkpoint is not None
         assert prompts[1] == ["Hallo", "Weiter"]
 

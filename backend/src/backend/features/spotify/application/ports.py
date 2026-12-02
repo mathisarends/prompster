@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 
 from backend.features.spotify.domain import (
     SearchResult,
-    SearchType,
+    SpotifySearchType,
     Track,
 )
 
@@ -14,7 +14,7 @@ class SpotifySearchGateway(ABC):
         *,
         query: str,
         limit: int = 20,
-        types: set[SearchType] | None = None,
+        types: set[SpotifySearchType] | None = None,
         requester_id: str | None = None,
     ) -> SearchResult:
         raise NotImplementedError

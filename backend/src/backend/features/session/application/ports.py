@@ -80,7 +80,7 @@ class MessageAttachmentStore(ABC):
 
 
 @dataclass(frozen=True, slots=True)
-class SessionSummary:
+class Summary:
     id: UUID
     title: str
     is_starred: bool
@@ -89,7 +89,7 @@ class SessionSummary:
     cover_urls: tuple[str, ...] = ()
 
 
-class SessionSummaryQuery(ABC):
+class SummaryQuery(ABC):
     @abstractmethod
     async def list_for_owner(
         self,
@@ -97,7 +97,7 @@ class SessionSummaryQuery(ABC):
         owner_id: UUID,
         limit: int,
         offset: int,
-    ) -> list[SessionSummary]: ...
+    ) -> list[Summary]: ...
 
     @abstractmethod
     async def search_for_owner(
@@ -107,10 +107,10 @@ class SessionSummaryQuery(ABC):
         query: str,
         limit: int,
         offset: int,
-    ) -> list[SessionSummary]: ...
+    ) -> list[Summary]: ...
 
 
-class SessionTitleGenerator(ABC):
+class TitleGenerator(ABC):
     @abstractmethod
     async def generate(self, initial_prompt: str) -> str:
         """Generates a short title based on the initial prompt."""
@@ -155,7 +155,7 @@ class PlaylistMetadataGenerator(ABC):
         """Generates a meaningful playlist name and description from the tracks."""
 
 
-class ActiveSessionRunStore(ABC):
+class RunStore(ABC):
     @abstractmethod
     async def register(self, *, session_id: UUID, run_id: UUID) -> None:
         """Registers the currently active run for a session."""
@@ -181,29 +181,29 @@ class _RunnerEvent(BaseModel):
     model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
 
 
-class SessionRunnerAssistantMessage(_RunnerEvent):
+class RunnerAssistantMessage(_RunnerEvent):
     content: str
 
 
-class SessionRunnerAssistantMessageChunk(_RunnerEvent):
+class RunnerAssistantMessageChunk(_RunnerEvent):
     chunk: str
 
 
-class SessionRunnerToolCallStarted(_RunnerEvent):
+class RunnerToolCallStarted(_RunnerEvent):
     call: PendingCall
 
 
-class SessionRunnerToolCallSequenceStarted(_RunnerEvent):
+class RunnerToolCallSequenceStarted(_RunnerEvent):
     label: str | None = None
 
 
-class SessionRunnerToolCallCompleted(_RunnerEvent):
+class RunnerToolCallCompleted(_RunnerEvent):
     tool_call_id: str
     result: str
     items: list[ToolResultItem] = Field(default_factory=list)
 
 
-class SessionRunnerToolCallRetry(_RunnerEvent):
+class RunnerToolCallRetry(_RunnerEvent):
     tool_call_id: str
     name: str
     attempt: int
@@ -211,44 +211,44 @@ class SessionRunnerToolCallRetry(_RunnerEvent):
     retry_in_seconds: float | None = None
 
 
-class SessionRunnerPlaylistUpdated(_RunnerEvent):
+class RunnerPlaylistUpdated(_RunnerEvent):
     playlist: Playlist
 
 
-class SessionRunnerPlaylistTracksAdded(_RunnerEvent):
+class RunnerPlaylistTracksAdded(_RunnerEvent):
     playlist_id: UUID
     tracks: list[PlaylistTrack]
 
 
-class SessionRunnerPlaylistTracksRemoved(_RunnerEvent):
+class RunnerPlaylistTracksRemoved(_RunnerEvent):
     playlist_id: UUID
     track_ids: list[UUID]
 
 
-class SessionRunnerPlaylistTrackReplacement(_RunnerEvent):
+class RunnerPlaylistTrackReplacement(_RunnerEvent):
     track_id: UUID
     track: PlaylistTrack
 
 
-class SessionRunnerPlaylistTracksReplaced(_RunnerEvent):
+class RunnerPlaylistTracksReplaced(_RunnerEvent):
     playlist_id: UUID
-    replacements: list[SessionRunnerPlaylistTrackReplacement]
+    replacements: list[RunnerPlaylistTrackReplacement]
 
 
-class SessionRunnerContextCompacted(_RunnerEvent):
+class RunnerContextCompacted(_RunnerEvent):
     tokens_before: int
     tokens_after: int
 
 
-class SessionRunnerRunStatusChanged(_RunnerEvent):
+class RunnerStatusChanged(_RunnerEvent):
     status: RunStatus
 
 
-class SessionRunnerCancelled(_RunnerEvent):
+class RunnerCancelled(_RunnerEvent):
     pass
 
 
-class SessionRunnerQuestionAsked(_RunnerEvent):
+class RunnerQuestionAsked(_RunnerEvent):
     question: str | None = None
     hint: str | None = None
     options: list[str] | None = None
@@ -258,7 +258,7 @@ class SessionRunnerQuestionAsked(_RunnerEvent):
     )
 
 
-class SessionRunnerSuspendedForInput(_RunnerEvent):
+class RunnerSuspendedForInput(_RunnerEvent):
     question: str | None = None
     hint: str | None = None
     options: list[str] | None = None
@@ -269,33 +269,33 @@ class SessionRunnerSuspendedForInput(_RunnerEvent):
     is_last_question: bool = False
 
 
-type SessionRunnerEvent = (
-    SessionRunnerAssistantMessage
-    | SessionRunnerAssistantMessageChunk
-    | SessionRunnerToolCallSequenceStarted
-    | SessionRunnerToolCallStarted
-    | SessionRunnerToolCallCompleted
-    | SessionRunnerToolCallRetry
-    | SessionRunnerPlaylistUpdated
-    | SessionRunnerPlaylistTracksAdded
-    | SessionRunnerPlaylistTracksRemoved
-    | SessionRunnerPlaylistTracksReplaced
-    | SessionRunnerContextCompacted
-    | SessionRunnerRunStatusChanged
-    | SessionRunnerCancelled
-    | SessionRunnerQuestionAsked
-    | SessionRunnerSuspendedForInput
+type RunnerEvent = (
+    RunnerAssistantMessage
+    | RunnerAssistantMessageChunk
+    | RunnerToolCallSequenceStarted
+    | RunnerToolCallStarted
+    | RunnerToolCallCompleted
+    | RunnerToolCallRetry
+    | RunnerPlaylistUpdated
+    | RunnerPlaylistTracksAdded
+    | RunnerPlaylistTracksRemoved
+    | RunnerPlaylistTracksReplaced
+    | RunnerContextCompacted
+    | RunnerStatusChanged
+    | RunnerCancelled
+    | RunnerQuestionAsked
+    | RunnerSuspendedForInput
 )
 
 
-class SessionRunner(ABC):
+class Runner(ABC):
     @abstractmethod
     def run(
         self,
         *,
         session: Session,
         model_id: str | None = None,
-    ) -> AsyncGenerator[SessionRunnerEvent]:
+    ) -> AsyncGenerator[RunnerEvent]:
         """Runs the agent with the session context and yields runner events."""
 
     async def stop(self, *, session_id: UUID) -> bool:

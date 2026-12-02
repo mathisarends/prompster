@@ -6,12 +6,15 @@ from backend.features.session.application.ports import (
     PlaylistDeckTrack,
 )
 from backend.features.session.domain import (
+    EmptyPlaylistError,
     PlaylistTrack,
     Session,
-    SessionPlaylistEmptyError,
     SessionRepository,
 )
 from backend.shared.storage import ObjectStorage
+
+_CARDS_PER_DECK_PAGE = 15
+_PDF_PAGES_PER_CARD_BATCH = 2
 
 
 class ExportPlaylistPdf:
@@ -35,7 +38,7 @@ class ExportPlaylistPdf:
         session = await self._get_authorized(session_id=session_id, user_id=user_id)
         playlist = session.playlist
         if playlist is None or not playlist.tracks:
-            raise SessionPlaylistEmptyError(
+            raise EmptyPlaylistError(
                 f"Session {session.id} has no playlist tracks to export."
             )
 
@@ -106,10 +109,6 @@ class ExportPlaylistPdf:
             spotify_url=_build_spotify_url(track),
             cover_url=track.cover_url,
         )
-
-
-_CARDS_PER_DECK_PAGE = 15
-_PDF_PAGES_PER_CARD_BATCH = 2
 
 
 def _build_spotify_url(track: PlaylistTrack) -> str:

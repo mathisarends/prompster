@@ -9,20 +9,20 @@ from backend.features.session.domain import (
     SessionNotFoundError,
     SessionRepository,
 )
-from backend.features.session.infrastructure.orm_mapper import SessionOrmMapper
+from backend.features.session.infrastructure.orm_mapper import OrmMapper
 from backend.platform.database import (
+    PlaylistRow,
     Repository,
-    SessionModel,
-    SessionPlaylistModel,
-    SessionToolCallSequenceModel,
-    SessionUserMessageModel,
+    SessionRow,
+    ToolCallSequenceRow,
+    UserMessageRow,
 )
 
 
-class SqlSessionRepository(Repository[SessionModel, Session], SessionRepository):
+class SqlSessionRepository(Repository[SessionRow, Session], SessionRepository):
     def __init__(self, session: AsyncSession) -> None:
-        super().__init__(session=session, model=SessionModel)
-        self._mapper = SessionOrmMapper()
+        super().__init__(session=session, model=SessionRow)
+        self._mapper = OrmMapper()
 
     async def get_by_id(self, *, session_id: UUID) -> Session:
         session = await self.session.scalar(self._detail_query(session_id=session_id))
@@ -49,7 +49,7 @@ class SqlSessionRepository(Repository[SessionModel, Session], SessionRepository)
     async def save(self, *, session: Session) -> Session:
         orm = await self.session.scalar(self._detail_query(session_id=session.id))
         if orm is None:
-            orm = SessionModel(id=session.id)
+            orm = SessionRow(id=session.id)
             self.session.add(orm)
 
         self._mapper.sync(orm=orm, session=session)
@@ -57,33 +57,31 @@ class SqlSessionRepository(Repository[SessionModel, Session], SessionRepository)
         await self.session.flush()
         return self._to_domain(orm)
 
-    def _to_domain(self, orm: SessionModel) -> Session:
+    def _to_domain(self, orm: SessionRow) -> Session:
         return self._mapper.to_domain(orm)
 
-    def _to_orm(self, domain: Session) -> SessionModel:
+    def _to_orm(self, domain: Session) -> SessionRow:
         return self._mapper.to_orm(domain)
 
     def _detail_query(self, *, session_id: UUID):
         return (
-            select(SessionModel)
-            .where(SessionModel.id == session_id)
+            select(SessionRow)
+            .where(SessionRow.id == session_id)
             .options(
-                selectinload(SessionModel.user_messages).selectinload(
-                    SessionUserMessageModel.attachments
+                selectinload(SessionRow.user_messages).selectinload(
+                    UserMessageRow.attachments
                 ),
-                selectinload(SessionModel.user_messages).selectinload(
-                    SessionUserMessageModel.image_attachments
+                selectinload(SessionRow.user_messages).selectinload(
+                    UserMessageRow.image_attachments
                 ),
-                selectinload(SessionModel.assistant_messages),
-                selectinload(SessionModel.user_curation_events),
-                selectinload(SessionModel.playlist_references),
-                selectinload(SessionModel.artist_references),
-                selectinload(SessionModel.onboarding_questions),
-                selectinload(SessionModel.tool_call_sequences).selectinload(
-                    SessionToolCallSequenceModel.calls
+                selectinload(SessionRow.assistant_messages),
+                selectinload(SessionRow.user_curation_events),
+                selectinload(SessionRow.playlist_references),
+                selectinload(SessionRow.artist_references),
+                selectinload(SessionRow.onboarding_questions),
+                selectinload(SessionRow.tool_call_sequences).selectinload(
+                    ToolCallSequenceRow.calls
                 ),
-                selectinload(SessionModel.playlist).selectinload(
-                    SessionPlaylistModel.tracks
-                ),
+                selectinload(SessionRow.playlist).selectinload(PlaylistRow.tracks),
             )
         )

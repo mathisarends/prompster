@@ -13,6 +13,9 @@ from agent.prompts import read_prompt
 
 logger = logging.getLogger(__name__)
 
+# Below this many tracks a coverage review is not meaningful yet.
+_MIN_TRACKS_FOR_REVIEW = 6
+
 
 class DeckCritiqueSuggestion(BaseModel):
     issue: str = Field(description="What is wrong, naming the artist or era.")
@@ -110,10 +113,6 @@ class DeckCritic:
             content=_render_critique(metrics, concerns, result.output),
             triggered_llm=True,
         )
-
-
-# Below this many tracks a coverage review is not meaningful yet.
-_MIN_TRACKS_FOR_REVIEW = 6
 
 
 def _metrics(tracks: Sequence[DeckTrack], target: int) -> DeckReviewMetrics:

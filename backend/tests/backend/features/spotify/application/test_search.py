@@ -13,7 +13,7 @@ from backend.features.spotify.application import SpotifySearch, SpotifySearchGat
 from backend.features.spotify.domain import (
     InvalidTrackUriError,
     SearchResult,
-    SearchType,
+    SpotifySearchType,
     Track,
     TrackNotFoundError,
     TrackYearMissingError,
@@ -44,7 +44,7 @@ class _SpotifyTrackLookupStub(SpotifySearchGateway):
         *,
         query: str,
         limit: int = 20,
-        types: set[SearchType] | None = None,
+        types: set[SpotifySearchType] | None = None,
         requester_id: str | None = None,
     ) -> SearchResult:
         raise NotImplementedError
@@ -425,7 +425,7 @@ class TestSpotifySearch:
             service.search(
                 query="muse",
                 limit=5,
-                types={SearchType.ARTIST},
+                types={SpotifySearchType.ARTIST},
             )
         )
 
@@ -481,7 +481,7 @@ class TestSpotifySearch:
                 service.search(
                     query="sk",
                     limit=8,
-                    types={SearchType.TRACK},
+                    types={SpotifySearchType.TRACK},
                     requester_id="user-1",
                 )
             )
@@ -490,7 +490,7 @@ class TestSpotifySearch:
                 service.search(
                     query="ski",
                     limit=8,
-                    types={SearchType.TRACK},
+                    types={SpotifySearchType.TRACK},
                     requester_id="user-1",
                 )
             )
@@ -514,7 +514,7 @@ class TestSpotifySearch:
                 service.search(
                     query="muse",
                     limit=8,
-                    types={SearchType.TRACK},
+                    types={SpotifySearchType.TRACK},
                     requester_id="user-1",
                 )
             )
@@ -522,7 +522,7 @@ class TestSpotifySearch:
                 service.search(
                     query="muse",
                     limit=8,
-                    types={SearchType.TRACK},
+                    types={SpotifySearchType.TRACK},
                     requester_id="user-1",
                 )
             )
@@ -542,7 +542,7 @@ class TestSpotifySearch:
             *,
             query: str,
             limit: int,
-            types: set[SearchType],
+            types: set[SpotifySearchType],
         ) -> SearchResult:
             assert spotify.retry_hook_callback is not None
             spotify.retry_hook_callback(
@@ -568,7 +568,7 @@ class TestSpotifySearch:
                 service._execute_unified_search_with_retry_logging(
                     query="muse",
                     limit=20,
-                    types={SearchType.TRACK},
+                    types={SpotifySearchType.TRACK},
                 )
             )
 

@@ -7,6 +7,12 @@ from backend.features.session.application import (
 )
 from backend.shared.storage import ObjectStorage
 
+_CONTENT_TYPE_TO_EXTENSION = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/webp": "webp",
+}
+
 
 class StorageMessageAttachmentStore(MessageAttachmentStore):
     def __init__(self, storage_backend: ObjectStorage) -> None:
@@ -77,13 +83,6 @@ class StorageMessageAttachmentStore(MessageAttachmentStore):
 
     async def delete_user_attachments(self, *, user_id: UUID) -> None:
         await self._storage_backend.delete_folder(path=f"users/{user_id}/")
-
-
-_CONTENT_TYPE_TO_EXTENSION = {
-    "image/png": "png",
-    "image/jpeg": "jpg",
-    "image/webp": "webp",
-}
 
 
 def _resolve_extension(*, file_name: str, content_type: str) -> str:

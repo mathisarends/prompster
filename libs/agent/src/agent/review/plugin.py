@@ -6,6 +6,10 @@ from agent.review.critic import DeckCritic
 from agent.review.transcript import conversation_transcript
 
 _REVIEW_TIMEOUT_SECONDS = 180.0
+_INSTRUCTIONS = """\
+<deck_review>
+Before you wrap up a build or a larger refinement, call `review_deck` once. If it recommends refinement, fix the named issues with the deck tools and finish. If it finds the deck balanced, do not keep editing.
+</deck_review>"""
 
 
 class ReviewPlugin(Plugin):
@@ -31,9 +35,3 @@ class ReviewPlugin(Plugin):
             self._store.deck, brief=conversation_transcript(ctx.log.messages)
         )
         return review.content
-
-
-_INSTRUCTIONS = """\
-<deck_review>
-Before you wrap up a build or a larger refinement, call `review_deck` once. If it recommends refinement, fix the named issues with the deck tools and finish. If it finds the deck balanced, do not keep editing.
-</deck_review>"""

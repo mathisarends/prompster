@@ -1,24 +1,24 @@
 from backend.features.session.application import (
-    SessionAssistantMessageCancelled,
-    SessionAssistantMessageChunk,
-    SessionAssistantMessageCompleted,
-    SessionAssistantMessageStarted,
-    SessionContextCompacted,
-    SessionEvent,
-    SessionOnboardingQuestionAsked,
-    SessionPlaylistSet,
-    SessionPlaylistTrackAdded,
-    SessionPlaylistTrackRemoved,
-    SessionPlaylistTrackReplaced,
-    SessionRunStatusChanged,
-    SessionSnapshot,
-    SessionSuspendedForInput,
-    SessionTitleGenerated,
-    SessionToolCallFailed,
-    SessionToolCallResolved,
-    SessionToolCallRetry,
-    SessionToolCallSequenceAdded,
-    SessionToolCallSequenceCompleted,
+    AssistantMessageCancelled,
+    AssistantMessageChunk,
+    AssistantMessageCompleted,
+    AssistantMessageStarted,
+    ContextCompacted,
+    Event,
+    OnboardingQuestionAsked,
+    PlaylistSet,
+    PlaylistTrackAdded,
+    PlaylistTrackRemoved,
+    PlaylistTrackReplaced,
+    RunStatusChanged,
+    Snapshot,
+    SuspendedForInput,
+    TitleGenerated,
+    ToolCallFailed,
+    ToolCallResolved,
+    ToolCallRetry,
+    ToolCallSequenceAdded,
+    ToolCallSequenceCompleted,
 )
 from backend.features.session.domain import Playlist
 from backend.features.session.presentation.mapper import (
@@ -56,9 +56,9 @@ from backend.features.session.presentation.streams.events import (
 )
 
 
-def to_session_stream_event(event: SessionEvent) -> SessionStreamEvent:
+def to_session_stream_event(event: Event) -> SessionStreamEvent:
     match event:
-        case SessionSnapshot():
+        case Snapshot():
             entries = [to_entry_response(entry) for entry in event.session.entries]
             return SessionSnapshotEvent(
                 session=SessionSnapshotPayload(
@@ -74,22 +74,22 @@ def to_session_stream_event(event: SessionEvent) -> SessionStreamEvent:
                 )
             )
 
-        case SessionTitleGenerated():
+        case TitleGenerated():
             return TitleGeneratedEvent(title=event.title)
 
-        case SessionAssistantMessageStarted():
+        case AssistantMessageStarted():
             return AssistantMessageStartedEvent(
                 message_id=event.message.id,
                 created_at=event.message.created_at,
             )
 
-        case SessionAssistantMessageChunk():
+        case AssistantMessageChunk():
             return AssistantMessageChunkEvent(
                 message_id=event.message_id,
                 chunk=event.chunk,
             )
 
-        case SessionAssistantMessageCompleted():
+        case AssistantMessageCompleted():
             return AssistantMessageCompletedEvent(
                 message=AssistantMessageEntryResponse(
                     id=event.message.id,
@@ -98,15 +98,15 @@ def to_session_stream_event(event: SessionEvent) -> SessionStreamEvent:
                 ),
             )
 
-        case SessionAssistantMessageCancelled():
+        case AssistantMessageCancelled():
             return AssistantMessageCancelledEvent(message_id=event.message_id)
 
-        case SessionToolCallSequenceAdded():
+        case ToolCallSequenceAdded():
             return ToolCallSequenceAddedEvent(
                 sequence=to_tool_call_sequence_response(event.sequence)
             )
 
-        case SessionToolCallResolved():
+        case ToolCallResolved():
             result_items = [
                 to_tool_call_result_item_response(item) for item in event.items
             ]
@@ -117,14 +117,14 @@ def to_session_stream_event(event: SessionEvent) -> SessionStreamEvent:
                 result_items=result_items,
             )
 
-        case SessionToolCallFailed():
+        case ToolCallFailed():
             return ToolCallFailedEvent(
                 sequence_id=event.sequence_id,
                 tool_call_id=event.tool_call_id,
                 error=event.error,
             )
 
-        case SessionToolCallRetry():
+        case ToolCallRetry():
             return ToolCallRetryEvent(
                 tool_call_id=event.tool_call_id,
                 name=event.name,
@@ -134,41 +134,41 @@ def to_session_stream_event(event: SessionEvent) -> SessionStreamEvent:
                 sequence_id=event.sequence_id,
             )
 
-        case SessionToolCallSequenceCompleted():
+        case ToolCallSequenceCompleted():
             return ToolCallSequenceCompletedEvent(sequence_id=event.sequence_id)
 
-        case SessionContextCompacted():
+        case ContextCompacted():
             return ContextCompactedEvent(
                 tokens_before=event.tokens_before,
                 tokens_after=event.tokens_after,
             )
 
-        case SessionRunStatusChanged():
+        case RunStatusChanged():
             return RunStatusChangedEvent(status=event.status)
 
-        case SessionPlaylistSet():
+        case PlaylistSet():
             return PlaylistSetEvent(playlist=_to_playlist_payload(event.playlist))
 
-        case SessionPlaylistTrackAdded():
+        case PlaylistTrackAdded():
             return PlaylistTrackAddedEvent(
                 playlist_id=event.playlist_id,
                 track=to_playlist_track_response(event.track),
             )
 
-        case SessionPlaylistTrackRemoved():
+        case PlaylistTrackRemoved():
             return PlaylistTrackRemovedEvent(
                 playlist_id=event.playlist_id,
                 track_id=event.track_id,
             )
 
-        case SessionPlaylistTrackReplaced():
+        case PlaylistTrackReplaced():
             return PlaylistTrackReplacedEvent(
                 playlist_id=event.playlist_id,
                 track_id=event.track_id,
                 track=to_playlist_track_response(event.track),
             )
 
-        case SessionOnboardingQuestionAsked():
+        case OnboardingQuestionAsked():
             return OnboardingQuestionAskedEvent(
                 question=event.question,
                 hint=event.hint,
@@ -179,7 +179,7 @@ def to_session_stream_event(event: SessionEvent) -> SessionStreamEvent:
                 is_last_question=event.is_last_question,
             )
 
-        case SessionSuspendedForInput():
+        case SuspendedForInput():
             return SuspendedForInputEvent(
                 kind=event.kind,
                 question=event.question,

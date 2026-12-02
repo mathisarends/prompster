@@ -4,8 +4,8 @@ from fastapi import File, UploadFile, status
 from fastapi_canon import APIRouter, Inject
 
 from backend.features.session.application import (
+    ImageUpload,
     MessageAttachmentStore,
-    SessionImageAttachmentUpload,
     StashImage,
 )
 from backend.features.session.presentation.errors import (
@@ -42,7 +42,7 @@ async def upload_image_attachment(
     content = await file.read()
     image = await stash_image(
         user_id=current_user.id,
-        image=SessionImageAttachmentUpload(
+        image=ImageUpload(
             file_name=file.filename or "attachment",
             content_type=file.content_type or "application/octet-stream",
             content=content,

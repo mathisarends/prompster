@@ -11,15 +11,20 @@ from backend.features.session.application.ports import (
     PlaylistMetadataTrack,
 )
 from backend.features.session.domain import (
+    EmptyPlaylistError,
+    NoSpotifyTracksError,
     PlaylistTrack,
     Session,
-    SessionExportRequiresSpotifyConnectionError,
-    SessionPlaylistEmptyError,
-    SessionPlaylistMissingSpotifyTracksError,
     SessionRepository,
+    SpotifyConnectionRequiredError,
 )
 from backend.features.spotify.application import SpotifyPlaylistCreator
 from backend.features.user.domain import UserRepository
+
+_NAME_PREFIX = "prompster · "
+_NAME_MAX_LENGTH = 100
+_DESCRIPTION_MAX_LENGTH = 300
+_PLAYLIST_URL_TEMPLATE = "https://open.spotify.com/playlist/{playlist_id}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,7 +84,7 @@ class SpotifyExport:
         session = await self._get_authorized(session_id=session_id, user_id=user_id)
         playlist = session.playlist
         if playlist is None or not playlist.tracks:
-            raise SessionPlaylistEmptyError(
+            raise EmptyPlaylistError(
                 f"Session {session.id} has no playlist tracks to export."
             )
 
@@ -87,7 +92,7 @@ class SpotifyExport:
             track.spotify_uri for track in playlist.tracks if track.spotify_uri
         )
         if not track_uris:
-            raise SessionPlaylistMissingSpotifyTracksError(
+            raise NoSpotifyTracksError(
                 f"Session {session.id} playlist has no tracks linked to Spotify."
             )
 
@@ -137,7 +142,7 @@ class SpotifyExport:
     async def _require_spotify_connection(self, *, user_id: UUID) -> None:
         user = await self._user_repository.get_by_id(user_id=user_id)
         if user is None or not user.spotify.connected:
-            raise SessionExportRequiresSpotifyConnectionError(
+            raise SpotifyConnectionRequiredError(
                 f"User {user_id} has no connected Spotify account."
             )
 
@@ -150,7 +155,7 @@ class SpotifyExport:
             SpotifyConnectionNotFoundError,
             SpotifyTokenRevokedError,
         ) as exc:
-            raise SessionExportRequiresSpotifyConnectionError(
+            raise SpotifyConnectionRequiredError(
                 f"User {user_id} has no connected Spotify account."
             ) from exc
         return token.access_token
@@ -212,15 +217,3 @@ class SpotifyExport:
             artist=track.artist,
             year=track.year,
         )
-
-
-_NAME_PREFIX = "prompster · "
-
-
-_NAME_MAX_LENGTH = 100
-
-
-_DESCRIPTION_MAX_LENGTH = 300
-
-
-_PLAYLIST_URL_TEMPLATE = "https://open.spotify.com/playlist/{playlist_id}"

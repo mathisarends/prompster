@@ -13,50 +13,50 @@ from backend.features.user.domain import (
     UserRepository,
 )
 from backend.platform.database import (
-    AuthIdentityModel,
-    OAuthConnectionModel,
+    AuthIdentityRow,
+    OAuthConnectionRow,
     Repository,
-    SessionModel,
-    UserModel,
+    SessionRow,
+    UserRow,
 )
 from backend.shared.oauth_provider import OAuthProvider
 
 
 def _select_user_with_spotify_connection():
     return select(
-        UserModel,
-        OAuthConnectionModel.id,
-        OAuthConnectionModel.is_premium,
+        UserRow,
+        OAuthConnectionRow.id,
+        OAuthConnectionRow.is_premium,
     ).outerjoin(
-        OAuthConnectionModel,
+        OAuthConnectionRow,
         and_(
-            OAuthConnectionModel.user_id == UserModel.id,
-            OAuthConnectionModel.provider == OAuthProvider.SPOTIFY,
+            OAuthConnectionRow.user_id == UserRow.id,
+            OAuthConnectionRow.provider == OAuthProvider.SPOTIFY,
         ),
     )
 
 
 class _UserConnectionColumns(NamedTuple):
-    user: UserModel
+    user: UserRow
     oauth_connection_id: UUID | None
     is_premium: bool | None
 
 
 def _split_user_with_connection(
     row: Row[_UserConnectionColumns],
-) -> tuple[UserModel, SpotifyAccount]:
+) -> tuple[UserRow, SpotifyAccount]:
     user_orm, oauth_connection_id, is_premium = row[0], row[1], row[2]
     if oauth_connection_id is None:
         return user_orm, SpotifyAccount.disconnected()
     return user_orm, SpotifyAccount.connected_with(is_premium=bool(is_premium))
 
 
-class SqlUserRepository(Repository[UserModel, User], UserRepository):
+class SqlUserRepository(Repository[UserRow, User], UserRepository):
     def __init__(self, session: AsyncSession) -> None:
-        super().__init__(session=session, model=UserModel)
+        super().__init__(session=session, model=UserRow)
 
     async def get_by_id(self, *, user_id: UUID) -> User | None:
-        stmt = _select_user_with_spotify_connection().where(UserModel.id == user_id)
+        stmt = _select_user_with_spotify_connection().where(UserRow.id == user_id)
         row = (await self.session.execute(stmt)).first()
         if row is None:
             return None
@@ -68,9 +68,7 @@ class SqlUserRepository(Repository[UserModel, User], UserRepository):
         return await super().delete_by_id(user_id)
 
     async def count_sessions_for_user(self, *, user_id: UUID) -> int:
-        stmt = select(func.count(SessionModel.id)).where(
-            SessionModel.owner_id == user_id
-        )
+        stmt = select(func.count(SessionRow.id)).where(SessionRow.owner_id == user_id)
         count = await self.session.scalar(stmt)
         return int(count or 0)
 
@@ -82,10 +80,10 @@ class SqlUserRepository(Repository[UserModel, User], UserRepository):
     ) -> User | None:
         stmt = (
             _select_user_with_spotify_connection()
-            .join(AuthIdentityModel, AuthIdentityModel.user_id == UserModel.id)
+            .join(AuthIdentityRow, AuthIdentityRow.user_id == UserRow.id)
             .where(
-                AuthIdentityModel.provider == provider.value,
-                AuthIdentityModel.subject == subject,
+                AuthIdentityRow.provider == provider.value,
+                AuthIdentityRow.subject == subject,
             )
         )
         row = (await self.session.execute(stmt)).first()
@@ -111,7 +109,7 @@ class SqlUserRepository(Repository[UserModel, User], UserRepository):
         self.session.add(user_orm)
         await self.session.flush()
 
-        auth_identity_orm = AuthIdentityModel(
+        auth_identity_orm = AuthIdentityRow(
             id=auth_identity.id,
             user_id=auth_identity.user_id,
             provider=auth_identity.provider.value,
@@ -125,7 +123,7 @@ class SqlUserRepository(Repository[UserModel, User], UserRepository):
 
     def _to_domain(
         self,
-        orm: UserModel,
+        orm: UserRow,
         *,
         spotify: SpotifyAccount | None = None,
     ) -> User:
@@ -137,8 +135,8 @@ class SqlUserRepository(Repository[UserModel, User], UserRepository):
             spotify=spotify if spotify is not None else SpotifyAccount.disconnected(),
         )
 
-    def _to_orm(self, domain: User) -> UserModel:
-        return UserModel(
+    def _to_orm(self, domain: User) -> UserRow:
+        return UserRow(
             id=domain.id,
             name=domain.name,
             profile_image_url=domain.profile_image_url,

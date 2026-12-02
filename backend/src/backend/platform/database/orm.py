@@ -16,7 +16,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, Relationship, SQLModel, text
 
 
-class DatabaseEntity(SQLModel):
+class EntityRow(SQLModel):
     id: UUID | None = Field(
         default=None,
         primary_key=True,
@@ -29,14 +29,14 @@ class DatabaseEntity(SQLModel):
     )
 
 
-class UserModel(DatabaseEntity, table=True):
+class UserRow(EntityRow, table=True):
     __tablename__ = "users"
 
     name: str
     profile_image_url: str | None = Field(default=None, sa_type=Text())
 
 
-class AuthIdentityModel(DatabaseEntity, table=True):
+class AuthIdentityRow(EntityRow, table=True):
     __tablename__ = "auth_identities"
     __table_args__ = (
         Index(
@@ -53,7 +53,7 @@ class AuthIdentityModel(DatabaseEntity, table=True):
     subject: str
 
 
-class OAuthConnectionModel(DatabaseEntity, table=True):
+class OAuthConnectionRow(EntityRow, table=True):
     __tablename__ = "oauth_connections"
     __table_args__ = (
         Index("ix_oauth_connections_user_provider", "user_id", "provider", unique=True),
@@ -72,7 +72,7 @@ class OAuthConnectionModel(DatabaseEntity, table=True):
     )
 
 
-class SessionModel(DatabaseEntity, table=True):
+class SessionRow(EntityRow, table=True):
     __tablename__ = "sessions"
     __table_args__ = (
         Index("ix_sessions_owner_id_last_activity_at", "owner_id", "last_activity_at"),
@@ -100,35 +100,35 @@ class SessionModel(DatabaseEntity, table=True):
     playlist_pdf_fingerprint: str | None = Field(default=None, max_length=64)
     last_activity_at: datetime = Field(sa_type=DateTime(timezone=True))
 
-    user_messages: list["SessionUserMessageModel"] = Relationship(
+    user_messages: list["UserMessageRow"] = Relationship(
         back_populates="session",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
-    assistant_messages: list["SessionAssistantMessageModel"] = Relationship(
+    assistant_messages: list["AssistantMessageRow"] = Relationship(
         back_populates="session",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
-    user_curation_events: list["SessionUserCurationEventModel"] = Relationship(
+    user_curation_events: list["CurationEventRow"] = Relationship(
         back_populates="session",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
-    playlist_references: list["SessionPlaylistReferenceModel"] = Relationship(
+    playlist_references: list["PlaylistReferenceRow"] = Relationship(
         back_populates="session",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
-    artist_references: list["SessionArtistReferenceModel"] = Relationship(
+    artist_references: list["ArtistReferenceRow"] = Relationship(
         back_populates="session",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
-    tool_call_sequences: list["SessionToolCallSequenceModel"] = Relationship(
+    tool_call_sequences: list["ToolCallSequenceRow"] = Relationship(
         back_populates="session",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
-    onboarding_questions: list["SessionOnboardingQuestionModel"] = Relationship(
+    onboarding_questions: list["OnboardingQuestionRow"] = Relationship(
         back_populates="session",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
-    playlist: "SessionPlaylistModel" = Relationship(
+    playlist: "PlaylistRow" = Relationship(
         back_populates="session",
         sa_relationship_kwargs={
             "cascade": "all, delete-orphan",
@@ -137,7 +137,7 @@ class SessionModel(DatabaseEntity, table=True):
     )
 
 
-class ActiveSessionRunModel(SQLModel, table=True):
+class ActiveRunRow(SQLModel, table=True):
     __tablename__ = "active_session_runs"
     __table_args__ = (
         Index("ix_active_session_runs_run_id", "run_id"),
@@ -176,7 +176,7 @@ class ActiveSessionRunModel(SQLModel, table=True):
     )
 
 
-class SessionAgentCheckpointModel(SQLModel, table=True):
+class AgentCheckpointRow(SQLModel, table=True):
     """The agent's harnessed session, saved as JSON to reopen it exactly.
 
     ``state`` is the settled history and changes only when history does;
@@ -204,7 +204,7 @@ class SessionAgentCheckpointModel(SQLModel, table=True):
     )
 
 
-class SessionUserMessageModel(DatabaseEntity, table=True):
+class UserMessageRow(EntityRow, table=True):
     __tablename__ = "session_user_messages"
     __table_args__ = (
         Index("ix_session_user_messages_session_position", "session_id", "position"),
@@ -214,24 +214,24 @@ class SessionUserMessageModel(DatabaseEntity, table=True):
     position: int
     content: str = Field(sa_type=Text())
 
-    session: SessionModel = Relationship(back_populates="user_messages")
-    attachments: list["SessionUserMessageAttachmentModel"] = Relationship(
+    session: SessionRow = Relationship(back_populates="user_messages")
+    attachments: list["MessageAttachmentRow"] = Relationship(
         back_populates="user_message",
         sa_relationship_kwargs={
             "cascade": "all, delete-orphan",
-            "order_by": "SessionUserMessageAttachmentModel.position",
+            "order_by": "MessageAttachmentRow.position",
         },
     )
-    image_attachments: list["SessionUserMessageImageAttachmentModel"] = Relationship(
+    image_attachments: list["ImageAttachmentRow"] = Relationship(
         back_populates="user_message",
         sa_relationship_kwargs={
             "cascade": "all, delete-orphan",
-            "order_by": "SessionUserMessageImageAttachmentModel.created_at",
+            "order_by": "ImageAttachmentRow.created_at",
         },
     )
 
 
-class SessionUserMessageAttachmentModel(DatabaseEntity, table=True):
+class MessageAttachmentRow(EntityRow, table=True):
     __tablename__ = "session_user_message_attachments"
     __table_args__ = (
         Index(
@@ -241,7 +241,9 @@ class SessionUserMessageAttachmentModel(DatabaseEntity, table=True):
         ),
     )
 
-    user_message_id: UUID = Field(foreign_key="session_user_messages.id", ondelete="CASCADE")
+    user_message_id: UUID = Field(
+        foreign_key="session_user_messages.id", ondelete="CASCADE"
+    )
     position: int
     kind: str = Field(max_length=64)
     external_id: str = Field(max_length=128)
@@ -250,10 +252,10 @@ class SessionUserMessageAttachmentModel(DatabaseEntity, table=True):
     image_url: str | None = Field(default=None, sa_type=Text())
     spotify_id: str | None = Field(default=None, max_length=128)
 
-    user_message: SessionUserMessageModel = Relationship(back_populates="attachments")
+    user_message: UserMessageRow = Relationship(back_populates="attachments")
 
 
-class SessionUserMessageImageAttachmentModel(DatabaseEntity, table=True):
+class ImageAttachmentRow(EntityRow, table=True):
     __tablename__ = "session_user_message_image_attachments"
     __table_args__ = (
         Index(
@@ -274,12 +276,10 @@ class SessionUserMessageImageAttachmentModel(DatabaseEntity, table=True):
     file_name: str = Field(sa_type=Text())
     size_bytes: int
 
-    user_message: SessionUserMessageModel = Relationship(
-        back_populates="image_attachments"
-    )
+    user_message: UserMessageRow = Relationship(back_populates="image_attachments")
 
 
-class SessionAssistantMessageModel(DatabaseEntity, table=True):
+class AssistantMessageRow(EntityRow, table=True):
     __tablename__ = "session_assistant_messages"
     __table_args__ = (
         Index(
@@ -291,10 +291,10 @@ class SessionAssistantMessageModel(DatabaseEntity, table=True):
     position: int
     content: str = Field(sa_type=Text())
 
-    session: SessionModel = Relationship(back_populates="assistant_messages")
+    session: SessionRow = Relationship(back_populates="assistant_messages")
 
 
-class SessionUserCurationEventModel(DatabaseEntity, table=True):
+class CurationEventRow(EntityRow, table=True):
     __tablename__ = "session_user_curation_events"
     __table_args__ = (
         Index(
@@ -324,10 +324,10 @@ class SessionUserCurationEventModel(DatabaseEntity, table=True):
         sa_column_kwargs={"server_default": text("false")},
     )
 
-    session: SessionModel = Relationship(back_populates="user_curation_events")
+    session: SessionRow = Relationship(back_populates="user_curation_events")
 
 
-class SessionPlaylistReferenceModel(DatabaseEntity, table=True):
+class PlaylistReferenceRow(EntityRow, table=True):
     __tablename__ = "session_playlist_references"
     __table_args__ = (
         UniqueConstraint(
@@ -350,10 +350,10 @@ class SessionPlaylistReferenceModel(DatabaseEntity, table=True):
     cover_url: str | None = None
     total_tracks: int | None = None
 
-    session: SessionModel = Relationship(back_populates="playlist_references")
+    session: SessionRow = Relationship(back_populates="playlist_references")
 
 
-class SessionArtistReferenceModel(DatabaseEntity, table=True):
+class ArtistReferenceRow(EntityRow, table=True):
     __tablename__ = "session_artist_references"
     __table_args__ = (
         UniqueConstraint(
@@ -380,10 +380,10 @@ class SessionArtistReferenceModel(DatabaseEntity, table=True):
     followers: int | None = None
     popularity: int | None = None
 
-    session: SessionModel = Relationship(back_populates="artist_references")
+    session: SessionRow = Relationship(back_populates="artist_references")
 
 
-class SessionToolCallSequenceModel(DatabaseEntity, table=True):
+class ToolCallSequenceRow(EntityRow, table=True):
     __tablename__ = "session_tool_call_sequences"
     __table_args__ = (
         Index(
@@ -397,20 +397,22 @@ class SessionToolCallSequenceModel(DatabaseEntity, table=True):
     position: int
     label: str | None = Field(default=None, sa_type=Text())
 
-    session: SessionModel = Relationship(back_populates="tool_call_sequences")
-    calls: list["SessionToolCallModel"] = Relationship(
+    session: SessionRow = Relationship(back_populates="tool_call_sequences")
+    calls: list["ToolCallRow"] = Relationship(
         back_populates="sequence",
         sa_relationship_kwargs={
             "cascade": "all, delete-orphan",
-            "order_by": "SessionToolCallModel.position",
+            "order_by": "ToolCallRow.position",
         },
     )
 
 
-class SessionToolCallModel(DatabaseEntity, table=True):
+class ToolCallRow(EntityRow, table=True):
     __tablename__ = "session_tool_calls"
 
-    sequence_id: UUID = Field(foreign_key="session_tool_call_sequences.id", ondelete="CASCADE")
+    sequence_id: UUID = Field(
+        foreign_key="session_tool_call_sequences.id", ondelete="CASCADE"
+    )
     position: int
     call_id: str = Field(sa_type=Text())
     function_name: str = Field(sa_type=Text())
@@ -428,10 +430,10 @@ class SessionToolCallModel(DatabaseEntity, table=True):
         sa_column=Column(JSON, nullable=True),
     )
 
-    sequence: SessionToolCallSequenceModel = Relationship(back_populates="calls")
+    sequence: ToolCallSequenceRow = Relationship(back_populates="calls")
 
 
-class SessionOnboardingQuestionModel(DatabaseEntity, table=True):
+class OnboardingQuestionRow(EntityRow, table=True):
     __tablename__ = "session_onboarding_questions"
     __table_args__ = (
         Index(
@@ -472,27 +474,27 @@ class SessionOnboardingQuestionModel(DatabaseEntity, table=True):
     )
     answered_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
-    session: SessionModel = Relationship(back_populates="onboarding_questions")
+    session: SessionRow = Relationship(back_populates="onboarding_questions")
 
 
-class SessionPlaylistModel(DatabaseEntity, table=True):
+class PlaylistRow(EntityRow, table=True):
     __tablename__ = "session_playlists"
 
     session_id: UUID = Field(foreign_key="sessions.id", ondelete="CASCADE", unique=True)
     name: str | None = None
     spotify_playlist_id: str | None = Field(default=None, max_length=64)
 
-    session: SessionModel = Relationship(back_populates="playlist")
-    tracks: list["PlaylistTrackModel"] = Relationship(
+    session: SessionRow = Relationship(back_populates="playlist")
+    tracks: list["PlaylistTrackRow"] = Relationship(
         back_populates="playlist",
         sa_relationship_kwargs={
             "cascade": "all, delete-orphan",
-            "order_by": "PlaylistTrackModel.position",
+            "order_by": "PlaylistTrackRow.position",
         },
     )
 
 
-class PlaylistTrackModel(DatabaseEntity, table=True):
+class PlaylistTrackRow(EntityRow, table=True):
     __tablename__ = "playlist_tracks"
     __table_args__ = (
         Index("ix_playlist_tracks_playlist_id_position", "playlist_id", "position"),
@@ -506,4 +508,4 @@ class PlaylistTrackModel(DatabaseEntity, table=True):
     spotify_uri: str | None = Field(default=None, max_length=128)
     cover_url: str | None = Field(default=None, sa_type=Text())
 
-    playlist: SessionPlaylistModel = Relationship(back_populates="tracks")
+    playlist: PlaylistRow = Relationship(back_populates="tracks")

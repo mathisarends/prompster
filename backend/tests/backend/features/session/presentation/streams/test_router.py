@@ -17,13 +17,13 @@ from fastapi_canon.integrations.websockets.testing import (
 
 from backend.env import EnvSettings
 from backend.features.session.application import (
+    AssistantMessageChunk,
     Conversation,
     MessageAttachmentStore,
-    SessionAssistantMessageChunk,
-    SessionRunner,
-    SessionRunnerAssistantMessageChunk,
-    SessionTitleGenerator,
+    Runner,
+    RunnerAssistantMessageChunk,
     SpotifyExport,
+    TitleGenerator,
 )
 from backend.features.session.domain import (
     PendingToolCallsError,
@@ -60,7 +60,7 @@ class _ConversationStub:
 
     async def send_message(self, **kwargs) -> AsyncIterator:
         self.received = kwargs
-        yield SessionAssistantMessageChunk(message_id=UUID(int=5), chunk="Hallo")
+        yield AssistantMessageChunk(message_id=UUID(int=5), chunk="Hallo")
 
 
 def _tokens(expires_at: datetime | None = None) -> TokenIssuer:
@@ -269,13 +269,13 @@ def test_cancelling_the_stream_closes_runner_and_awaits_title_task() -> None:
     repository = Mock(spec=SessionRepository)
     repository.get_by_id.return_value = session
     repository.save.return_value = session
-    runner = Mock(spec=SessionRunner)
-    title_generator = Mock(spec=SessionTitleGenerator)
+    runner = Mock(spec=Runner)
+    title_generator = Mock(spec=TitleGenerator)
     closed: list[str] = []
 
     async def runner_events(**kwargs):
         try:
-            yield SessionRunnerAssistantMessageChunk(chunk="Hallo")
+            yield RunnerAssistantMessageChunk(chunk="Hallo")
             await asyncio.Event().wait()
         finally:
             closed.append("runner")
@@ -327,9 +327,7 @@ def test_stream_owns_its_dependency_scope_until_the_stream_ends() -> None:
     class Streaming:
         async def send_message(self, **kwargs) -> AsyncIterator:
             try:
-                yield SessionAssistantMessageChunk(
-                    message_id=UUID(int=5), chunk="Hallo"
-                )
+                yield AssistantMessageChunk(message_id=UUID(int=5), chunk="Hallo")
             finally:
                 lifecycle.append("stream_closed")
 

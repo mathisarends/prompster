@@ -12,9 +12,9 @@ from spotifyify import SpotifyClient
 from backend.features.llm.application import ChatModels
 from backend.features.llm.domain import LLMRegistry
 from backend.features.session.application import (
-    ActiveSessionRunStore,
-    SessionRunner,
-    SessionRunnerEvent,
+    Runner,
+    RunnerEvent,
+    RunStore,
 )
 from backend.features.session.domain import MAX_PLAYLIST_TRACKS, Playlist, Session
 from backend.features.session.infrastructure.agent_events import (
@@ -65,7 +65,7 @@ class AgentRuntimeRegistry:
         return True
 
 
-class AgentSessionRunner(SessionRunner):
+class AgentRunner(Runner):
     """Runs the agent on its stored checkpoint and saves every commit back."""
 
     def __init__(
@@ -75,7 +75,7 @@ class AgentSessionRunner(SessionRunner):
         spotify: SpotifyClient,
         input_builder: BuildAgentInput,
         checkpoints: SqlAgentCheckpointStore,
-        active_runs: ActiveSessionRunStore,
+        active_runs: RunStore,
         runtime_registry: AgentRuntimeRegistry,
         llm_registry: LLMRegistry,
     ) -> None:
@@ -93,7 +93,7 @@ class AgentSessionRunner(SessionRunner):
         *,
         session: Session,
         model_id: str | None = None,
-    ) -> AsyncGenerator[SessionRunnerEvent]:
+    ) -> AsyncGenerator[RunnerEvent]:
         agent_input = await self._input_builder(session=session)
         agent = await self._create_agent(
             session=session, model_id=model_id, transcript=agent_input.transcript

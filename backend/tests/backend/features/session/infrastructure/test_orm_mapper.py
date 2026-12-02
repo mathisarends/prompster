@@ -16,23 +16,23 @@ from backend.features.session.domain import (
     UserMessageAttachment,
     UserMessageAttachmentKind,
 )
-from backend.features.session.infrastructure.orm_mapper import SessionOrmMapper
+from backend.features.session.infrastructure.orm_mapper import OrmMapper
 from backend.platform.database import (
-    SessionArtistReferenceModel,
-    SessionModel,
-    SessionOnboardingQuestionModel,
-    SessionPlaylistReferenceModel,
-    SessionUserCurationEventModel,
-    SessionUserMessageAttachmentModel,
-    SessionUserMessageImageAttachmentModel,
-    SessionUserMessageModel,
+    ArtistReferenceRow,
+    CurationEventRow,
+    ImageAttachmentRow,
+    MessageAttachmentRow,
+    OnboardingQuestionRow,
+    PlaylistReferenceRow,
+    SessionRow,
+    UserMessageRow,
 )
 
 _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)
 
 
-def _session_model(session: Session, **relationships: object) -> SessionModel:
-    return SessionModel(
+def _session_model(session: Session, **relationships: object) -> SessionRow:
+    return SessionRow(
         id=session.id,
         title=session.title,
         owner_id=session.owner_id,
@@ -44,9 +44,9 @@ def _session_model(session: Session, **relationships: object) -> SessionModel:
 
 
 def _restored_message(
-    mapper: SessionOrmMapper,
+    mapper: OrmMapper,
     session: Session,
-    row: SessionUserMessageModel,
+    row: UserMessageRow,
 ) -> UserMessage:
     restored = mapper.to_domain(_session_model(session, user_messages=[row]))
     message = restored.entries[0]
@@ -70,7 +70,7 @@ def test_sync_entries_reuses_existing_user_message_row_by_id() -> None:
     assert isinstance(message, UserMessage)
     message_id = message.id
 
-    orm = SessionModel(
+    orm = SessionRow(
         id=session_id,
         title=session.title,
         owner_id=session.owner_id,
@@ -78,7 +78,7 @@ def test_sync_entries_reuses_existing_user_message_row_by_id() -> None:
         last_activity_at=session.created_at,
         created_at=session.created_at,
     )
-    existing_row = SessionUserMessageModel(
+    existing_row = UserMessageRow(
         id=message_id,
         session_id=session_id,
         position=0,
@@ -89,7 +89,7 @@ def test_sync_entries_reuses_existing_user_message_row_by_id() -> None:
     orm.assistant_messages = []
     orm.tool_call_sequences = []
 
-    mapper = SessionOrmMapper()
+    mapper = OrmMapper()
     mapper.sync(orm=orm, session=session)
 
     assert len(orm.user_messages) == 1
@@ -121,7 +121,7 @@ def test_user_message_attachment_mapping_roundtrip() -> None:
     assert isinstance(message, UserMessage)
     message_id = message.id
 
-    mapper = SessionOrmMapper()
+    mapper = OrmMapper()
     orm_message = mapper.to_orm(session).user_messages[0]
 
     assert len(orm_message.attachments) == 1
@@ -131,14 +131,14 @@ def test_user_message_attachment_mapping_roundtrip() -> None:
     domain_message = _restored_message(
         mapper,
         session,
-        SessionUserMessageModel(
+        UserMessageRow(
             id=message_id,
             session_id=session_id,
             position=0,
             content="nutze diese playlist",
             created_at=message.created_at,
             attachments=[
-                SessionUserMessageAttachmentModel(
+                MessageAttachmentRow(
                     user_message_id=message_id,
                     position=0,
                     kind="spotify-playlist",
@@ -190,7 +190,7 @@ def test_user_message_image_attachment_mapping_roundtrip() -> None:
     assert isinstance(message, UserMessage)
     message_id = message.id
 
-    mapper = SessionOrmMapper()
+    mapper = OrmMapper()
     orm_message = mapper.to_orm(session).user_messages[0]
 
     assert len(orm_message.image_attachments) == 1
@@ -200,7 +200,7 @@ def test_user_message_image_attachment_mapping_roundtrip() -> None:
     domain_message = _restored_message(
         mapper,
         session,
-        SessionUserMessageModel(
+        UserMessageRow(
             id=message_id,
             session_id=session_id,
             position=0,
@@ -208,7 +208,7 @@ def test_user_message_image_attachment_mapping_roundtrip() -> None:
             created_at=message.created_at,
             attachments=[],
             image_attachments=[
-                SessionUserMessageImageAttachmentModel(
+                ImageAttachmentRow(
                     id=image_attachment_id,
                     user_message_id=message_id,
                     storage_key=(
@@ -232,7 +232,7 @@ def test_user_message_image_attachment_mapping_roundtrip() -> None:
 def test_session_phase_mapping_roundtrip() -> None:
     owner_id = UUID(int=8)
     session_id = UUID(int=9)
-    mapper = SessionOrmMapper()
+    mapper = OrmMapper()
     session = Session.restore(
         title="Roadtrip",
         entries=[],
@@ -278,7 +278,7 @@ def test_sync_user_curation_events_reuses_existing_row_by_id() -> None:
         user_curation_events=[event],
     )
 
-    orm = SessionModel(
+    orm = SessionRow(
         id=session_id,
         title=session.title,
         owner_id=session.owner_id,
@@ -286,7 +286,7 @@ def test_sync_user_curation_events_reuses_existing_row_by_id() -> None:
         last_activity_at=session.created_at,
         created_at=session.created_at,
     )
-    existing_row = SessionUserCurationEventModel(
+    existing_row = CurationEventRow(
         id=event.id,
         session_id=session_id,
         position=0,
@@ -301,7 +301,7 @@ def test_sync_user_curation_events_reuses_existing_row_by_id() -> None:
     )
     orm.user_curation_events = [existing_row]
 
-    mapper = SessionOrmMapper()
+    mapper = OrmMapper()
     mapper.sync(orm=orm, session=session)
 
     assert len(orm.user_curation_events) == 1
@@ -341,7 +341,7 @@ def test_reference_mapping_roundtrip() -> None:
         popularity=81,
     )
 
-    orm = SessionModel(
+    orm = SessionRow(
         id=session_id,
         title=session.title,
         owner_id=session.owner_id,
@@ -349,7 +349,7 @@ def test_reference_mapping_roundtrip() -> None:
         last_activity_at=session.created_at,
         created_at=session.created_at,
     )
-    mapper = SessionOrmMapper()
+    mapper = OrmMapper()
     mapper.sync(orm=orm, session=session)
 
     assert len(orm.playlist_references) == 1
@@ -363,7 +363,7 @@ def test_reference_mapping_roundtrip() -> None:
         _session_model(
             session,
             playlist_references=[
-                SessionPlaylistReferenceModel(
+                PlaylistReferenceRow(
                     id=playlist_reference.id,
                     session_id=session_id,
                     position=0,
@@ -376,7 +376,7 @@ def test_reference_mapping_roundtrip() -> None:
                 )
             ],
             artist_references=[
-                SessionArtistReferenceModel(
+                ArtistReferenceRow(
                     id=artist_reference.id,
                     session_id=session_id,
                     position=0,
@@ -408,7 +408,7 @@ def test_resolve_last_activity_at_includes_user_curation_events() -> None:
         minutes=5
     )
 
-    mapper = SessionOrmMapper()
+    mapper = OrmMapper()
     last_activity = mapper.to_orm(session).last_activity_at
 
     assert last_activity == session.user_curation_events[0].created_at
@@ -423,14 +423,14 @@ def test_resolve_last_activity_at_includes_references() -> None:
     )
     reference.created_at = session.created_at + timedelta(minutes=5)
 
-    mapper = SessionOrmMapper()
+    mapper = OrmMapper()
     last_activity = mapper.to_orm(session).last_activity_at
 
     assert last_activity == reference.created_at
 
 
 def test_user_curation_event_mapping_roundtrip() -> None:
-    mapper = SessionOrmMapper()
+    mapper = OrmMapper()
     session = Session.create(title="Roadtrip", owner_id=UUID(int=18))
     event = UserCurationEvent.create(
         event_type=UserCurationEventType.TRACK_ADDED,
@@ -441,7 +441,7 @@ def test_user_curation_event_mapping_roundtrip() -> None:
         track_spotify_uri="spotify:track:abc",
         track_cover_url="https://example.com/cover.jpg",
     )
-    row = SessionUserCurationEventModel(
+    row = CurationEventRow(
         id=event.id,
         session_id=session.id,
         position=3,
@@ -470,14 +470,14 @@ def test_user_curation_event_mapping_roundtrip() -> None:
 
 
 def test_to_domain_hydrates_user_message_curation_events() -> None:
-    mapper = SessionOrmMapper()
+    mapper = OrmMapper()
     owner_id = UUID(int=20)
     session_id = UUID(int=21)
     message_id = UUID(int=22)
     message_created_at = datetime(2026, 1, 1, tzinfo=UTC)
     event_created_at = message_created_at - timedelta(seconds=5)
 
-    orm = SessionModel(
+    orm = SessionRow(
         id=session_id,
         title="Roadtrip",
         owner_id=owner_id,
@@ -486,7 +486,7 @@ def test_to_domain_hydrates_user_message_curation_events() -> None:
         created_at=message_created_at,
     )
     orm.user_messages = [
-        SessionUserMessageModel(
+        UserMessageRow(
             id=message_id,
             session_id=session_id,
             position=0,
@@ -498,7 +498,7 @@ def test_to_domain_hydrates_user_message_curation_events() -> None:
     orm.assistant_messages = []
     orm.tool_call_sequences = []
     orm.user_curation_events = [
-        SessionUserCurationEventModel(
+        CurationEventRow(
             id=UUID(int=23),
             session_id=session_id,
             position=0,
@@ -512,7 +512,7 @@ def test_to_domain_hydrates_user_message_curation_events() -> None:
         )
     ]
     orm.playlist_references = [
-        SessionPlaylistReferenceModel(
+        PlaylistReferenceRow(
             id=UUID(int=25),
             session_id=session_id,
             position=0,
@@ -521,7 +521,7 @@ def test_to_domain_hydrates_user_message_curation_events() -> None:
             total_tracks=20,
             created_at=message_created_at,
         ),
-        SessionPlaylistReferenceModel(
+        PlaylistReferenceRow(
             id=UUID(int=26),
             session_id=session_id,
             position=1,
@@ -532,7 +532,7 @@ def test_to_domain_hydrates_user_message_curation_events() -> None:
         ),
     ]
     orm.artist_references = [
-        SessionArtistReferenceModel(
+        ArtistReferenceRow(
             id=UUID(int=27),
             session_id=session_id,
             position=0,
@@ -560,7 +560,7 @@ def test_to_domain_hydrates_user_message_curation_events() -> None:
 
 
 def test_tool_call_action_type_mapping_roundtrip() -> None:
-    mapper = SessionOrmMapper()
+    mapper = OrmMapper()
     call = PendingCall(
         id="call-1",
         function=ToolFunction(
@@ -610,8 +610,8 @@ def test_onboarding_question_mapping_roundtrip() -> None:
         answers=["Freunde", "Familie"],
     )
 
-    mapper = SessionOrmMapper()
-    orm = SessionModel(
+    mapper = OrmMapper()
+    orm = SessionRow(
         id=session_id,
         title=session.title,
         owner_id=session.owner_id,
@@ -641,7 +641,7 @@ def test_onboarding_question_mapping_roundtrip() -> None:
         _session_model(
             session,
             onboarding_questions=[
-                SessionOnboardingQuestionModel(
+                OnboardingQuestionRow(
                     id=question.id,
                     session_id=session_id,
                     sequence_number=1,

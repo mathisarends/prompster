@@ -4,21 +4,21 @@ from uuid import UUID
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from backend.features.session.application import ActiveSessionRunStore
-from backend.platform.database import ActiveSessionRunModel
+from backend.features.session.application import RunStore
+from backend.platform.database import ActiveRunRow
 
 
-class SqlActiveSessionRunStore(ActiveSessionRunStore):
+class SqlRunStore(RunStore):
     def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
         self._session_factory = session_factory
 
     async def register(self, *, session_id: UUID, run_id: UUID) -> None:
         async with self._session_factory() as session:
             async with session.begin():
-                active_run = await session.get(ActiveSessionRunModel, session_id)
+                active_run = await session.get(ActiveRunRow, session_id)
                 if active_run is None:
                     session.add(
-                        ActiveSessionRunModel(
+                        ActiveRunRow(
                             session_id=session_id,
                             run_id=run_id,
                             stop_requested=False,
@@ -36,16 +36,16 @@ class SqlActiveSessionRunStore(ActiveSessionRunStore):
         async with self._session_factory() as session:
             async with session.begin():
                 await session.execute(
-                    delete(ActiveSessionRunModel).where(
-                        ActiveSessionRunModel.session_id == session_id,
-                        ActiveSessionRunModel.run_id == run_id,
+                    delete(ActiveRunRow).where(
+                        ActiveRunRow.session_id == session_id,
+                        ActiveRunRow.run_id == run_id,
                     )
                 )
 
     async def request_stop(self, *, session_id: UUID) -> bool:
         async with self._session_factory() as session:
             async with session.begin():
-                active_run = await session.get(ActiveSessionRunModel, session_id)
+                active_run = await session.get(ActiveRunRow, session_id)
                 if active_run is None:
                     return False
 
@@ -57,9 +57,9 @@ class SqlActiveSessionRunStore(ActiveSessionRunStore):
 
     async def is_stop_requested(self, *, session_id: UUID, run_id: UUID) -> bool:
         async with self._session_factory() as session:
-            stmt = select(ActiveSessionRunModel.stop_requested).where(
-                ActiveSessionRunModel.session_id == session_id,
-                ActiveSessionRunModel.run_id == run_id,
+            stmt = select(ActiveRunRow.stop_requested).where(
+                ActiveRunRow.session_id == session_id,
+                ActiveRunRow.run_id == run_id,
             )
             stop_requested = await session.scalar(stmt)
             return bool(stop_requested)

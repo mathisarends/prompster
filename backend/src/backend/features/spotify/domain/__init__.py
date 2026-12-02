@@ -7,17 +7,17 @@ from backend.features.spotify.domain.errors import (
 from backend.features.spotify.domain.search import (
     DEFAULT_SEARCH_TYPES,
     SearchResult,
-    SearchType,
+    SpotifySearchType,
 )
 
 __all__ = [
+    "Artist",
     "DEFAULT_SEARCH_TYPES",
     "InvalidTrackUriError",
-    "Artist",
     "Playlist",
-    "SearchType",
+    "SearchResult",
+    "SpotifySearchType",
     "Track",
     "TrackNotFoundError",
     "TrackYearMissingError",
-    "SearchResult",
 ]

@@ -28,6 +28,8 @@ architecture:
 style:
   imports: {style: absolute}
   reexports: all
+  ordering:
+    constants_exempt: true
   future_annotations: forbid
   private_modules: forbid
   dataclass_options: [slots]

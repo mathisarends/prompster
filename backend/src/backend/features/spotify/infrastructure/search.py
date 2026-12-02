@@ -24,7 +24,7 @@ from backend.features.spotify.domain import (
     Artist,
     Playlist,
     SearchResult,
-    SearchType,
+    SpotifySearchType,
     Track,
 )
 from backend.features.spotify.infrastructure.cache import (
@@ -53,7 +53,7 @@ class SpotifyifySearch(SpotifySearchGateway):
         *,
         query: str,
         limit: int = 20,
-        types: set[SearchType] | None = None,
+        types: set[SpotifySearchType] | None = None,
         requester_id: str | None = None,
     ) -> SearchResult:
         normalized_query = query.strip()
@@ -133,7 +133,7 @@ class SpotifyifySearch(SpotifySearchGateway):
         *,
         query: str,
         limit: int,
-        types: set[SearchType],
+        types: set[SpotifySearchType],
     ) -> SearchResult:
         with self._spotify.retry_hook(_log_spotifyify_retry):
             return await self._execute_unified_search(
@@ -147,25 +147,25 @@ class SpotifyifySearch(SpotifySearchGateway):
         *,
         query: str,
         limit: int,
-        types: set[SearchType],
+        types: set[SpotifySearchType],
     ) -> SearchResult:
         search_tasks: dict[
-            SearchType,
+            SpotifySearchType,
             Awaitable[_SearchTaskResult],
         ] = {}
 
-        if SearchType.TRACK in types:
-            search_tasks[SearchType.TRACK] = self._search_tracks(
+        if SpotifySearchType.TRACK in types:
+            search_tasks[SpotifySearchType.TRACK] = self._search_tracks(
                 query=query,
                 limit=limit,
             )
-        if SearchType.PLAYLIST in types:
-            search_tasks[SearchType.PLAYLIST] = self._search_playlists(
+        if SpotifySearchType.PLAYLIST in types:
+            search_tasks[SpotifySearchType.PLAYLIST] = self._search_playlists(
                 query=query,
                 limit=limit,
             )
-        if SearchType.ARTIST in types:
-            search_tasks[SearchType.ARTIST] = self._search_artists(
+        if SpotifySearchType.ARTIST in types:
+            search_tasks[SpotifySearchType.ARTIST] = self._search_artists(
                 query=query,
                 limit=limit,
             )
@@ -181,9 +181,9 @@ class SpotifyifySearch(SpotifySearchGateway):
         results_by_type = dict(zip(search_tasks, task_results, strict=False))
 
         return SearchResult(
-            tracks=tuple(results_by_type.get(SearchType.TRACK, ())),
-            playlists=tuple(results_by_type.get(SearchType.PLAYLIST, ())),
-            artists=tuple(results_by_type.get(SearchType.ARTIST, ())),
+            tracks=tuple(results_by_type.get(SpotifySearchType.TRACK, ())),
+            playlists=tuple(results_by_type.get(SpotifySearchType.PLAYLIST, ())),
+            artists=tuple(results_by_type.get(SpotifySearchType.ARTIST, ())),
         )
 
     def _build_debounce_scope(
@@ -191,7 +191,7 @@ class SpotifyifySearch(SpotifySearchGateway):
         *,
         requester_id: str | None,
         limit: int,
-        types: set[SearchType],
+        types: set[SpotifySearchType],
     ) -> str:
         requester_scope = requester_id or "anonymous"
         type_values = sorted(search_type.value for search_type in types)
@@ -203,7 +203,7 @@ class SpotifyifySearch(SpotifySearchGateway):
         *,
         query: str,
         limit: int,
-        types: set[SearchType],
+        types: set[SpotifySearchType],
     ) -> str:
         normalized_query = " ".join(query.casefold().split())
         type_values = sorted(search_type.value for search_type in types)

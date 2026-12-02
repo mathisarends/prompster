@@ -20,38 +20,38 @@ class SuspensionKind(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
-class SessionSnapshot:
+class Snapshot:
     session: Session
 
 
 @dataclass(frozen=True, slots=True)
-class SessionAssistantMessageStarted:
+class AssistantMessageStarted:
     message: AssistantMessage
 
 
 @dataclass(frozen=True, slots=True)
-class SessionAssistantMessageChunk:
+class AssistantMessageChunk:
     message_id: UUID
     chunk: str
 
 
 @dataclass(frozen=True, slots=True)
-class SessionAssistantMessageCompleted:
+class AssistantMessageCompleted:
     message: AssistantMessage
 
 
 @dataclass(frozen=True, slots=True)
-class SessionAssistantMessageCancelled:
+class AssistantMessageCancelled:
     message_id: UUID
 
 
 @dataclass(frozen=True, slots=True)
-class SessionToolCallSequenceAdded:
+class ToolCallSequenceAdded:
     sequence: ToolCallSequence
 
 
 @dataclass(frozen=True, slots=True)
-class SessionToolCallResolved:
+class ToolCallResolved:
     sequence_id: UUID
     tool_call_id: str
     result: str
@@ -59,14 +59,14 @@ class SessionToolCallResolved:
 
 
 @dataclass(frozen=True, slots=True)
-class SessionToolCallFailed:
+class ToolCallFailed:
     sequence_id: UUID
     tool_call_id: str
     error: str
 
 
 @dataclass(frozen=True, slots=True)
-class SessionToolCallRetry:
+class ToolCallRetry:
     """A transient retry of a still-pending tool call's upstream request.
 
     Surfaced live for reassurance; never persisted and does not mutate the
@@ -83,36 +83,36 @@ class SessionToolCallRetry:
 
 
 @dataclass(frozen=True, slots=True)
-class SessionToolCallSequenceCompleted:
+class ToolCallSequenceCompleted:
     sequence_id: UUID
 
 
 @dataclass(frozen=True, slots=True)
-class SessionPlaylistSet:
+class PlaylistSet:
     playlist: Playlist
 
 
 @dataclass(frozen=True, slots=True)
-class SessionPlaylistTrackAdded:
+class PlaylistTrackAdded:
     playlist_id: UUID
     track: PlaylistTrack
 
 
 @dataclass(frozen=True, slots=True)
-class SessionPlaylistTrackRemoved:
+class PlaylistTrackRemoved:
     playlist_id: UUID
     track_id: UUID
 
 
 @dataclass(frozen=True, slots=True)
-class SessionPlaylistTrackReplaced:
+class PlaylistTrackReplaced:
     playlist_id: UUID
     track_id: UUID
     track: PlaylistTrack
 
 
 @dataclass(frozen=True, slots=True)
-class SessionContextCompacted:
+class ContextCompacted:
     """The agent summarized older history to stay inside the context window.
 
     Transient and informational: never persisted, never mutates the session.
@@ -123,19 +123,19 @@ class SessionContextCompacted:
 
 
 @dataclass(frozen=True, slots=True)
-class SessionRunStatusChanged:
+class RunStatusChanged:
     """The running turn paused, resumed or is compacting its context."""
 
     status: RunStatus
 
 
 @dataclass(frozen=True, slots=True)
-class SessionTitleGenerated:
+class TitleGenerated:
     title: str
 
 
 @dataclass(frozen=True, slots=True)
-class SessionOnboardingQuestionAsked:
+class OnboardingQuestionAsked:
     question: str
     options: tuple[str, ...]
     hint: str | None = None
@@ -148,7 +148,7 @@ class SessionOnboardingQuestionAsked:
 
 
 @dataclass(frozen=True, slots=True)
-class SessionSuspendedForInput:
+class SuspendedForInput:
     kind: SuspensionKind
     question: str | None = None
     hint: str | None = None
@@ -161,24 +161,24 @@ class SessionSuspendedForInput:
     is_last_question: bool = False
 
 
-type SessionEvent = (
-    SessionSnapshot
-    | SessionAssistantMessageStarted
-    | SessionAssistantMessageChunk
-    | SessionAssistantMessageCompleted
-    | SessionAssistantMessageCancelled
-    | SessionToolCallSequenceAdded
-    | SessionToolCallResolved
-    | SessionToolCallFailed
-    | SessionToolCallRetry
-    | SessionToolCallSequenceCompleted
-    | SessionPlaylistSet
-    | SessionPlaylistTrackAdded
-    | SessionPlaylistTrackRemoved
-    | SessionPlaylistTrackReplaced
-    | SessionTitleGenerated
-    | SessionContextCompacted
-    | SessionRunStatusChanged
-    | SessionOnboardingQuestionAsked
-    | SessionSuspendedForInput
+type Event = (
+    Snapshot
+    | AssistantMessageStarted
+    | AssistantMessageChunk
+    | AssistantMessageCompleted
+    | AssistantMessageCancelled
+    | ToolCallSequenceAdded
+    | ToolCallResolved
+    | ToolCallFailed
+    | ToolCallRetry
+    | ToolCallSequenceCompleted
+    | PlaylistSet
+    | PlaylistTrackAdded
+    | PlaylistTrackRemoved
+    | PlaylistTrackReplaced
+    | TitleGenerated
+    | ContextCompacted
+    | RunStatusChanged
+    | OnboardingQuestionAsked
+    | SuspendedForInput
 )

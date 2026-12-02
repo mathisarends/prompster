@@ -2,14 +2,15 @@ from collections.abc import Mapping
 
 from backend.features.session.application import (
     ExportedSpotifyPlaylist,
-    SessionImageAttachmentReference,
-    SessionMessageAttachment,
-    SessionSummary,
+    ImageReference,
+    MessageAttachment,
+    Summary,
 )
 from backend.features.session.domain import (
     ArtistReference,
     AssistantMessage,
     CompletedCall,
+    Entry,
     FailedCall,
     ImageAttachment,
     OnboardingQuestion,
@@ -18,7 +19,6 @@ from backend.features.session.domain import (
     PlaylistReference,
     PlaylistTrack,
     Session,
-    SessionEntry,
     ToolCall,
     ToolCallSequence,
     ToolResultItem,
@@ -95,7 +95,7 @@ def to_session_response(
 
 
 def to_session_summary_list_response(
-    items: list[SessionSummary],
+    items: list[Summary],
 ) -> SessionSummaryListResponse:
     summaries = [_to_session_summary_response(item) for item in items]
     return SessionSummaryListResponse(
@@ -105,9 +105,9 @@ def to_session_summary_list_response(
 
 def to_session_message_attachments(
     attachments: list[SessionMessageAttachmentRequest],
-) -> list[SessionMessageAttachment]:
+) -> list[MessageAttachment]:
     return [
-        SessionMessageAttachment(
+        MessageAttachment(
             kind=attachment.kind,
             external_id=attachment.external_id,
             title=attachment.title,
@@ -121,9 +121,9 @@ def to_session_message_attachments(
 
 def to_session_image_attachment_references(
     attachments: list[ImageAttachmentReferenceRequest],
-) -> list[SessionImageAttachmentReference]:
+) -> list[ImageReference]:
     return [
-        SessionImageAttachmentReference(
+        ImageReference(
             id=attachment.id,
             storage_key=attachment.storage_key,
             content_type=attachment.content_type,
@@ -135,7 +135,7 @@ def to_session_image_attachment_references(
 
 
 def to_entry_response(
-    entry: SessionEntry,
+    entry: Entry,
     *,
     image_urls_by_storage_key: Mapping[str, str] | None = None,
 ) -> SessionEntryResponse:
@@ -252,7 +252,7 @@ def _to_tool_call_response(call: ToolCall) -> ToolCallResponse:
     )
 
 
-def _to_session_summary_response(session: SessionSummary) -> SessionSummaryResponse:
+def _to_session_summary_response(session: Summary) -> SessionSummaryResponse:
     return SessionSummaryResponse(
         id=session.id,
         title=session.title,

@@ -4,7 +4,7 @@ from fastapi import Query, status
 from fastapi_canon import APIRouter, Inject
 
 from backend.features.spotify.application import SpotifySearch
-from backend.features.spotify.domain import SearchType
+from backend.features.spotify.domain import SpotifySearchType
 from backend.features.spotify.presentation.mapper import (
     to_spotify_unified_search_response,
 )
@@ -22,9 +22,9 @@ spotify_router = APIRouter(
     policy=AUTHENTICATED,
 )
 _DEFAULT_SEARCH_TYPES = (
-    SearchType.TRACK,
-    SearchType.PLAYLIST,
-    SearchType.ARTIST,
+    SpotifySearchType.TRACK,
+    SpotifySearchType.PLAYLIST,
+    SpotifySearchType.ARTIST,
 )
 
 
@@ -41,7 +41,7 @@ async def search_spotify(
         str, Query(min_length=1, max_length=200, description="Search query")
     ],
     types: Annotated[
-        set[SearchType],
+        set[SpotifySearchType],
         Query(description="Search resource types"),
     ] = _DEFAULT_SEARCH_TYPES,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,

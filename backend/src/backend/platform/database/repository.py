@@ -5,10 +5,10 @@ from uuid import UUID
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.platform.database.orm import DatabaseEntity
+from backend.platform.database.orm import EntityRow
 
 
-class Repository[ORM: DatabaseEntity, Domain](ABC):
+class Repository[ORM: EntityRow, Domain](ABC):
     def __init__(self, session: AsyncSession, model: type[ORM]) -> None:
         self.session = session
         self.model = model

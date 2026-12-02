@@ -10,14 +10,14 @@ from starlette.datastructures import Headers
 
 from backend.features.session.application import (
     Conversation,
+    Event,
+    ImageReference,
+    ImageUpload,
+    MessageAttachment,
     MessageAttachmentStore,
     ResolveImageUrls,
-    SessionEvent,
-    SessionImageAttachmentReference,
-    SessionImageAttachmentUpload,
-    SessionMessageAttachment,
-    SessionService,
-    StashedImageAttachment,
+    Sessions,
+    StashedImage,
     StashImage,
     StoredAttachment,
 )
@@ -82,11 +82,9 @@ class _SessionConversationServiceStub:
         self.received_session_id: UUID | None = None
         self.received_user_id: UUID | None = None
         self.received_content: str | None = None
-        self.received_attachments: list[SessionMessageAttachment] | None = None
-        self.received_image_attachments: (
-            list[SessionImageAttachmentReference] | None
-        ) = None
-        self.received_upload: SessionImageAttachmentUpload | None = None
+        self.received_attachments: list[MessageAttachment] | None = None
+        self.received_image_attachments: list[ImageReference] | None = None
+        self.received_upload: ImageUpload | None = None
         self.received_question_id: UUID | None = None
         self.received_answer: str | None = None
         self.received_answers: list[str] | None = None
@@ -98,10 +96,10 @@ class _SessionConversationServiceStub:
         session_id: UUID,
         user_id: UUID,
         content: str,
-        attachments: list[SessionMessageAttachment] | None = None,
-        image_attachments: list[SessionImageAttachmentReference] | None = None,
+        attachments: list[MessageAttachment] | None = None,
+        image_attachments: list[ImageReference] | None = None,
         model_id: str | None = None,
-    ) -> AsyncIterator[SessionEvent]:
+    ) -> AsyncIterator[Event]:
         self.received_session_id = session_id
         self.received_user_id = user_id
         self.received_content = content
@@ -144,7 +142,7 @@ class _SessionConversationServiceStub:
         session_id: UUID,
         user_id: UUID,
         model_id: str | None = None,
-    ) -> AsyncIterator[SessionEvent]:
+    ) -> AsyncIterator[Event]:
         self.received_session_id = session_id
         self.received_user_id = user_id
         self.received_model_id = model_id
@@ -207,17 +205,17 @@ class _MessageAttachmentStoreStub(MessageAttachmentStore):
 class _ImageAttachmentServiceStub:
     def __init__(self) -> None:
         self.received_user_id: UUID | None = None
-        self.received_upload: SessionImageAttachmentUpload | None = None
+        self.received_upload: ImageUpload | None = None
 
     async def __call__(
         self,
         *,
         user_id: UUID,
-        image: SessionImageAttachmentUpload,
-    ) -> StashedImageAttachment:
+        image: ImageUpload,
+    ) -> StashedImage:
         self.received_user_id = user_id
         self.received_upload = image
-        return StashedImageAttachment(
+        return StashedImage(
             id=UUID(int=1),
             storage_key=f"users/{user_id}/stash/uploaded.png",
             content_type=image.content_type,
@@ -263,7 +261,7 @@ class TestGetSessionByIdRoute:
             get_session_by_id(
                 session_id=session_id,
                 current_user=_signed_in(user_id),
-                service=cast(SessionService, service),
+                service=cast(Sessions, service),
                 resolve_image_urls=ResolveImageUrls(_MessageAttachmentStoreStub()),
             )
         )
@@ -306,7 +304,7 @@ class TestGetSessionByIdRoute:
             get_session_by_id(
                 session_id=session_id,
                 current_user=_signed_in(user_id),
-                service=cast(SessionService, service),
+                service=cast(Sessions, service),
                 resolve_image_urls=ResolveImageUrls(attachment_store),
             )
         )
@@ -329,7 +327,7 @@ class TestCreateSessionRoute:
         response = asyncio.run(
             create_session(
                 current_user=_signed_in(user_id),
-                service=cast(SessionService, service),
+                service=cast(Sessions, service),
                 resolve_image_urls=ResolveImageUrls(_MessageAttachmentStoreStub()),
             )
         )
@@ -363,7 +361,7 @@ class TestRestoreUserCurationEventRoute:
                 session_id=session_id,
                 event_id=event.id,
                 current_user=_signed_in(user_id),
-                service=cast(SessionService, service),
+                service=cast(Sessions, service),
                 resolve_image_urls=ResolveImageUrls(_MessageAttachmentStoreStub()),
             )
         )

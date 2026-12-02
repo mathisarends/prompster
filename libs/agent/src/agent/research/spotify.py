@@ -23,6 +23,12 @@ from agent.research.events import FoundPlaylist, FoundTrack
 
 logger = logging.getLogger(__name__)
 
+# Playlists are read one page at a time instead of expanding the whole playlist
+# into a single tool result, which bloats the context for large playlists.
+_PLAYLIST_PAGE_SIZE = 50
+# Spotify's Development Mode rejects search pages larger than 10 items.
+_SEARCH_PAGE_SIZE = 10
+
 
 @dataclass(frozen=True, slots=True)
 class TrackResults:
@@ -143,13 +149,6 @@ class Spotify:
             has_next=bool(page.next),
         )
         return TrackResults(content=f"{result.content}\n{footer}", tracks=result.tracks)
-
-
-# Playlists are read one page at a time instead of expanding the whole playlist
-# into a single tool result, which bloats the context for large playlists.
-_PLAYLIST_PAGE_SIZE = 50
-# Spotify's Development Mode rejects search pages larger than 10 items.
-_SEARCH_PAGE_SIZE = 10
 
 
 async def _collect_search_results[T](

@@ -5,20 +5,20 @@ from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.features.session.application import (
-    SessionSummary,
-    SessionSummaryQuery,
+    Summary,
+    SummaryQuery,
 )
 from backend.platform.database import (
-    PlaylistTrackModel,
-    SessionModel,
-    SessionPlaylistModel,
+    PlaylistRow,
+    PlaylistTrackRow,
+    SessionRow,
 )
 
 # A deck shows a 2x2 mosaic like a Spotify playlist, so four covers are enough.
 _MOSAIC_SIZE = 4
 
 
-class SqlSessionSummaryQuery(SessionSummaryQuery):
+class SqlSummaryQuery(SummaryQuery):
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
@@ -28,7 +28,7 @@ class SqlSessionSummaryQuery(SessionSummaryQuery):
         owner_id: UUID,
         limit: int,
         offset: int,
-    ) -> list[SessionSummary]:
+    ) -> list[Summary]:
         stmt = self._select(owner_id)
         return await self._fetch(stmt, limit=limit, offset=offset)
 
@@ -39,33 +39,31 @@ class SqlSessionSummaryQuery(SessionSummaryQuery):
         query: str,
         limit: int,
         offset: int,
-    ) -> list[SessionSummary]:
+    ) -> list[Summary]:
         stmt = self._select(owner_id).where(
-            SessionModel.title.ilike(f"%{query.strip()}%")
+            SessionRow.title.ilike(f"%{query.strip()}%")
         )
         return await self._fetch(stmt, limit=limit, offset=offset)
 
     @staticmethod
     def _select(owner_id: UUID) -> Select:
         return select(
-            SessionModel.id,
-            SessionModel.title,
-            SessionModel.is_starred,
-            SessionModel.created_at,
-            SessionModel.last_activity_at,
-        ).where(SessionModel.owner_id == owner_id)
+            SessionRow.id,
+            SessionRow.title,
+            SessionRow.is_starred,
+            SessionRow.created_at,
+            SessionRow.last_activity_at,
+        ).where(SessionRow.owner_id == owner_id)
 
-    async def _fetch(
-        self, stmt: Select, *, limit: int, offset: int
-    ) -> list[SessionSummary]:
+    async def _fetch(self, stmt: Select, *, limit: int, offset: int) -> list[Summary]:
         page = (
-            stmt.order_by(SessionModel.last_activity_at.desc())
+            stmt.order_by(SessionRow.last_activity_at.desc())
             .limit(limit)
             .offset(offset)
         )
         result = await self._session.execute(page)
         summaries = [
-            SessionSummary(
+            Summary(
                 id=row.id,
                 title=row.title,
                 is_starred=row.is_starred,
@@ -86,14 +84,14 @@ class SqlSessionSummaryQuery(SessionSummaryQuery):
         if not session_ids:
             return {}
         stmt = (
-            select(SessionPlaylistModel.session_id, PlaylistTrackModel.cover_url)
+            select(PlaylistRow.session_id, PlaylistTrackRow.cover_url)
             .join(
-                SessionPlaylistModel,
-                PlaylistTrackModel.playlist_id == SessionPlaylistModel.id,
+                PlaylistRow,
+                PlaylistTrackRow.playlist_id == PlaylistRow.id,
             )
-            .where(SessionPlaylistModel.session_id.in_(session_ids))
-            .where(PlaylistTrackModel.cover_url.is_not(None))
-            .order_by(SessionPlaylistModel.session_id, PlaylistTrackModel.position)
+            .where(PlaylistRow.session_id.in_(session_ids))
+            .where(PlaylistTrackRow.cover_url.is_not(None))
+            .order_by(PlaylistRow.session_id, PlaylistTrackRow.position)
         )
         result = await self._session.execute(stmt)
         covers: dict[UUID, list[str]] = {}

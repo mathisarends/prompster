@@ -9,9 +9,9 @@ from backend.features.session.application import (
     PlaylistDeckTrack,
 )
 from backend.features.session.domain import (
+    EmptyPlaylistError,
     Session,
     SessionAccessDeniedError,
-    SessionPlaylistEmptyError,
     SessionRepository,
 )
 from backend.shared.storage import ObjectStorage, StorageFile, UploadResponse
@@ -238,7 +238,7 @@ class TestSessionPlaylistExporter:
             storage_backend=storage,
         )
 
-        with pytest.raises(SessionPlaylistEmptyError, match="no playlist tracks"):
+        with pytest.raises(EmptyPlaylistError, match="no playlist tracks"):
             asyncio.run(exporter(session_id=session.id, user_id=owner_id))
 
     def test_export_raises_for_unauthorized_user(self) -> None:

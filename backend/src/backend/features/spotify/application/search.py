@@ -2,7 +2,7 @@ from backend.features.spotify.application.ports import SpotifySearchGateway
 from backend.features.spotify.domain import (
     InvalidTrackUriError,
     SearchResult,
-    SearchType,
+    SpotifySearchType,
     Track,
     TrackNotFoundError,
     TrackYearMissingError,
@@ -18,7 +18,7 @@ class SpotifySearch:
         *,
         query: str,
         limit: int = 20,
-        types: set[SearchType] | None = None,
+        types: set[SpotifySearchType] | None = None,
         requester_id: str | None = None,
     ) -> SearchResult:
         return await self._gateway.search(

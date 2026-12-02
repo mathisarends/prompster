@@ -1,7 +1,7 @@
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
 
-from backend.features.session.application import SessionEvent
+from backend.features.session.application import Event
 from backend.features.session.presentation.streams.events import SessionStreamEvent
 from backend.features.session.presentation.streams.mappers import (
     to_session_stream_event,
@@ -9,7 +9,7 @@ from backend.features.session.presentation.streams.mappers import (
 
 
 async def session_events(
-    events: AsyncGenerator[SessionEvent],
+    events: AsyncGenerator[Event],
 ) -> AsyncGenerator[SessionStreamEvent]:
     async with aclosing(events):
         async for event in events:

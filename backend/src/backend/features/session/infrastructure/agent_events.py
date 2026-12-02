@@ -30,23 +30,23 @@ from harnessed.events.completion import TurnResultEvent
 from harnessed.models import StopReason
 
 from backend.features.session.application import (
-    SessionRunnerAssistantMessage,
-    SessionRunnerAssistantMessageChunk,
-    SessionRunnerCancelled,
-    SessionRunnerContextCompacted,
-    SessionRunnerEvent,
-    SessionRunnerPlaylistTrackReplacement,
-    SessionRunnerPlaylistTracksAdded,
-    SessionRunnerPlaylistTracksRemoved,
-    SessionRunnerPlaylistTracksReplaced,
-    SessionRunnerPlaylistUpdated,
-    SessionRunnerQuestionAsked,
-    SessionRunnerRunStatusChanged,
-    SessionRunnerSuspendedForInput,
-    SessionRunnerToolCallCompleted,
-    SessionRunnerToolCallRetry,
-    SessionRunnerToolCallSequenceStarted,
-    SessionRunnerToolCallStarted,
+    RunnerAssistantMessage,
+    RunnerAssistantMessageChunk,
+    RunnerCancelled,
+    RunnerContextCompacted,
+    RunnerEvent,
+    RunnerPlaylistTrackReplacement,
+    RunnerPlaylistTracksAdded,
+    RunnerPlaylistTracksRemoved,
+    RunnerPlaylistTracksReplaced,
+    RunnerPlaylistUpdated,
+    RunnerQuestionAsked,
+    RunnerStatusChanged,
+    RunnerSuspendedForInput,
+    RunnerToolCallCompleted,
+    RunnerToolCallRetry,
+    RunnerToolCallSequenceStarted,
+    RunnerToolCallStarted,
 )
 from backend.features.session.domain import (
     PendingCall,
@@ -58,9 +58,12 @@ from backend.features.session.domain import (
     ToolResultItem,
 )
 
+# Enough results to show what a tool found, without persisting unbounded lists.
+_PREVIEW_LIMIT = 10
+
 
 class AgentRunEventMapper:
-    """Translates one run's agent events into ``SessionRunner`` events.
+    """Translates one run's agent events into ``Runner`` events.
 
     Create one per run: it collects result previews until their tool call
     finishes, remembers which calls the UI shows, and tracks the run status.
@@ -71,12 +74,12 @@ class AgentRunEventMapper:
         self._previews: dict[str, list[ToolResultItem]] = {}
         self._status = RunStatus.RUNNING
 
-    def map(self, event: AgentEvent) -> list[SessionRunnerEvent]:
+    def map(self, event: AgentEvent) -> list[RunnerEvent]:
         match event:
             case TextDeltaEvent(text=text) if text:
-                return [SessionRunnerAssistantMessageChunk(chunk=text)]
+                return [RunnerAssistantMessageChunk(chunk=text)]
             case AssistantRepliedEvent():
-                return [SessionRunnerAssistantMessage(content=event.text)]
+                return [RunnerAssistantMessage(content=event.text)]
             case ToolCallAnnouncedEvent():
                 return self._announce(event)
             case ToolCallFinishedEvent():
@@ -87,7 +90,7 @@ class AgentRunEventMapper:
             case SpotifyRetryEvent():
                 return [_retry(event)]
             case DeckCreatedEvent():
-                return [SessionRunnerPlaylistUpdated(playlist=_playlist(event.deck))]
+                return [RunnerPlaylistUpdated(playlist=_playlist(event.deck))]
             case (
                 DeckTracksAddedEvent()
                 | DeckTracksRemovedEvent()
@@ -106,15 +109,15 @@ class AgentRunEventMapper:
                 return _turn_ended(event)
         return []
 
-    def _announce(self, event: ToolCallAnnouncedEvent) -> list[SessionRunnerEvent]:
+    def _announce(self, event: ToolCallAnnouncedEvent) -> list[RunnerEvent]:
         call = event.call
         self._announced.add(call.id)
         action_type = (
             ToolActionType(event.action_type.value) if event.action_type else None
         )
         return [
-            SessionRunnerToolCallSequenceStarted(label=event.batch_label),
-            SessionRunnerToolCallStarted(
+            RunnerToolCallSequenceStarted(label=event.batch_label),
+            RunnerToolCallStarted(
                 call=PendingCall(
                     id=call.id,
                     function=ToolFunction(
@@ -127,7 +130,7 @@ class AgentRunEventMapper:
             ),
         ]
 
-    def _finish(self, event: ToolCallFinishedEvent) -> list[SessionRunnerEvent]:
+    def _finish(self, event: ToolCallFinishedEvent) -> list[RunnerEvent]:
         call_id = event.call.id
         items = self._previews.pop(call_id, [])
         # Calls the UI never showed, such as onboarding questions, end silently.
@@ -135,27 +138,25 @@ class AgentRunEventMapper:
             return []
         self._announced.discard(call_id)
         return [
-            SessionRunnerToolCallCompleted(
+            RunnerToolCallCompleted(
                 tool_call_id=call_id, result=event.result.text, items=items
             )
         ]
 
-    def _compaction_started(self) -> list[SessionRunnerEvent]:
+    def _compaction_started(self) -> list[RunnerEvent]:
         return self._set_status(RunStatus.COMPACTING)
 
-    def _compaction_finished(
-        self, event: CompactionFinishedEvent
-    ) -> list[SessionRunnerEvent]:
-        events: list[SessionRunnerEvent] = []
+    def _compaction_finished(self, event: CompactionFinishedEvent) -> list[RunnerEvent]:
+        events: list[RunnerEvent] = []
         if event.after_tokens is not None:
             events.append(
-                SessionRunnerContextCompacted(
+                RunnerContextCompacted(
                     tokens_before=event.before_tokens, tokens_after=event.after_tokens
                 )
             )
         return [*events, *self._set_status(RunStatus.RUNNING)]
 
-    def _status_changed(self, status: SessionStatus) -> list[SessionRunnerEvent]:
+    def _status_changed(self, status: SessionStatus) -> list[RunnerEvent]:
         match status:
             case SessionStatus.PAUSED:
                 return self._set_status(RunStatus.PAUSED)
@@ -163,16 +164,16 @@ class AgentRunEventMapper:
                 return self._set_status(RunStatus.RUNNING)
         return []
 
-    def _set_status(self, status: RunStatus) -> list[SessionRunnerEvent]:
+    def _set_status(self, status: RunStatus) -> list[RunnerEvent]:
         if status is self._status:
             return []
         self._status = status
-        return [SessionRunnerRunStatusChanged(status=status)]
+        return [RunnerStatusChanged(status=status)]
 
 
-def _turn_ended(event: TurnResultEvent[Any]) -> list[SessionRunnerEvent]:
+def _turn_ended(event: TurnResultEvent[Any]) -> list[RunnerEvent]:
     if event.result.stop_reason in (StopReason.ABORTED, StopReason.STOPPED):
-        return [SessionRunnerCancelled()]
+        return [RunnerCancelled()]
     return []
 
 
@@ -195,8 +196,8 @@ def _previews(event: TracksFoundEvent | PlaylistsFoundEvent) -> list[ToolResultI
     return items[:_PREVIEW_LIMIT]
 
 
-def _retry(event: SpotifyRetryEvent) -> SessionRunnerToolCallRetry:
-    return SessionRunnerToolCallRetry(
+def _retry(event: SpotifyRetryEvent) -> RunnerToolCallRetry:
+    return RunnerToolCallRetry(
         tool_call_id=event.call_id,
         name=event.tool_name,
         attempt=event.attempt,
@@ -205,9 +206,9 @@ def _retry(event: SpotifyRetryEvent) -> SessionRunnerToolCallRetry:
     )
 
 
-def _question(event: QuestionAskedEvent) -> SessionRunnerEvent:
+def _question(event: QuestionAskedEvent) -> RunnerEvent:
     if event.is_last_question:
-        return SessionRunnerSuspendedForInput(
+        return RunnerSuspendedForInput(
             question=event.question,
             hint=event.hint,
             options=list(event.options),
@@ -215,7 +216,7 @@ def _question(event: QuestionAskedEvent) -> SessionRunnerEvent:
             selection_mode=event.selection_mode,
             is_last_question=True,
         )
-    return SessionRunnerQuestionAsked(
+    return RunnerQuestionAsked(
         question=event.question,
         hint=event.hint,
         options=list(event.options),
@@ -226,28 +227,26 @@ def _question(event: QuestionAskedEvent) -> SessionRunnerEvent:
 
 def _playlist_change(
     event: DeckTracksAddedEvent | DeckTracksRemovedEvent | DeckTracksReplacedEvent,
-) -> SessionRunnerEvent:
+) -> RunnerEvent:
     playlist_id = UUID(event.deck_id)
     match event:
         case DeckTracksAddedEvent():
             tracks = [_playlist_track(track) for track in event.tracks]
-            return SessionRunnerPlaylistTracksAdded(
-                playlist_id=playlist_id, tracks=tracks
-            )
+            return RunnerPlaylistTracksAdded(playlist_id=playlist_id, tracks=tracks)
         case DeckTracksRemovedEvent():
             track_ids = [UUID(track_id) for track_id in event.track_ids]
-            return SessionRunnerPlaylistTracksRemoved(
+            return RunnerPlaylistTracksRemoved(
                 playlist_id=playlist_id, track_ids=track_ids
             )
         case DeckTracksReplacedEvent():
             replacements = [
-                SessionRunnerPlaylistTrackReplacement(
+                RunnerPlaylistTrackReplacement(
                     track_id=UUID(replacement.track_id),
                     track=_playlist_track(replacement.track),
                 )
                 for replacement in event.replacements
             ]
-            return SessionRunnerPlaylistTracksReplaced(
+            return RunnerPlaylistTracksReplaced(
                 playlist_id=playlist_id, replacements=replacements
             )
 
@@ -278,7 +277,3 @@ def _plain_json(value: Any) -> Any:
     if isinstance(value, tuple | list):
         return [_plain_json(item) for item in value]
     return value
-
-
-# Enough results to show what a tool found, without persisting unbounded lists.
-_PREVIEW_LIMIT = 10

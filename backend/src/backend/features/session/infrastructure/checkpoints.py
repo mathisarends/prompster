@@ -5,7 +5,7 @@ from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from backend.platform.database import SessionAgentCheckpointModel
+from backend.platform.database import AgentCheckpointRow
 
 
 class SqlAgentCheckpointStore:
@@ -20,7 +20,7 @@ class SqlAgentCheckpointStore:
 
     async def load(self, *, session_id: UUID) -> AgentCheckpoint | None:
         async with self._session_factory() as session:
-            row = await session.get(SessionAgentCheckpointModel, session_id)
+            row = await session.get(AgentCheckpointRow, session_id)
             if row is None:
                 return None
             return AgentCheckpoint(state=row.state, execution=row.execution)
@@ -29,8 +29,8 @@ class SqlAgentCheckpointStore:
         async with self._session_factory() as session, session.begin():
             if commit.state is None:
                 await session.execute(
-                    update(SessionAgentCheckpointModel)
-                    .where(SessionAgentCheckpointModel.session_id == session_id)
+                    update(AgentCheckpointRow)
+                    .where(AgentCheckpointRow.session_id == session_id)
                     .values(execution=dict(commit.execution))
                 )
                 return
@@ -39,10 +39,10 @@ class SqlAgentCheckpointStore:
                 "execution": dict(commit.execution),
             }
             await session.execute(
-                insert(SessionAgentCheckpointModel)
+                insert(AgentCheckpointRow)
                 .values(session_id=session_id, **values)
                 .on_conflict_do_update(
-                    index_elements=[SessionAgentCheckpointModel.session_id],
+                    index_elements=[AgentCheckpointRow.session_id],
                     set_=values,
                 )
             )

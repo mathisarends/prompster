@@ -2,8 +2,8 @@ from uuid import UUID
 
 from backend.features.session.application.ports import (
     MessageAttachmentStore,
-    SessionSummary,
-    SessionSummaryQuery,
+    Summary,
+    SummaryQuery,
 )
 from backend.features.session.domain import (
     PlaylistTrack,
@@ -12,11 +12,11 @@ from backend.features.session.domain import (
 )
 
 
-class SessionService:
+class Sessions:
     def __init__(
         self,
         session_repository: SessionRepository,
-        session_summary_query: SessionSummaryQuery,
+        session_summary_query: SummaryQuery,
         message_attachment_store: MessageAttachmentStore,
     ) -> None:
         self._session_repository = session_repository
@@ -109,7 +109,7 @@ class SessionService:
         limit: int,
         offset: int,
         query: str | None = None,
-    ) -> list[SessionSummary]:
+    ) -> list[Summary]:
         normalized_query = query.strip() if query else ""
         if normalized_query:
             return await self.search(
@@ -131,7 +131,7 @@ class SessionService:
         query: str,
         limit: int,
         offset: int,
-    ) -> list[SessionSummary]:
+    ) -> list[Summary]:
         return await self._session_summary_query.search_for_owner(
             owner_id=owner_id,
             query=query,

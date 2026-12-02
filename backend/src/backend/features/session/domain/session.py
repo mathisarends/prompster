@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 
 from backend.features.session.domain.errors import (
     ArtistReferenceNotFoundError,
-    InvalidSessionPhaseTransitionError,
+    InvalidPhaseTransitionError,
     NoCurrentAssistantMessageError,
     NoPendingToolCallSequenceError,
     PendingToolCallsError,
@@ -54,7 +54,7 @@ DECIDE_FOR_ME_OPTION = "Entscheide für mich"
 _PLAYLIST_FINGERPRINT_VERSION = 2
 
 
-type SessionEntry = UserMessage | AssistantMessage | ToolCallSequence
+type Entry = UserMessage | AssistantMessage | ToolCallSequence
 
 
 class Session(Aggregate):
@@ -64,7 +64,7 @@ class Session(Aggregate):
         id: UUID,
         created_at: datetime,
         title: str,
-        entries: list[SessionEntry],
+        entries: list[Entry],
         owner_id: UUID,
         is_starred: bool = False,
         playlist: Playlist | None = None,
@@ -118,7 +118,7 @@ class Session(Aggregate):
         id: UUID,
         created_at: datetime,
         title: str,
-        entries: list[SessionEntry],
+        entries: list[Entry],
         owner_id: UUID,
         is_starred: bool = False,
         playlist: Playlist | None = None,
@@ -168,7 +168,7 @@ class Session(Aggregate):
         return self._phase
 
     @property
-    def entries(self) -> tuple[SessionEntry, ...]:
+    def entries(self) -> tuple[Entry, ...]:
         return tuple(self._entries)
 
     @property
@@ -525,11 +525,11 @@ class Session(Aggregate):
 
     def advance_to_building_phase(self) -> None:
         if self._phase != Phase.ONBOARDING:
-            raise InvalidSessionPhaseTransitionError(
+            raise InvalidPhaseTransitionError(
                 f"Cannot advance session {self.id} from {self._phase} to {Phase.BUILD}."
             )
         if any(not question.is_answered for question in self._onboarding_questions):
-            raise InvalidSessionPhaseTransitionError(
+            raise InvalidPhaseTransitionError(
                 f"Cannot advance session {self.id} while onboarding questions are unanswered."
             )
         self._reconstruct_onboarding_history()
@@ -627,7 +627,7 @@ class Session(Aggregate):
             if not self._is_onboarding_tool_call_sequence(entry)
         ]
 
-    def _is_onboarding_tool_call_sequence(self, entry: SessionEntry) -> bool:
+    def _is_onboarding_tool_call_sequence(self, entry: Entry) -> bool:
         if not isinstance(entry, ToolCallSequence):
             return False
         if not entry.calls:

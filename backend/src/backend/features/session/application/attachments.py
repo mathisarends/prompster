@@ -10,6 +10,7 @@ from backend.features.session.domain import Session, UserMessage
 ALLOWED_IMAGE_CONTENT_TYPES = frozenset({"image/png", "image/jpeg", "image/webp"})
 MAX_IMAGE_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024
 MAX_IMAGE_ATTACHMENTS_PER_MESSAGE = 5
+_SIGNED_URL_TTL_SECONDS = 60 * 60 * 24
 
 
 class InvalidImageAttachmentError(Exception):
@@ -17,14 +18,14 @@ class InvalidImageAttachmentError(Exception):
 
 
 @dataclass(frozen=True, slots=True)
-class SessionImageAttachmentUpload:
+class ImageUpload:
     file_name: str
     content_type: str
     content: bytes
 
 
 @dataclass(frozen=True, slots=True)
-class SessionImageAttachmentReference:
+class ImageReference:
     id: UUID
     storage_key: str
     content_type: str
@@ -33,7 +34,7 @@ class SessionImageAttachmentReference:
 
 
 @dataclass(frozen=True, slots=True)
-class StashedImageAttachment:
+class StashedImage:
     id: UUID
     storage_key: str
     content_type: str
@@ -60,8 +61,8 @@ class StashImage:
         self,
         *,
         user_id: UUID,
-        image: SessionImageAttachmentUpload,
-    ) -> StashedImageAttachment:
+        image: ImageUpload,
+    ) -> StashedImage:
         content_type = normalize_content_type(image.content_type)
         self._validate_upload(content_type=content_type, image=image)
         attachment_id = uuid4()
@@ -72,7 +73,7 @@ class StashImage:
             content_type=content_type,
             content=image.content,
         )
-        return StashedImageAttachment(
+        return StashedImage(
             id=attachment_id,
             storage_key=stored.storage_key,
             content_type=stored.content_type,
@@ -84,7 +85,7 @@ class StashImage:
         self,
         *,
         content_type: str,
-        image: SessionImageAttachmentUpload,
+        image: ImageUpload,
     ) -> None:
         if content_type not in ALLOWED_IMAGE_CONTENT_TYPES:
             raise InvalidImageAttachmentError
@@ -92,9 +93,6 @@ class StashImage:
             raise InvalidImageAttachmentError
         if len(image.content) > MAX_IMAGE_ATTACHMENT_SIZE_BYTES:
             raise InvalidImageAttachmentError
-
-
-_SIGNED_URL_TTL_SECONDS = 60 * 60 * 24
 
 
 class ResolveImageUrls:

@@ -8,23 +8,23 @@ from backend.features.llm.application import ChatModels
 from backend.features.llm.domain import LLMRegistry
 from backend.features.oauth_connections.application import GetSpotifyAccessToken
 from backend.features.session.application import (
-    ActiveSessionRunStore,
     Conversation,
     ExportPlaylistPdf,
     MessageAttachmentStore,
     PlaylistDeckGenerator,
     PlaylistMetadataGenerator,
     ResolveImageUrls,
-    SessionRunner,
-    SessionService,
-    SessionSummaryQuery,
-    SessionTitleGenerator,
+    Runner,
+    RunStore,
+    Sessions,
     SpotifyExport,
     StashImage,
+    SummaryQuery,
+    TitleGenerator,
 )
 from backend.features.session.domain import SessionRepository
 from backend.features.session.infrastructure.active_run_store import (
-    SqlActiveSessionRunStore,
+    SqlRunStore,
 )
 from backend.features.session.infrastructure.agent_input import BuildAgentInput
 from backend.features.session.infrastructure.attachments import (
@@ -41,14 +41,14 @@ from backend.features.session.infrastructure.metadata import (
 )
 from backend.features.session.infrastructure.repository import SqlSessionRepository
 from backend.features.session.infrastructure.runner import (
+    AgentRunner,
     AgentRuntimeRegistry,
-    AgentSessionRunner,
 )
 from backend.features.session.infrastructure.summary import (
-    SqlSessionSummaryQuery,
+    SqlSummaryQuery,
 )
 from backend.features.session.infrastructure.titles import (
-    LLMSessionTitleGenerator,
+    LLMTitleGenerator,
 )
 from backend.features.spotify.application import SpotifyPlaylistCreator
 from backend.features.user.domain import UserRepository
@@ -60,8 +60,8 @@ class SessionProvider(Provider):
     def provide_session_title_generator(
         self,
         llm: Model,
-    ) -> SessionTitleGenerator:
-        return LLMSessionTitleGenerator(llm=llm)
+    ) -> TitleGenerator:
+        return LLMTitleGenerator(llm=llm)
 
     @provide(scope=Scope.APP)
     def provide_message_attachment_store(
@@ -88,8 +88,8 @@ class SessionProvider(Provider):
     def provide_active_session_run_store(
         self,
         session_factory: async_sessionmaker[AsyncSession],
-    ) -> ActiveSessionRunStore:
-        return SqlActiveSessionRunStore(session_factory=session_factory)
+    ) -> RunStore:
+        return SqlRunStore(session_factory=session_factory)
 
     @provide(scope=Scope.APP)
     def provide_agent_runtime_registry(self) -> AgentRuntimeRegistry:
@@ -104,11 +104,11 @@ class SessionProvider(Provider):
         input_builder: BuildAgentInput,
         checkpoints: SqlAgentCheckpointStore,
         *,
-        active_runs: ActiveSessionRunStore,
+        active_runs: RunStore,
         runtime_registry: AgentRuntimeRegistry,
         llm_registry: LLMRegistry,
-    ) -> SessionRunner:
-        return AgentSessionRunner(
+    ) -> Runner:
+        return AgentRunner(
             llm=llm,
             chat_models=chat_models,
             spotify=spotify,
@@ -127,17 +127,17 @@ class SessionProvider(Provider):
     def provide_session_summary_query(
         self,
         session: AsyncSession,
-    ) -> SessionSummaryQuery:
-        return SqlSessionSummaryQuery(session=session)
+    ) -> SummaryQuery:
+        return SqlSummaryQuery(session=session)
 
     @provide(scope=Scope.REQUEST)
     def provide_session_service(
         self,
         session_repository: SessionRepository,
-        session_summary_query: SessionSummaryQuery,
+        session_summary_query: SummaryQuery,
         message_attachment_store: MessageAttachmentStore,
-    ) -> SessionService:
-        return SessionService(
+    ) -> Sessions:
+        return Sessions(
             session_repository=session_repository,
             session_summary_query=session_summary_query,
             message_attachment_store=message_attachment_store,
@@ -165,9 +165,9 @@ class SessionProvider(Provider):
     def provide_conversation(
         self,
         session_repository: SessionRepository,
-        runner: SessionRunner,
+        runner: Runner,
         message_attachment_store: MessageAttachmentStore,
-        title_generator: SessionTitleGenerator,
+        title_generator: TitleGenerator,
     ) -> Conversation:
         return Conversation(
             session_repository=session_repository,

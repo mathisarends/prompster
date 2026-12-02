@@ -9,13 +9,13 @@ from sqlalchemy.orm import Session as OrmSession
 from sqlmodel import SQLModel
 
 from backend.features.session.infrastructure.summary import (
-    SqlSessionSummaryQuery,
+    SqlSummaryQuery,
 )
 from backend.platform.database import (
-    PlaylistTrackModel,
-    SessionModel,
-    SessionPlaylistModel,
-    UserModel,
+    PlaylistRow,
+    PlaylistTrackRow,
+    SessionRow,
+    UserRow,
 )
 
 _NOW = datetime(2026, 11, 24, 12, 0, tzinfo=UTC)
@@ -35,12 +35,12 @@ class _AsyncAdapter:
 @pytest.fixture
 def orm() -> OrmSession:
     engine = create_engine("sqlite://")
-    tables = [UserModel, SessionModel, SessionPlaylistModel, PlaylistTrackModel]
+    tables = [UserRow, SessionRow, PlaylistRow, PlaylistTrackRow]
     # SQLModel adds __table__ to concrete mapped classes.
     table_objects = [model.__table__ for model in tables]  # type: ignore[attr-defined]
     SQLModel.metadata.create_all(engine, tables=table_objects)
     session = OrmSession(engine)
-    session.add(UserModel(id=_OWNER_ID, name="Mathi", created_at=_NOW))
+    session.add(UserRow(id=_OWNER_ID, name="Mathi", created_at=_NOW))
     session.commit()
     return session
 
@@ -48,7 +48,7 @@ def orm() -> OrmSession:
 def _deck(orm: OrmSession, *, number: int, covers: list[str | None]) -> UUID:
     deck_id = UUID(int=100 + number)
     orm.add(
-        SessionModel(
+        SessionRow(
             id=deck_id,
             title=f"Deck {number}",
             owner_id=_OWNER_ID,
@@ -59,12 +59,10 @@ def _deck(orm: OrmSession, *, number: int, covers: list[str | None]) -> UUID:
     )
     if covers:
         playlist_id = UUID(int=200 + number)
-        orm.add(
-            SessionPlaylistModel(id=playlist_id, session_id=deck_id, created_at=_NOW)
-        )
+        orm.add(PlaylistRow(id=playlist_id, session_id=deck_id, created_at=_NOW))
         for position, cover in enumerate(covers):
             orm.add(
-                PlaylistTrackModel(
+                PlaylistTrackRow(
                     id=UUID(int=1000 + number * 10 + position),
                     playlist_id=playlist_id,
                     position=position,
@@ -88,7 +86,7 @@ def test_summaries_collect_up_to_four_distinct_covers_in_playlist_order(
     single = _deck(orm, number=2, covers=["https://img/9"])
     empty = _deck(orm, number=3, covers=[])
     # The in-memory SQLite adapter implements async execute for this query.
-    query = SqlSessionSummaryQuery(_AsyncAdapter(orm))  # type: ignore[arg-type]
+    query = SqlSummaryQuery(_AsyncAdapter(orm))  # type: ignore[arg-type]
 
     summaries = asyncio.run(
         query.list_for_owner(owner_id=_OWNER_ID, limit=10, offset=0)

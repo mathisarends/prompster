@@ -6,54 +6,54 @@ from uuid import UUID
 import pytest
 
 from backend.features.session.application import (
+    AssistantMessageCancelled,
+    AssistantMessageCompleted,
+    AssistantMessageStarted,
+    ImageUpload,
     InvalidImageAttachmentError,
     MessageAttachmentStore,
+    OnboardingQuestionAsked,
+    PlaylistSet,
+    PlaylistTrackAdded,
+    PlaylistTrackRemoved,
+    PlaylistTrackReplaced,
     ResolveImageUrls,
-    SessionAssistantMessageCancelled,
-    SessionAssistantMessageCompleted,
-    SessionAssistantMessageStarted,
-    SessionImageAttachmentUpload,
-    SessionOnboardingQuestionAsked,
-    SessionPlaylistSet,
-    SessionPlaylistTrackAdded,
-    SessionPlaylistTrackRemoved,
-    SessionPlaylistTrackReplaced,
-    SessionRunner,
-    SessionRunnerAssistantMessage,
-    SessionRunnerAssistantMessageChunk,
-    SessionRunnerCancelled,
-    SessionRunnerEvent,
-    SessionRunnerPlaylistTrackReplacement,
-    SessionRunnerPlaylistTracksAdded,
-    SessionRunnerPlaylistTracksRemoved,
-    SessionRunnerPlaylistTracksReplaced,
-    SessionRunnerPlaylistUpdated,
-    SessionRunnerQuestionAsked,
-    SessionRunnerSuspendedForInput,
-    SessionRunnerToolCallCompleted,
-    SessionRunnerToolCallStarted,
-    SessionService,
-    SessionSnapshot,
-    SessionSummary,
-    SessionSummaryQuery,
-    SessionSuspendedForInput,
-    SessionTitleGenerated,
-    SessionTitleGenerator,
-    SessionToolCallResolved,
-    SessionToolCallSequenceAdded,
+    Runner,
+    RunnerAssistantMessage,
+    RunnerAssistantMessageChunk,
+    RunnerCancelled,
+    RunnerEvent,
+    RunnerPlaylistTrackReplacement,
+    RunnerPlaylistTracksAdded,
+    RunnerPlaylistTracksRemoved,
+    RunnerPlaylistTracksReplaced,
+    RunnerPlaylistUpdated,
+    RunnerQuestionAsked,
+    RunnerSuspendedForInput,
+    RunnerToolCallCompleted,
+    RunnerToolCallStarted,
+    Sessions,
+    Snapshot,
     StashImage,
     StoredAttachment,
+    Summary,
+    SummaryQuery,
+    SuspendedForInput,
+    TitleGenerated,
+    TitleGenerator,
+    ToolCallResolved,
+    ToolCallSequenceAdded,
 )
 from backend.features.session.application.conversation import (
     Conversation,
-    SessionImageAttachmentReference,
+    ImageReference,
 )
 from backend.features.session.domain import (
     DECIDE_FOR_ME_OPTION,
     AssistantMessage,
     CompletedCall,
     ImageAttachment,
-    InvalidSessionPhaseTransitionError,
+    InvalidPhaseTransitionError,
     PendingCall,
     Phase,
     Playlist,
@@ -106,8 +106,8 @@ class _SessionRepositoryStub(SessionRepository):
         self.deleted_session_id = session_id
 
 
-class _SessionSummaryQueryStub(SessionSummaryQuery):
-    def __init__(self, summaries: list[SessionSummary]) -> None:
+class _SessionSummaryQueryStub(SummaryQuery):
+    def __init__(self, summaries: list[Summary]) -> None:
         self._summaries = summaries
         self.received_owner_id: UUID | None = None
         self.received_query: str | None = None
@@ -120,7 +120,7 @@ class _SessionSummaryQueryStub(SessionSummaryQuery):
         owner_id: UUID,
         limit: int,
         offset: int,
-    ) -> list[SessionSummary]:
+    ) -> list[Summary]:
         self.received_owner_id = owner_id
         self.received_limit = limit
         self.received_offset = offset
@@ -133,7 +133,7 @@ class _SessionSummaryQueryStub(SessionSummaryQuery):
         query: str,
         limit: int,
         offset: int,
-    ) -> list[SessionSummary]:
+    ) -> list[Summary]:
         self.received_owner_id = owner_id
         self.received_query = query
         self.received_limit = limit
@@ -218,7 +218,7 @@ class _MessageAttachmentStoreStub(MessageAttachmentStore):
         self.deleted_user_ids.append(user_id)
 
 
-class _SessionTitleGeneratorStub(SessionTitleGenerator):
+class _SessionTitleGeneratorStub(TitleGenerator):
     def __init__(
         self,
         generated_title: str = "",
@@ -238,11 +238,11 @@ class _SessionTitleGeneratorStub(SessionTitleGenerator):
         return self._generated_title
 
 
-class _SessionRunnerStub(SessionRunner):
+class _SessionRunnerStub(Runner):
     def __init__(
         self,
         chunks: list[str] | None = None,
-        events: list[SessionRunnerEvent] | None = None,
+        events: list[RunnerEvent] | None = None,
     ) -> None:
         self._chunks = chunks or ["Hello", " world"]
         self._events = events
@@ -255,7 +255,7 @@ class _SessionRunnerStub(SessionRunner):
         *,
         session: Session,
         model_id: str | None = None,
-    ) -> AsyncIterator[SessionRunnerEvent]:
+    ) -> AsyncIterator[RunnerEvent]:
         self.ran_sessions.append(session)
         self.ran_model_ids.append(model_id)
         if self._events is not None:
@@ -264,8 +264,8 @@ class _SessionRunnerStub(SessionRunner):
             return
 
         for chunk in self._chunks:
-            yield SessionRunnerAssistantMessageChunk(chunk=chunk)
-        yield SessionRunnerAssistantMessage(content="".join(self._chunks))
+            yield RunnerAssistantMessageChunk(chunk=chunk)
+        yield RunnerAssistantMessage(content="".join(self._chunks))
 
     async def stop(self, *, session_id: UUID) -> bool:
         self.stopped_session_ids.append(session_id)
@@ -277,8 +277,8 @@ def _make_management_service(
     repository: _SessionRepositoryStub | None = None,
     summary_query: _SessionSummaryQueryStub | None = None,
     message_attachment_store: _MessageAttachmentStoreStub | None = None,
-) -> SessionService:
-    return SessionService(
+) -> Sessions:
+    return Sessions(
         session_repository=repository or _SessionRepositoryStub(),
         session_summary_query=summary_query or _SessionSummaryQueryStub(summaries=[]),
         message_attachment_store=message_attachment_store
@@ -306,7 +306,7 @@ async def _collect_events(iterator):
     return [event async for event in iterator]
 
 
-class TestSessionServiceGetById:
+class TestSessionsGetById:
     def test_loads_session_and_allows_owner(self) -> None:
         owner_id = UUID(int=1)
         session = Session.create(title="Roadtrip", owner_id=owner_id)
@@ -326,7 +326,7 @@ class TestSessionServiceGetById:
             asyncio.run(service.get_by_id(session_id=session.id, user_id=UUID(int=3)))
 
 
-class TestSessionServiceCreate:
+class TestSessionsCreate:
     def test_creates_session_with_pending_empty_title(self) -> None:
         owner_id = UUID(int=4)
         repository = _SessionRepositoryStub()
@@ -341,7 +341,7 @@ class TestSessionServiceCreate:
         assert created.phase == Phase.ONBOARDING
 
 
-class TestSessionServiceUpdate:
+class TestSessionsUpdate:
     def test_delegates_to_repository_and_returns_updated_session(self) -> None:
         owner_id = UUID(int=5)
         session = Session.create(title="Old", owner_id=owner_id)
@@ -376,7 +376,7 @@ class TestSessionServiceUpdate:
             )
 
 
-class TestSessionServiceDelete:
+class TestSessionsDelete:
     def test_deletes_session_by_id(self) -> None:
         owner_id = UUID(int=8)
         session = Session.create(title="Roadtrip", owner_id=owner_id)
@@ -401,7 +401,7 @@ class TestSessionServiceDelete:
             asyncio.run(service.delete(session_id=session.id, user_id=UUID(int=10)))
 
 
-class TestSessionServiceStar:
+class TestSessionsStar:
     def test_marks_session_as_starred_and_persists(self) -> None:
         owner_id = UUID(int=11)
         session = Session.create(title="Roadtrip", owner_id=owner_id)
@@ -423,7 +423,7 @@ class TestSessionServiceStar:
             asyncio.run(service.star(session_id=session.id, user_id=UUID(int=13)))
 
 
-class TestSessionServiceUnstar:
+class TestSessionsUnstar:
     def test_marks_session_as_not_starred_and_persists(self) -> None:
         owner_id = UUID(int=14)
         session = Session.create(title="Roadtrip", owner_id=owner_id)
@@ -446,11 +446,11 @@ class TestSessionServiceUnstar:
             asyncio.run(service.unstar(session_id=session.id, user_id=UUID(int=16)))
 
 
-class TestSessionServiceList:
+class TestSessionsList:
     def test_delegates_to_session_summary_query(self) -> None:
         owner_id = UUID(int=17)
         summaries = [
-            SessionSummary(
+            Summary(
                 id=UUID(int=18),
                 title="Roadtrip",
                 is_starred=False,
@@ -510,11 +510,11 @@ class TestSessionImageUrlResolver:
         assert attachment_store.signed_url_requests == [(storage_key, 86_400)]
 
 
-class TestSessionServiceSearch:
+class TestSessionsSearch:
     def test_delegates_to_session_summary_query(self) -> None:
         owner_id = UUID(int=21)
         summaries = [
-            SessionSummary(
+            Summary(
                 id=UUID(int=22),
                 title="Techno Mix",
                 is_starred=True,
@@ -536,7 +536,7 @@ class TestSessionServiceSearch:
         assert query.received_offset == 15
 
 
-class TestSessionServiceSendMessage:
+class TestSessionsSendMessage:
     def test_persists_user_message_and_streams_llm(self) -> None:
         owner_id = UUID(int=23)
         prompt = "spiele rihanna hits"
@@ -563,10 +563,8 @@ class TestSessionServiceSendMessage:
         ]
         assert len(user_messages) == 1
         assert user_messages[0].content == prompt
-        assert any(
-            isinstance(event, SessionAssistantMessageStarted) for event in events
-        )
-        assert isinstance(events[-1], SessionAssistantMessageCompleted)
+        assert any(isinstance(event, AssistantMessageStarted) for event in events)
+        assert isinstance(events[-1], AssistantMessageCompleted)
 
     def test_forwards_model_id_to_runner_on_send_message(self) -> None:
         owner_id = UUID(int=24)
@@ -598,7 +596,7 @@ class TestSessionServiceSendMessage:
         uploaded = asyncio.run(
             service(
                 user_id=owner_id,
-                image=SessionImageAttachmentUpload(
+                image=ImageUpload(
                     file_name="shot.png",
                     content_type="image/png",
                     content=b"1234",
@@ -630,7 +628,7 @@ class TestSessionServiceSendMessage:
                     user_id=owner_id,
                     content="analysiere den screenshot",
                     image_attachments=[
-                        SessionImageAttachmentReference(
+                        ImageReference(
                             id=attachment_id,
                             storage_key=storage_key,
                             file_name="shot.png",
@@ -669,7 +667,7 @@ class TestSessionServiceSendMessage:
                         user_id=owner_id,
                         content="analysiere den screenshot",
                         image_attachments=[
-                            SessionImageAttachmentReference(
+                            ImageReference(
                                 id=attachment_id,
                                 storage_key=(
                                     f"users/{owner_id}/stash/{attachment_id}.gif"
@@ -704,16 +702,12 @@ class TestSessionServiceSendMessage:
             )
         )
 
-        title_events = [
-            event for event in events if isinstance(event, SessionTitleGenerated)
-        ]
-        assert title_events == [SessionTitleGenerated(title="A" * 120)]
+        title_events = [event for event in events if isinstance(event, TitleGenerated)]
+        assert title_events == [TitleGenerated(title="A" * 120)]
         assert session.title == "A" * 120
         assert generator.received_initial_prompt == prompt
         assert generator.call_count == 1
-        assert any(
-            isinstance(event, SessionAssistantMessageCompleted) for event in events
-        )
+        assert any(isinstance(event, AssistantMessageCompleted) for event in events)
 
     def test_does_not_generate_title_for_already_titled_session(self) -> None:
         owner_id = UUID(int=31)
@@ -734,7 +728,7 @@ class TestSessionServiceSendMessage:
             )
         )
 
-        assert not any(isinstance(event, SessionTitleGenerated) for event in events)
+        assert not any(isinstance(event, TitleGenerated) for event in events)
         assert session.title == "Rihanna Deck"
         assert generator.call_count == 0
 
@@ -757,11 +751,9 @@ class TestSessionServiceSendMessage:
             )
         )
 
-        assert SessionTitleGenerated(title="New Session") in events
+        assert TitleGenerated(title="New Session") in events
         assert session.title == "New Session"
-        assert any(
-            isinstance(event, SessionAssistantMessageCompleted) for event in events
-        )
+        assert any(isinstance(event, AssistantMessageCompleted) for event in events)
 
     def test_batches_consecutive_tool_calls_into_one_sequence(self) -> None:
         owner_id = UUID(int=33)
@@ -776,13 +768,13 @@ class TestSessionServiceSendMessage:
         )
         runner = _SessionRunnerStub(
             events=[
-                SessionRunnerToolCallStarted(call=first_call),
-                SessionRunnerToolCallCompleted(
+                RunnerToolCallStarted(call=first_call),
+                RunnerToolCallCompleted(
                     tool_call_id="call-1",
                     result="result-1",
                 ),
-                SessionRunnerToolCallStarted(call=second_call),
-                SessionRunnerToolCallCompleted(
+                RunnerToolCallStarted(call=second_call),
+                RunnerToolCallCompleted(
                     tool_call_id="call-2",
                     result="result-2",
                 ),
@@ -808,14 +800,14 @@ class TestSessionServiceSendMessage:
         assert [call.id for call in sequences[0].calls] == ["call-1", "call-2"]
         assert all(isinstance(call, CompletedCall) for call in sequences[0].calls)
         sequence_added_events = [
-            event for event in events if isinstance(event, SessionToolCallSequenceAdded)
+            event for event in events if isinstance(event, ToolCallSequenceAdded)
         ]
         assert len(sequence_added_events) == 2
         assert {event.sequence.id for event in sequence_added_events} == {
             sequences[0].id
         }
         resolved_events = [
-            event for event in events if isinstance(event, SessionToolCallResolved)
+            event for event in events if isinstance(event, ToolCallResolved)
         ]
         assert [event.sequence_id for event in resolved_events] == [
             sequences[0].id,
@@ -829,7 +821,7 @@ class TestSessionServiceSendMessage:
         session = Session.create(title="Roadtrip", owner_id=owner_id)
         runner = _SessionRunnerStub(
             events=[
-                SessionRunnerPlaylistUpdated(
+                RunnerPlaylistUpdated(
                     playlist=Playlist.restore(
                         id=playlist_id,
                         name="80er Party",
@@ -853,7 +845,7 @@ class TestSessionServiceSendMessage:
         )
 
         playlist_event = next(
-            event for event in events if isinstance(event, SessionPlaylistSet)
+            event for event in events if isinstance(event, PlaylistSet)
         )
         assert playlist_event.playlist.id == playlist_id
         assert playlist_event.playlist.name == "80er Party"
@@ -868,7 +860,7 @@ class TestSessionServiceSendMessage:
         session = Session.create(title="Roadtrip", owner_id=owner_id)
         runner = _SessionRunnerStub(
             events=[
-                SessionRunnerPlaylistTracksAdded(
+                RunnerPlaylistTracksAdded(
                     playlist_id=playlist_id,
                     tracks=[track],
                 )
@@ -888,11 +880,11 @@ class TestSessionServiceSendMessage:
         )
 
         playlist_event = next(
-            event for event in events if isinstance(event, SessionPlaylistSet)
+            event for event in events if isinstance(event, PlaylistSet)
         )
         assert playlist_event.playlist.id == playlist_id
         assert playlist_event.playlist.tracks == [track]
-        assert not any(isinstance(event, SessionPlaylistTrackAdded) for event in events)
+        assert not any(isinstance(event, PlaylistTrackAdded) for event in events)
         assert session.playlist is not None
         assert session.playlist.id == playlist_id
 
@@ -926,20 +918,20 @@ class TestSessionServiceSendMessage:
         )
         runner = _SessionRunnerStub(
             events=[
-                SessionRunnerPlaylistTracksAdded(
+                RunnerPlaylistTracksAdded(
                     playlist_id=playlist_id,
                     tracks=[added_track],
                 ),
-                SessionRunnerPlaylistTracksReplaced(
+                RunnerPlaylistTracksReplaced(
                     playlist_id=playlist_id,
                     replacements=[
-                        SessionRunnerPlaylistTrackReplacement(
+                        RunnerPlaylistTrackReplacement(
                             track_id=added_track.id,
                             track=replacement_track,
                         )
                     ],
                 ),
-                SessionRunnerPlaylistTracksRemoved(
+                RunnerPlaylistTracksRemoved(
                     playlist_id=playlist_id,
                     track_ids=[removed_track.id],
                 ),
@@ -959,17 +951,17 @@ class TestSessionServiceSendMessage:
         )
 
         assert any(
-            isinstance(event, SessionPlaylistTrackAdded) and event.track is added_track
+            isinstance(event, PlaylistTrackAdded) and event.track is added_track
             for event in events
         )
         assert any(
-            isinstance(event, SessionPlaylistTrackReplaced)
+            isinstance(event, PlaylistTrackReplaced)
             and event.track_id == added_track.id
             and event.track is replacement_track
             for event in events
         )
         assert any(
-            isinstance(event, SessionPlaylistTrackRemoved)
+            isinstance(event, PlaylistTrackRemoved)
             and event.track_id == removed_track.id
             for event in events
         )
@@ -982,8 +974,8 @@ class TestSessionServiceSendMessage:
         repository = _SessionRepositoryStub(session_by_id=session)
         runner = _SessionRunnerStub(
             events=[
-                SessionRunnerAssistantMessageChunk(chunk="Hi"),
-                SessionRunnerCancelled(),
+                RunnerAssistantMessageChunk(chunk="Hi"),
+                RunnerCancelled(),
             ]
         )
         service = _make_conversation_service(repository=repository, runner=runner)
@@ -998,9 +990,7 @@ class TestSessionServiceSendMessage:
             )
         )
 
-        assert any(
-            isinstance(event, SessionAssistantMessageCancelled) for event in events
-        )
+        assert any(isinstance(event, AssistantMessageCancelled) for event in events)
         assistant_messages = [
             entry for entry in session.entries if isinstance(entry, AssistantMessage)
         ]
@@ -1018,8 +1008,8 @@ class TestSessionServiceSendMessage:
         repository = _SessionRepositoryStub(session_by_id=session)
         runner = _SessionRunnerStub(
             events=[
-                SessionRunnerToolCallStarted(call=pending_call),
-                SessionRunnerCancelled(),
+                RunnerToolCallStarted(call=pending_call),
+                RunnerCancelled(),
             ]
         )
         service = _make_conversation_service(repository=repository, runner=runner)
@@ -1062,7 +1052,7 @@ class TestSessionServiceSendMessage:
         )
         runner = _SessionRunnerStub(
             events=[
-                SessionRunnerSuspendedForInput(
+                RunnerSuspendedForInput(
                     question="Welche Dekade?",
                     options=["80er", "90er"],
                 )
@@ -1091,12 +1081,12 @@ class TestSessionServiceSendMessage:
         session = Session.create(title="Roadtrip", owner_id=owner_id)
         runner = _SessionRunnerStub(
             events=[
-                SessionRunnerQuestionAsked(
+                RunnerQuestionAsked(
                     question="Fuer wen ist die Playlist?",
                     hint="Enge Zielgruppen machen das Deck spitzer.",
                     options=["Freunde", "Familie"],
                 ),
-                SessionRunnerSuspendedForInput(
+                RunnerSuspendedForInput(
                     question="Welche Dekade?",
                     hint="Schmalere Jahrzehnte erhoehen die Wiedererkennbarkeit.",
                     options=["80er", "90er"],
@@ -1134,12 +1124,10 @@ class TestSessionServiceSendMessage:
             True,
         ]
         suspended_events = [
-            event for event in events if isinstance(event, SessionSuspendedForInput)
+            event for event in events if isinstance(event, SuspendedForInput)
         ]
         question_events = [
-            event
-            for event in events
-            if isinstance(event, SessionOnboardingQuestionAsked)
+            event for event in events if isinstance(event, OnboardingQuestionAsked)
         ]
         assert len(question_events) == 1
         assert question_events[0].question == "Fuer wen ist die Playlist?"
@@ -1170,12 +1158,12 @@ class TestSessionServiceSendMessage:
         )
         runner = _SessionRunnerStub(
             events=[
-                SessionRunnerToolCallStarted(call=onboarding_call),
-                SessionRunnerToolCallCompleted(
+                RunnerToolCallStarted(call=onboarding_call),
+                RunnerToolCallCompleted(
                     tool_call_id="call-onboarding",
                     result="Frage gestellt",
                 ),
-                SessionRunnerQuestionAsked(
+                RunnerQuestionAsked(
                     question="Fuer wen ist die Playlist?",
                     options=["Freunde", "Familie"],
                 ),
@@ -1197,14 +1185,10 @@ class TestSessionServiceSendMessage:
         assert [
             entry for entry in session.entries if isinstance(entry, ToolCallSequence)
         ] == []
-        assert not any(
-            isinstance(event, SessionToolCallSequenceAdded) for event in events
-        )
-        assert not any(isinstance(event, SessionToolCallResolved) for event in events)
+        assert not any(isinstance(event, ToolCallSequenceAdded) for event in events)
+        assert not any(isinstance(event, ToolCallResolved) for event in events)
         question_events = [
-            event
-            for event in events
-            if isinstance(event, SessionOnboardingQuestionAsked)
+            event for event in events if isinstance(event, OnboardingQuestionAsked)
         ]
         assert len(question_events) == 1
         assert question_events[0].question_id == session.onboarding_questions[0].id
@@ -1261,11 +1245,9 @@ class TestSessionServiceSendMessage:
         )
 
         assert session.phase == Phase.BUILD
-        assert isinstance(events[0], SessionSnapshot)
-        assert any(
-            isinstance(event, SessionAssistantMessageStarted) for event in events
-        )
-        assert isinstance(events[-1], SessionAssistantMessageCompleted)
+        assert isinstance(events[0], Snapshot)
+        assert any(isinstance(event, AssistantMessageStarted) for event in events)
+        assert isinstance(events[-1], AssistantMessageCompleted)
         assert runner.ran_sessions == [session]
         assert runner.ran_model_ids == [None]
         assert repository.saved_sessions[0] is session
@@ -1306,7 +1288,7 @@ class TestSessionServiceSendMessage:
         service = _make_conversation_service(repository=repository)
 
         with pytest.raises(
-            InvalidSessionPhaseTransitionError,
+            InvalidPhaseTransitionError,
             match="onboarding questions are unanswered",
         ):
             asyncio.run(

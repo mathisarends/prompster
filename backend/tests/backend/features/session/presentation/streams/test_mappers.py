@@ -2,20 +2,20 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from backend.features.session.application import (
-    SessionAssistantMessageCancelled,
-    SessionAssistantMessageChunk,
-    SessionAssistantMessageCompleted,
-    SessionAssistantMessageStarted,
-    SessionContextCompacted,
-    SessionOnboardingQuestionAsked,
-    SessionPlaylistSet,
-    SessionPlaylistTrackAdded,
-    SessionPlaylistTrackRemoved,
-    SessionPlaylistTrackReplaced,
-    SessionRunStatusChanged,
-    SessionSuspendedForInput,
-    SessionToolCallResolved,
-    SessionToolCallSequenceAdded,
+    AssistantMessageCancelled,
+    AssistantMessageChunk,
+    AssistantMessageCompleted,
+    AssistantMessageStarted,
+    ContextCompacted,
+    OnboardingQuestionAsked,
+    PlaylistSet,
+    PlaylistTrackAdded,
+    PlaylistTrackRemoved,
+    PlaylistTrackReplaced,
+    RunStatusChanged,
+    SuspendedForInput,
+    ToolCallResolved,
+    ToolCallSequenceAdded,
 )
 from backend.features.session.domain import (
     AssistantMessage,
@@ -57,11 +57,11 @@ def _make_assistant_message() -> AssistantMessage:
     )
 
 
-class TestSessionEventMapper:
+class TestEventMapper:
     def test_to_session_stream_event_maps_assistant_message_started(self) -> None:
         message = _make_assistant_message()
 
-        event = to_session_stream_event(SessionAssistantMessageStarted(message=message))
+        event = to_session_stream_event(AssistantMessageStarted(message=message))
 
         assert isinstance(event, AssistantMessageStartedEvent)
         assert event.type == SessionStreamEventType.ASSISTANT_MESSAGE_STARTED
@@ -72,7 +72,7 @@ class TestSessionEventMapper:
         message_id = UUID(int=2)
 
         event = to_session_stream_event(
-            SessionAssistantMessageChunk(message_id=message_id, chunk="hello")
+            AssistantMessageChunk(message_id=message_id, chunk="hello")
         )
 
         assert isinstance(event, AssistantMessageChunkEvent)
@@ -84,9 +84,7 @@ class TestSessionEventMapper:
         message = _make_assistant_message()
         message.content = "Hello world"
 
-        event = to_session_stream_event(
-            SessionAssistantMessageCompleted(message=message)
-        )
+        event = to_session_stream_event(AssistantMessageCompleted(message=message))
 
         assert isinstance(event, AssistantMessageCompletedEvent)
         assert event.type == SessionStreamEventType.ASSISTANT_MESSAGE_COMPLETED
@@ -97,7 +95,7 @@ class TestSessionEventMapper:
         message_id = UUID(int=3)
 
         event = to_session_stream_event(
-            SessionAssistantMessageCancelled(message_id=message_id)
+            AssistantMessageCancelled(message_id=message_id)
         )
 
         assert isinstance(event, AssistantMessageCancelledEvent)
@@ -118,7 +116,7 @@ class TestSessionEventMapper:
             ]
         )
 
-        event = to_session_stream_event(SessionToolCallSequenceAdded(sequence=sequence))
+        event = to_session_stream_event(ToolCallSequenceAdded(sequence=sequence))
 
         assert isinstance(event, ToolCallSequenceAddedEvent)
         assert event.type == SessionStreamEventType.TOOL_CALL_SEQUENCE_ADDED
@@ -130,7 +128,7 @@ class TestSessionEventMapper:
         sequence_id = UUID(int=4)
 
         event = to_session_stream_event(
-            SessionToolCallResolved(
+            ToolCallResolved(
                 sequence_id=sequence_id,
                 tool_call_id="call-1",
                 result="done",
@@ -145,7 +143,7 @@ class TestSessionEventMapper:
 
     def test_to_session_stream_event_maps_context_compacted(self) -> None:
         event = to_session_stream_event(
-            SessionContextCompacted(tokens_before=275000, tokens_after=40000)
+            ContextCompacted(tokens_before=275000, tokens_after=40000)
         )
 
         assert isinstance(event, ContextCompactedEvent)
@@ -154,9 +152,7 @@ class TestSessionEventMapper:
         assert event.tokens_after == 40000
 
     def test_to_session_stream_event_maps_run_status_changed(self) -> None:
-        event = to_session_stream_event(
-            SessionRunStatusChanged(status=RunStatus.PAUSED)
-        )
+        event = to_session_stream_event(RunStatusChanged(status=RunStatus.PAUSED))
 
         assert isinstance(event, RunStatusChangedEvent)
         assert event.type == SessionStreamEventType.RUN_STATUS_CHANGED
@@ -168,7 +164,7 @@ class TestSessionEventMapper:
             tracks=[PlaylistTrack.create(title="Take On Me", artist="a-ha", year=1985)],
         )
 
-        event = to_session_stream_event(SessionPlaylistSet(playlist=playlist))
+        event = to_session_stream_event(PlaylistSet(playlist=playlist))
 
         assert isinstance(event, PlaylistSetEvent)
         assert event.type == SessionStreamEventType.PLAYLIST_SET
@@ -185,7 +181,7 @@ class TestSessionEventMapper:
         )
 
         event = to_session_stream_event(
-            SessionPlaylistTrackAdded(playlist_id=playlist_id, track=track)
+            PlaylistTrackAdded(playlist_id=playlist_id, track=track)
         )
 
         assert isinstance(event, PlaylistTrackAddedEvent)
@@ -198,7 +194,7 @@ class TestSessionEventMapper:
         track_id = UUID(int=7)
 
         event = to_session_stream_event(
-            SessionPlaylistTrackRemoved(playlist_id=playlist_id, track_id=track_id)
+            PlaylistTrackRemoved(playlist_id=playlist_id, track_id=track_id)
         )
 
         assert isinstance(event, PlaylistTrackRemovedEvent)
@@ -212,7 +208,7 @@ class TestSessionEventMapper:
         track = PlaylistTrack.create(title="Africa", artist="Toto", year=1982)
 
         event = to_session_stream_event(
-            SessionPlaylistTrackReplaced(
+            PlaylistTrackReplaced(
                 playlist_id=playlist_id,
                 track_id=track_id,
                 track=track,
@@ -227,7 +223,7 @@ class TestSessionEventMapper:
 
     def test_to_session_stream_event_maps_suspended_for_input(self) -> None:
         event = to_session_stream_event(
-            SessionSuspendedForInput(
+            SuspendedForInput(
                 kind="onboarding_question",
                 question="Fuer wen ist die Playlist?",
                 hint="Enge Zielgruppen machen das Deck spitzer.",
@@ -248,7 +244,7 @@ class TestSessionEventMapper:
         question_id = UUID(int=11)
 
         event = to_session_stream_event(
-            SessionOnboardingQuestionAsked(
+            OnboardingQuestionAsked(
                 question="Fuer wen ist die Playlist?",
                 hint="Enge Zielgruppen machen das Deck spitzer.",
                 options=("Freunde", "Familie"),

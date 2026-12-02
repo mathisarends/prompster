@@ -11,7 +11,7 @@ from backend.features.session.application import (
     ExportedSpotifyPlaylist,
     SpotifyExport,
 )
-from backend.features.session.domain import SessionPlaylistEmptyError
+from backend.features.session.domain import EmptyPlaylistError
 from backend.features.session.presentation.streams.spotify_export import (
     spotify_export_events,
 )
@@ -33,7 +33,7 @@ def make_retry() -> RetryEvent:
 @pytest.mark.parametrize("stage,execute_await_count", [("prepare", 0), ("execute", 1)])
 def test_export_failures_propagate_to_the_stream(stage, execute_await_count):
     exporter = Mock(spec=SpotifyExport)
-    getattr(exporter, stage).side_effect = SessionPlaylistEmptyError("empty")
+    getattr(exporter, stage).side_effect = EmptyPlaylistError("empty")
 
     async def collect():
         return [
@@ -43,7 +43,7 @@ def test_export_failures_propagate_to_the_stream(stage, execute_await_count):
             )
         ]
 
-    with pytest.raises(SessionPlaylistEmptyError):
+    with pytest.raises(EmptyPlaylistError):
         asyncio.run(collect())
     assert exporter.execute.await_count == execute_await_count
 

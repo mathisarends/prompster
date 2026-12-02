@@ -4,7 +4,7 @@ from enum import StrEnum
 from backend.features.spotify.domain.catalog import Artist, Playlist, Track
 
 
-class SearchType(StrEnum):
+class SpotifySearchType(StrEnum):
     TRACK = "track"
     PLAYLIST = "playlist"
     ARTIST = "artist"
@@ -12,9 +12,9 @@ class SearchType(StrEnum):
 
 DEFAULT_SEARCH_TYPES = frozenset(
     {
-        SearchType.TRACK,
-        SearchType.PLAYLIST,
-        SearchType.ARTIST,
+        SpotifySearchType.TRACK,
+        SpotifySearchType.PLAYLIST,
+        SpotifySearchType.ARTIST,
     }
 )
 

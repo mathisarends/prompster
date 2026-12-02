@@ -6,7 +6,7 @@ class SessionAccessDeniedError(Exception):
     pass
 
 
-class InvalidSessionPhaseTransitionError(Exception):
+class InvalidPhaseTransitionError(Exception):
     pass
 
 
@@ -26,15 +26,15 @@ class ArtistReferenceNotFoundError(Exception):
     pass
 
 
-class SessionPlaylistEmptyError(Exception):
+class EmptyPlaylistError(Exception):
     pass
 
 
-class SessionPlaylistMissingSpotifyTracksError(Exception):
+class NoSpotifyTracksError(Exception):
     pass
 
 
-class SessionExportRequiresSpotifyConnectionError(Exception):
+class SpotifyConnectionRequiredError(Exception):
     pass
 
 
