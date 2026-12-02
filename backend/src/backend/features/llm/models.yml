@@ -4,32 +4,32 @@ default_model_id: gpt-6-luna-US
 
 models:
   - id: gpt-6-sol-US
-    provider_model: gpt-6-sol
+    provider_model: gpt-6.2-sol
     provider: openai
     enabled: true
     presentation:
-      label: GPT 6 Sol (OpenAI)
+      label: GPT 6.2 Sol (OpenAI)
       profile: Maximal
       order: 30
     capabilities:
       temperature: false
-      reasoning_effort: [low, medium, high]
+      reasoning_effort: [low, medium, high, xhigh]
     defaults:
-      reasoning_effort: medium
+      reasoning_effort: xhigh
 
   - id: gpt-6-terra-US
-    provider_model: gpt-6-terra
+    provider_model: gpt-6.1-terra
     provider: openai
     enabled: true
     presentation:
-      label: GPT 6 Terra (OpenAI)
+      label: GPT 6.1 Terra (OpenAI)
       profile: Intelligent
       order: 20
     capabilities:
       temperature: false
-      reasoning_effort: [low, medium, high]
+      reasoning_effort: [low, medium, high, xhigh]
     defaults:
-      reasoning_effort: medium
+      reasoning_effort: xhigh
 
   - id: gpt-6-luna-US
     provider_model: gpt-6-luna
@@ -41,37 +41,37 @@ models:
       order: 10
     capabilities:
       temperature: false
-      reasoning_effort: [low, medium, high]
+      reasoning_effort: [low, medium, high, xhigh]
     defaults:
-      reasoning_effort: medium
+      reasoning_effort: xhigh
 
   - id: gpt-6-sol-codex
-    provider_model: gpt-6-sol
+    provider_model: gpt-6.2-sol
     provider: codex
     enabled: true
     presentation:
-      label: GPT 6 Sol (Codex)
+      label: GPT 6.2 Sol (Codex)
       profile: Maximal
       order: 60
     capabilities:
       temperature: false
-      reasoning_effort: [low, medium, high]
+      reasoning_effort: [low, medium, high, xhigh]
     defaults:
-      reasoning_effort: medium
+      reasoning_effort: xhigh
 
   - id: gpt-6-terra-codex
-    provider_model: gpt-6-terra
+    provider_model: gpt-6.1-terra
     provider: codex
     enabled: true
     presentation:
-      label: GPT 6 Terra (Codex)
+      label: GPT 6.1 Terra (Codex)
       profile: Intelligent
       order: 50
     capabilities:
       temperature: false
-      reasoning_effort: [low, medium, high]
+      reasoning_effort: [low, medium, high, xhigh]
     defaults:
-      reasoning_effort: medium
+      reasoning_effort: xhigh
 
   - id: gpt-6-luna-codex
     provider_model: gpt-6-luna
@@ -83,6 +83,6 @@ models:
       order: 40
     capabilities:
       temperature: false
-      reasoning_effort: [low, medium, high]
+      reasoning_effort: [low, medium, high, xhigh]
     defaults:
-      reasoning_effort: medium
+      reasoning_effort: xhigh

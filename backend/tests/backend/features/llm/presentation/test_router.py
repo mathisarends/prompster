@@ -36,11 +36,11 @@ class TestListLlmOptionsRoute:
         ]
         assert [item.label for item in response.items] == [
             "GPT 6 Luna (OpenAI)",
-            "GPT 6 Terra (OpenAI)",
-            "GPT 6 Sol (OpenAI)",
+            "GPT 6.1 Terra (OpenAI)",
+            "GPT 6.2 Sol (OpenAI)",
             "GPT 6 Luna (Codex)",
-            "GPT 6 Terra (Codex)",
-            "GPT 6 Sol (Codex)",
+            "GPT 6.1 Terra (Codex)",
+            "GPT 6.2 Sol (Codex)",
         ]
         assert [item.profile for item in response.items] == [
             "Schnell",

@@ -17,6 +17,7 @@ export const ReasoningEffort = {
   low: "low",
   medium: "medium",
   high: "high",
+  xhigh: "xhigh",
 } as const;
 
 export interface LLMCapabilitiesResponse {
