@@ -1,10 +1,11 @@
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Literal
 from uuid import UUID
 
-from fastapi import Depends, WebSocket, status
-from fastapi_canon import Error, Inject
+from dishka import Provider, Scope, from_context, provide
+from fastapi import Depends, Request, WebSocket, status
+from fastapi_canon import Error, Inject, RouterPolicy
 from fastapi_canon.integrations.websockets import (
     RpcConnectionExpiry,
     WebSocketPolicy,
@@ -55,20 +56,51 @@ class AuthCookieSettings:
 
 
 @dataclass(frozen=True, slots=True)
-class AuthenticatedConnection:
-    """The user behind an accepted WebSocket and when their access cookie expires."""
+class AuthenticatedUser:
+    """The user behind a request's access cookie and when that cookie expires."""
 
-    user_id: UUID
+    id: UUID
     expires_at: datetime
 
 
-def get_authenticated_user_id(
-    payload: Annotated[TokenPayload, Depends(_get_access_token_payload)],
-) -> UUID:
-    return payload.user_id
+@dataclass(frozen=True, slots=True)
+class RefreshingUser:
+    """The user whose refresh cookie asks for a new session."""
+
+    id: UUID
 
 
-def _get_cookie_token_payload(
+def _authenticate(
+    conn: HTTPConnection,
+    cookie_settings: AuthCookieSettings,
+    token_issuer: TokenIssuer,
+) -> AuthenticatedUser:
+    """Read the user from the access cookie of a request or socket handshake."""
+    payload = _token_payload(
+        conn,
+        token_issuer,
+        cookie_name=cookie_settings.access_token_name,
+        expected_type=TokenType.ACCESS,
+    )
+    return AuthenticatedUser(id=payload.user_id, expires_at=payload.expires_at)
+
+
+def _authenticate_refresh(
+    conn: HTTPConnection,
+    cookie_settings: AuthCookieSettings,
+    token_issuer: TokenIssuer,
+) -> RefreshingUser:
+    """Read the user from the refresh cookie of a request."""
+    payload = _token_payload(
+        conn,
+        token_issuer,
+        cookie_name=cookie_settings.refresh_token_name,
+        expected_type=TokenType.REFRESH,
+    )
+    return RefreshingUser(id=payload.user_id)
+
+
+def _token_payload(
     conn: HTTPConnection,
     token_issuer: TokenIssuer,
     *,
@@ -85,43 +117,40 @@ def _get_cookie_token_payload(
         raise AuthenticationRequiredError from exc
 
 
-def _get_access_token_payload(
-    conn: HTTPConnection,
-    cookie_settings: Inject[AuthCookieSettings],
-    token_issuer: Inject[TokenIssuer],
-) -> TokenPayload:
-    return _get_cookie_token_payload(
-        conn,
-        token_issuer,
-        cookie_name=cookie_settings.access_token_name,
-        expected_type=TokenType.ACCESS,
-    )
+class AuthenticationProvider(Provider):
+    """Provides the request's `AuthenticatedUser` and `RefreshingUser` from its cookies."""
+
+    # Canon opens each HTTP request's scope with the request as context.
+    request = from_context(provides=Request, scope=Scope.REQUEST)
+
+    @provide(scope=Scope.REQUEST)
+    def authenticated_user(
+        self,
+        request: Request,
+        cookie_settings: AuthCookieSettings,
+        token_issuer: TokenIssuer,
+    ) -> AuthenticatedUser:
+        return _authenticate(request, cookie_settings, token_issuer)
+
+    @provide(scope=Scope.REQUEST)
+    def refreshing_user(
+        self,
+        request: Request,
+        cookie_settings: AuthCookieSettings,
+        token_issuer: TokenIssuer,
+    ) -> RefreshingUser:
+        return _authenticate_refresh(request, cookie_settings, token_issuer)
 
 
-def _get_refresh_token_payload(
-    conn: HTTPConnection,
-    cookie_settings: Inject[AuthCookieSettings],
-    token_issuer: Inject[TokenIssuer],
-) -> TokenPayload:
-    return _get_cookie_token_payload(
-        conn,
-        token_issuer,
-        cookie_name=cookie_settings.refresh_token_name,
-        expected_type=TokenType.REFRESH,
-    )
+async def _require_user(_user: Inject[AuthenticatedUser]) -> None:
+    """Resolve the user so a route without a user parameter still needs one."""
 
 
-def _get_refresh_authenticated_user_id(
-    payload: Annotated[TokenPayload, Depends(_get_refresh_token_payload)],
-) -> UUID:
-    return payload.user_id
-
-
-AuthenticatedUserId = Annotated[UUID, Depends(get_authenticated_user_id)]
-RefreshAuthenticatedUserId = Annotated[
-    UUID,
-    Depends(_get_refresh_authenticated_user_id),
-]
+AUTHENTICATED = RouterPolicy(
+    dependencies=(Depends(_require_user),),
+    raises=(AUTHENTICATION_REQUIRED_ERROR,),
+)
+"""Router policy: every route needs a valid access cookie, else 401."""
 
 
 async def _authenticate_connection(
@@ -129,23 +158,20 @@ async def _authenticate_connection(
     cookie_settings: Inject[AuthCookieSettings],
     token_issuer: Inject[TokenIssuer],
     env: Inject[EnvSettings],
-) -> AuthenticatedConnection:
+) -> AuthenticatedUser:
     # Browsers send cookies on cross-site handshakes and CORS does not cover
     # WebSockets, so the Origin allowlist is the guard against socket hijacking.
     if websocket.headers.get("origin") not in env.allowed_origins:
         raise ForbiddenOriginError
-    payload = _get_access_token_payload(websocket, cookie_settings, token_issuer)
-    return AuthenticatedConnection(
-        user_id=payload.user_id, expires_at=payload.expires_at
-    )
+    return _authenticate(websocket, cookie_settings, token_issuer)
 
 
 async def _connection_expiry(
-    connection: Inject[AuthenticatedConnection],
+    user: Inject[AuthenticatedUser],
 ) -> RpcConnectionExpiry:
     # Canon closes the socket with `credentials_expired` when the access cookie
     # expires; the client's next stream renews the cookie on a new socket.
-    return RpcConnectionExpiry(connection.expires_at.timestamp())
+    return RpcConnectionExpiry(user.expires_at.timestamp())
 
 
 AUTHENTICATED_WEBSOCKET = WebSocketPolicy(

@@ -1,23 +1,23 @@
 from backend.presentation.authentication import (
+    AUTHENTICATED,
     AUTHENTICATED_WEBSOCKET,
     AUTHENTICATION_REQUIRED_ERROR,
     AuthCookieSettings,
-    AuthenticatedConnection,
-    AuthenticatedUserId,
-    RefreshAuthenticatedUserId,
-    get_authenticated_user_id,
+    AuthenticatedUser,
+    AuthenticationProvider,
+    RefreshingUser,
 )
 from backend.presentation.middleware import LoggingMiddleware
 from backend.presentation.schema import Schema
 
 __all__ = [
+    "AUTHENTICATED",
     "AUTHENTICATED_WEBSOCKET",
     "AUTHENTICATION_REQUIRED_ERROR",
     "AuthCookieSettings",
-    "AuthenticatedConnection",
-    "AuthenticatedUserId",
+    "AuthenticatedUser",
+    "AuthenticationProvider",
     "LoggingMiddleware",
-    "RefreshAuthenticatedUserId",
+    "RefreshingUser",
     "Schema",
-    "get_authenticated_user_id",
 ]

@@ -43,8 +43,13 @@ from backend.features.session.presentation.schemas import (
     SubmitOnboardingAnswerRequest,
     UserCurationEventTypeResponse,
 )
+from backend.presentation import AuthenticatedUser
 
 _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)
+
+
+def _signed_in(user_id: UUID) -> AuthenticatedUser:
+    return AuthenticatedUser(id=user_id, expires_at=datetime(2100, 1, 1, tzinfo=UTC))
 
 
 class _SessionServiceStub:
@@ -259,7 +264,7 @@ class TestGetSessionByIdRoute:
         response = asyncio.run(
             get_session_by_id(
                 session_id=session_id,
-                authenticated_user_id=user_id,
+                current_user=_signed_in(user_id),
                 service=cast(SessionService, service),
                 image_url_resolver=SessionImageUrlResolver(
                     _MessageAttachmentStoreStub()
@@ -304,7 +309,7 @@ class TestGetSessionByIdRoute:
         response = asyncio.run(
             get_session_by_id(
                 session_id=session_id,
-                authenticated_user_id=user_id,
+                current_user=_signed_in(user_id),
                 service=cast(SessionService, service),
                 image_url_resolver=SessionImageUrlResolver(attachment_store),
             )
@@ -327,7 +332,7 @@ class TestCreateSessionRoute:
 
         response = asyncio.run(
             create_session(
-                authenticated_user_id=user_id,
+                current_user=_signed_in(user_id),
                 service=cast(SessionService, service),
                 image_url_resolver=SessionImageUrlResolver(
                     _MessageAttachmentStoreStub()
@@ -363,7 +368,7 @@ class TestRestoreUserCurationEventRoute:
             restore_session_user_curation_event(
                 session_id=session_id,
                 event_id=event.id,
-                authenticated_user_id=user_id,
+                current_user=_signed_in(user_id),
                 service=cast(SessionService, service),
                 image_url_resolver=SessionImageUrlResolver(
                     _MessageAttachmentStoreStub()
@@ -388,7 +393,7 @@ class TestStopMessageRoute:
         response = asyncio.run(
             stop_message(
                 session_id=session_id,
-                authenticated_user_id=user_id,
+                current_user=_signed_in(user_id),
                 service=cast(SessionConversationService, service),
             )
         )
@@ -410,7 +415,7 @@ class TestUploadImageAttachmentRoute:
 
         response = asyncio.run(
             upload_image_attachment(
-                authenticated_user_id=user_id,
+                current_user=_signed_in(user_id),
                 service=cast(ImageAttachmentService, service),
                 attachment_store=cast(
                     MessageAttachmentStore, _MessageAttachmentStoreStub()
@@ -439,7 +444,7 @@ class TestSubmitOnboardingAnswerRoute:
         response = asyncio.run(
             submit_onboarding_answer(
                 session_id=session_id,
-                authenticated_user_id=user_id,
+                current_user=_signed_in(user_id),
                 body=SubmitOnboardingAnswerRequest(
                     question_id=question_id,
                     answer="Freunde",

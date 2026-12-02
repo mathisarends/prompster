@@ -42,7 +42,7 @@ from backend.features.session.presentation.streams.events import (
     SessionStreamEvent,
 )
 from backend.features.session.presentation.streams.router import session_rpc_router
-from backend.presentation import AuthCookieSettings
+from backend.presentation import AuthCookieSettings, AuthenticationProvider
 from backend.shared.authentication import (
     SessionExpiredError,
     TokenIssuer,
@@ -112,7 +112,8 @@ def _app(conversation: Provider, tokens: TokenIssuer | None = None) -> FastAPI:
         name="session",
         routers=[session_rpc_router],
         errors=SESSION_ERRORS,
-        providers=[Dependencies(), conversation],
+        # As in the app: sockets take the user from the handshake, not this provider.
+        providers=[Dependencies(), AuthenticationProvider(), conversation],
     )
     return Composition(
         features=[feature], router_factory=lambda: APIRouter(prefix="/api/v1")

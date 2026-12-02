@@ -39,14 +39,14 @@ from backend.features.session.presentation.schemas import (
 )
 from backend.features.spotify.application import SpotifySearch
 from backend.presentation import (
-    AUTHENTICATION_REQUIRED_ERROR,
-    AuthenticatedUserId,
+    AUTHENTICATED,
+    AuthenticatedUser,
 )
 
 router = APIRouter(
     prefix="/sessions",
     tags=["sessions"],
-    raises=(AUTHENTICATION_REQUIRED_ERROR,),
+    policy=AUTHENTICATED,
 )
 
 
@@ -57,14 +57,14 @@ router = APIRouter(
     operation_id="list_sessions",
 )
 async def list_sessions(
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     service: Inject[SessionService],
     q: str | None = Query(default=None, min_length=1, max_length=120),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> SessionSummaryListResponse:
     items = await service.list(
-        owner_id=authenticated_user_id,
+        owner_id=current_user.id,
         query=q,
         limit=limit,
         offset=offset,
@@ -85,13 +85,13 @@ async def list_sessions(
 )
 async def get_session_by_id(
     session_id: UUID,
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     service: Inject[SessionService],
     image_url_resolver: Inject[SessionImageUrlResolver],
 ) -> SessionResponse:
     session = await service.get_by_id(
         session_id=session_id,
-        user_id=authenticated_user_id,
+        user_id=current_user.id,
     )
     image_urls_by_storage_key = await image_url_resolver.resolve(session=session)
     return to_session_response(
@@ -107,12 +107,12 @@ async def get_session_by_id(
     operation_id="create_session",
 )
 async def create_session(
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     service: Inject[SessionService],
     image_url_resolver: Inject[SessionImageUrlResolver],
 ) -> SessionResponse:
     session = await service.create(
-        owner_id=authenticated_user_id,
+        owner_id=current_user.id,
     )
     image_urls_by_storage_key = await image_url_resolver.resolve(session=session)
     return to_session_response(
@@ -134,14 +134,14 @@ async def create_session(
 )
 async def submit_onboarding_answer(
     session_id: UUID,
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     body: SubmitOnboardingAnswerRequest,
     service: Inject[SessionConversationService],
     image_url_resolver: Inject[SessionImageUrlResolver],
 ) -> SessionResponse:
     session = await service.submit_onboarding_answer(
         session_id=session_id,
-        user_id=authenticated_user_id,
+        user_id=current_user.id,
         question_id=body.question_id,
         answer=body.answer,
         answers=body.answers,
@@ -164,12 +164,12 @@ async def submit_onboarding_answer(
 )
 async def stop_message(
     session_id: UUID,
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     service: Inject[SessionConversationService],
 ) -> Response:
     await service.stop_message(
         session_id=session_id,
-        user_id=authenticated_user_id,
+        user_id=current_user.id,
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -185,12 +185,12 @@ async def stop_message(
 )
 async def pause_message(
     session_id: UUID,
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     service: Inject[SessionConversationService],
 ) -> Response:
     await service.pause_message(
         session_id=session_id,
-        user_id=authenticated_user_id,
+        user_id=current_user.id,
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -206,12 +206,12 @@ async def pause_message(
 )
 async def resume_message(
     session_id: UUID,
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     service: Inject[SessionConversationService],
 ) -> Response:
     await service.resume_message(
         session_id=session_id,
-        user_id=authenticated_user_id,
+        user_id=current_user.id,
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -229,13 +229,13 @@ async def resume_message(
 )
 async def add_session_playlist_track(
     session_id: UUID,
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     body: AddPlaylistTrackRequest,
     service: Inject[SessionService],
 ) -> PlaylistTrackResponse:
     track = await service.add_track(
         session_id=session_id,
-        user_id=authenticated_user_id,
+        user_id=current_user.id,
         title=body.title,
         artist=body.artist,
         year=body.year,
@@ -261,7 +261,7 @@ async def add_session_playlist_track(
 )
 async def add_session_spotify_playlist_track(
     session_id: UUID,
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     body: AddSpotifyPlaylistTrackRequest,
     service: Inject[SessionService],
     spotify_search: Inject[SpotifySearch],
@@ -271,7 +271,7 @@ async def add_session_spotify_playlist_track(
 
     track = await service.add_track(
         session_id=session_id,
-        user_id=authenticated_user_id,
+        user_id=current_user.id,
         title=spotify_track.title,
         artist=spotify_track.artist,
         year=spotify_track.year,
@@ -294,12 +294,12 @@ async def add_session_spotify_playlist_track(
 async def remove_session_playlist_track(
     session_id: UUID,
     track_id: UUID,
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     service: Inject[SessionService],
 ) -> Response:
     await service.remove_track(
         session_id=session_id,
-        user_id=authenticated_user_id,
+        user_id=current_user.id,
         track_id=track_id,
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -321,13 +321,13 @@ async def remove_session_playlist_track(
 async def restore_session_user_curation_event(
     session_id: UUID,
     event_id: UUID,
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     service: Inject[SessionService],
     image_url_resolver: Inject[SessionImageUrlResolver],
 ) -> SessionResponse:
     session = await service.restore_user_curation_event(
         session_id=session_id,
-        user_id=authenticated_user_id,
+        user_id=current_user.id,
         event_id=event_id,
     )
     image_urls_by_storage_key = await image_url_resolver.resolve(session=session)
@@ -353,13 +353,13 @@ async def restore_session_user_curation_event(
 )
 async def export_session_playlist(
     session_id: UUID,
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     exporter: Inject[SessionPlaylistExporter],
     pages: int | None = Query(default=None, ge=1, le=100),
 ) -> Response:
     pdf = await exporter.export(
         session_id=session_id,
-        user_id=authenticated_user_id,
+        user_id=current_user.id,
         page_limit=pages,
     )
     return Response(
@@ -383,14 +383,14 @@ async def export_session_playlist(
 )
 async def update_session(
     session_id: UUID,
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     body: SessionUpdateRequest,
     service: Inject[SessionService],
     image_url_resolver: Inject[SessionImageUrlResolver],
 ) -> SessionResponse:
     session = await service.update(
         session_id=session_id,
-        user_id=authenticated_user_id,
+        user_id=current_user.id,
         title=body.title,
     )
     image_urls_by_storage_key = await image_url_resolver.resolve(session=session)
@@ -412,13 +412,13 @@ async def update_session(
 )
 async def star_session(
     session_id: UUID,
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     service: Inject[SessionService],
     image_url_resolver: Inject[SessionImageUrlResolver],
 ) -> SessionResponse:
     session = await service.star(
         session_id=session_id,
-        user_id=authenticated_user_id,
+        user_id=current_user.id,
     )
     image_urls_by_storage_key = await image_url_resolver.resolve(session=session)
     return to_session_response(
@@ -439,13 +439,13 @@ async def star_session(
 )
 async def unstar_session(
     session_id: UUID,
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     service: Inject[SessionService],
     image_url_resolver: Inject[SessionImageUrlResolver],
 ) -> SessionResponse:
     session = await service.unstar(
         session_id=session_id,
-        user_id=authenticated_user_id,
+        user_id=current_user.id,
     )
     image_urls_by_storage_key = await image_url_resolver.resolve(session=session)
     return to_session_response(
@@ -465,8 +465,8 @@ async def unstar_session(
 )
 async def delete_session(
     session_id: UUID,
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     service: Inject[SessionService],
 ) -> Response:
-    await service.delete(session_id=session_id, user_id=authenticated_user_id)
+    await service.delete(session_id=session_id, user_id=current_user.id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

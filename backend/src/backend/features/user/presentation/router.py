@@ -8,14 +8,14 @@ from backend.features.user.presentation.schemas import (
     UserMeResponse,
 )
 from backend.presentation import (
-    AUTHENTICATION_REQUIRED_ERROR,
-    AuthenticatedUserId,
+    AUTHENTICATED,
+    AuthenticatedUser,
 )
 
 user_router = APIRouter(
     prefix="/users",
     tags=["users"],
-    raises=(AUTHENTICATION_REQUIRED_ERROR,),
+    policy=AUTHENTICATED,
 )
 
 
@@ -26,10 +26,10 @@ user_router = APIRouter(
     operation_id="get_me",
 )
 async def get_me(
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     service: Inject[UserService],
 ) -> UserMeResponse:
-    user = await service.get_me(user_id=authenticated_user_id)
+    user = await service.get_me(user_id=current_user.id)
     return to_user_me_response(user=user)
 
 
@@ -40,12 +40,10 @@ async def get_me(
     operation_id="get_delete_information",
 )
 async def get_delete_information(
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     service: Inject[UserService],
 ) -> UserDeleteInformationResponse:
-    delete_information = await service.get_delete_information(
-        user_id=authenticated_user_id
-    )
+    delete_information = await service.get_delete_information(user_id=current_user.id)
     return UserDeleteInformationResponse(
         session_count=delete_information.session_count,
     )
@@ -58,8 +56,8 @@ async def get_delete_information(
     response=CanonResponse.empty(),
 )
 async def delete_me(
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     service: Inject[UserService],
 ) -> Response:
-    await service.delete_me(user_id=authenticated_user_id)
+    await service.delete_me(user_id=current_user.id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

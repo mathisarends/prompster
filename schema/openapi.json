@@ -2863,12 +2863,16 @@
                 "schema": {
                   "discriminator": {
                     "mapping": {
+                      "https://api.prompster.dev/problems/authentication_required": "#/components/schemas/AuthenticationRequiredProblem",
                       "https://api.prompster.dev/problems/session_expired": "#/components/schemas/SessionExpiredProblem",
                       "https://api.prompster.dev/problems/session_invalid": "#/components/schemas/SessionInvalidProblem"
                     },
                     "propertyName": "type"
                   },
                   "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                    },
                     {
                       "$ref": "#/components/schemas/SessionExpiredProblem"
                     },
@@ -2879,7 +2883,7 @@
                 }
               }
             },
-            "description": "Possible problems: Session expired, Invalid session"
+            "description": "Possible problems: Authentication required, Session expired, Invalid session"
           },
           "500": {
             "content": {

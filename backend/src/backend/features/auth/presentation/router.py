@@ -18,7 +18,7 @@ from backend.features.auth.presentation.oauth_state_cookies import (
     GoogleOAuthStateCookies,
     SpotifyLoginOAuthStateCookies,
 )
-from backend.presentation import RefreshAuthenticatedUserId
+from backend.presentation import AUTHENTICATION_REQUIRED_ERROR, RefreshingUser
 
 auth_router = APIRouter(
     prefix="/auth",
@@ -179,17 +179,18 @@ async def logout(
     response_model=None,
     operation_id="refresh",
     raises=(
+        AUTHENTICATION_REQUIRED_ERROR,
         SESSION_EXPIRED_ERROR,
         SESSION_INVALID_ERROR,
     ),
     response=CanonResponse.empty(),
 )
 async def refresh(
-    authenticated_user_id: RefreshAuthenticatedUserId,
+    refreshing_user: Inject[RefreshingUser],
     response: Response,
     session_refresher: Inject[SessionRefresher],
     auth_cookies: Inject[AuthCookies],
 ) -> None:
-    new_session = await session_refresher.refresh(user_id=authenticated_user_id)
+    new_session = await session_refresher.refresh(user_id=refreshing_user.id)
 
     auth_cookies.set(response, new_session)

@@ -12,14 +12,14 @@ from backend.features.spotify.presentation.schemas import (
     SpotifyUnifiedSearchResponse,
 )
 from backend.presentation import (
-    AUTHENTICATION_REQUIRED_ERROR,
-    AuthenticatedUserId,
+    AUTHENTICATED,
+    AuthenticatedUser,
 )
 
 spotify_router = APIRouter(
     prefix="/spotify",
     tags=["spotify"],
-    raises=(AUTHENTICATION_REQUIRED_ERROR,),
+    policy=AUTHENTICATED,
 )
 _DEFAULT_SEARCH_TYPES = (
     SpotifySearchType.TRACK,
@@ -35,7 +35,7 @@ _DEFAULT_SEARCH_TYPES = (
     operation_id="search_spotify",
 )
 async def search_spotify(
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     spotify_search: Inject[SpotifySearch],
     query: Annotated[
         str, Query(min_length=1, max_length=200, description="Search query")
@@ -50,7 +50,7 @@ async def search_spotify(
         query=query,
         limit=limit,
         types=types,
-        requester_id=str(authenticated_user_id),
+        requester_id=str(current_user.id),
     )
 
     return to_spotify_unified_search_response(search_results)

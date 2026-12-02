@@ -2,15 +2,12 @@ from fastapi import status
 from fastapi_canon import APIRouter
 
 from backend.features.session.presentation.schemas import EntryKindSchema
-from backend.presentation import (
-    AUTHENTICATION_REQUIRED_ERROR,
-    AuthenticatedUserId,
-)
+from backend.presentation import AUTHENTICATED
 
 session_schema_router = APIRouter(
     prefix="/sessions",
     tags=["session_schemas"],
-    raises=(AUTHENTICATION_REQUIRED_ERROR,),
+    policy=AUTHENTICATED,
 )
 
 
@@ -20,7 +17,5 @@ session_schema_router = APIRouter(
     status_code=status.HTTP_200_OK,
     operation_id="get_session_entry_kind_schema",
 )
-async def get_session_entry_kind_schema(
-    _authenticated_user_id: AuthenticatedUserId,
-) -> EntryKindSchema:
+async def get_session_entry_kind_schema() -> EntryKindSchema:
     return EntryKindSchema("user_message")

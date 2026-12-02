@@ -15,14 +15,14 @@ from backend.features.session.presentation.schemas import (
     UploadedImageAttachmentResponse,
 )
 from backend.presentation import (
-    AUTHENTICATION_REQUIRED_ERROR,
-    AuthenticatedUserId,
+    AUTHENTICATED,
+    AuthenticatedUser,
 )
 
 image_attachment_router = APIRouter(
     prefix="/image-attachments",
     tags=["image-attachments"],
-    raises=(AUTHENTICATION_REQUIRED_ERROR,),
+    policy=AUTHENTICATED,
 )
 
 
@@ -34,14 +34,14 @@ image_attachment_router = APIRouter(
     raises=(INVALID_IMAGE_ATTACHMENT_ERROR,),
 )
 async def upload_image_attachment(
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     service: Inject[ImageAttachmentService],
     attachment_store: Inject[MessageAttachmentStore],
     file: Annotated[UploadFile, File()],
 ) -> UploadedImageAttachmentResponse:
     content = await file.read()
     image = await service.stash_image(
-        user_id=authenticated_user_id,
+        user_id=current_user.id,
         image=SessionImageAttachmentUpload(
             file_name=file.filename or "attachment",
             content_type=file.content_type or "application/octet-stream",

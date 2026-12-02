@@ -32,7 +32,7 @@ from backend.features.session.presentation.streams.spotify_export import (
     spotify_export_events,
 )
 from backend.features.session.presentation.streams.stream import session_events
-from backend.presentation import AUTHENTICATED_WEBSOCKET, AuthenticatedConnection
+from backend.presentation import AUTHENTICATED_WEBSOCKET, AuthenticatedUser
 
 session_channel = RpcChannel(
     namespace="session",
@@ -48,13 +48,13 @@ session_channel = RpcChannel(
 )
 async def send_message(
     params: SendMessageParams,
-    connection: Inject[AuthenticatedConnection],
+    current_user: Inject[AuthenticatedUser],
     conversations: Inject[SessionConversationService],
 ) -> AsyncIterator[SessionStreamEvent]:
     """Send a message and stream the resulting session updates."""
     events = conversations.send_message(
         session_id=params.session_id,
-        user_id=connection.user_id,
+        user_id=current_user.id,
         content=params.content,
         model_id=params.model_id,
         attachments=to_session_message_attachments(params.attachments),
@@ -69,13 +69,13 @@ async def send_message(
 @session_channel.stream(raises=(INVALID_SESSION_PHASE_TRANSITION_ERROR,))
 async def complete_onboarding(
     params: CompleteOnboardingParams,
-    connection: Inject[AuthenticatedConnection],
+    current_user: Inject[AuthenticatedUser],
     conversations: Inject[SessionConversationService],
 ) -> AsyncIterator[SessionStreamEvent]:
     """Complete onboarding and stream the resulting session updates."""
     events = conversations.complete_onboarding(
         session_id=params.session_id,
-        user_id=connection.user_id,
+        user_id=current_user.id,
         model_id=params.model_id,
     )
     async for event in session_events(events):
@@ -91,12 +91,12 @@ async def complete_onboarding(
 )
 async def export_spotify(
     params: ExportSpotifyParams,
-    connection: Inject[AuthenticatedConnection],
+    current_user: Inject[AuthenticatedUser],
     exporter: Inject[SessionSpotifyPlaylistExporter],
 ) -> AsyncIterator[SpotifyExportEvent]:
     """Export the session playlist with retry updates and the final playlist."""
     events = spotify_export_events(
-        exporter, session_id=params.session_id, user_id=connection.user_id
+        exporter, session_id=params.session_id, user_id=current_user.id
     )
     async for event in events:
         yield event

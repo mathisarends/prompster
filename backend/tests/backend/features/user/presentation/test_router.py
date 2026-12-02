@@ -10,6 +10,11 @@ from backend.features.user.presentation.router import (
     get_delete_information,
     get_me,
 )
+from backend.presentation import AuthenticatedUser
+
+
+def _signed_in(user_id: UUID) -> AuthenticatedUser:
+    return AuthenticatedUser(id=user_id, expires_at=datetime(2100, 1, 1, tzinfo=UTC))
 
 
 class _UserServiceStub:
@@ -44,7 +49,7 @@ class TestGetMeRoute:
 
         response = asyncio.run(
             get_me(
-                authenticated_user_id=authenticated_user_id,
+                current_user=_signed_in(authenticated_user_id),
                 service=cast(UserService, user_service),
             )
         )
@@ -63,7 +68,7 @@ class TestDeleteMeRoute:
 
         response = asyncio.run(
             delete_me(
-                authenticated_user_id=authenticated_user_id,
+                current_user=_signed_in(authenticated_user_id),
                 service=cast(UserService, service),
             )
         )
@@ -80,7 +85,7 @@ class TestGetDeleteInformationRoute:
 
         response = asyncio.run(
             get_delete_information(
-                authenticated_user_id=authenticated_user_id,
+                current_user=_signed_in(authenticated_user_id),
                 service=cast(UserService, service),
             )
         )

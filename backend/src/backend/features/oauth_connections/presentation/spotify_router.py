@@ -17,14 +17,14 @@ from backend.features.oauth_connections.presentation.spotify_oauth_state_cookies
     SpotifyOAuthStateCookies,
 )
 from backend.presentation import (
-    AUTHENTICATION_REQUIRED_ERROR,
-    AuthenticatedUserId,
+    AUTHENTICATED,
+    AuthenticatedUser,
 )
 
 spotify_oauth_router = APIRouter(
     prefix="/auth/spotify",
     tags=["spotify"],
-    raises=(AUTHENTICATION_REQUIRED_ERROR,),
+    policy=AUTHENTICATED,
 )
 
 
@@ -39,11 +39,11 @@ spotify_oauth_router = APIRouter(
     ),
 )
 async def spotify_connect(
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     service: Inject[SpotifyOAuthConnectionService],
     spotify_oauth_state_cookies: Inject[SpotifyOAuthStateCookies],
 ) -> RedirectResponse:
-    authorization_request = service.start_connect(user_id=authenticated_user_id)
+    authorization_request = service.start_connect(user_id=current_user.id)
     response = RedirectResponse(
         url=authorization_request.authorization_url,
         status_code=status.HTTP_307_TEMPORARY_REDIRECT,
@@ -62,10 +62,10 @@ async def spotify_connect(
     response=CanonResponse.empty(),
 )
 async def spotify_disconnect(
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     service: Inject[SpotifyOAuthConnectionService],
 ) -> None:
-    await service.disconnect(user_id=authenticated_user_id)
+    await service.disconnect(user_id=current_user.id)
 
 
 @spotify_oauth_router.get(
@@ -79,14 +79,14 @@ async def spotify_disconnect(
     ),
 )
 async def spotify_get_access_token(
-    authenticated_user_id: AuthenticatedUserId,
+    current_user: Inject[AuthenticatedUser],
     response: Response,
     token_service: Inject[SpotifyTokenService],
 ) -> SpotifyAccessTokenResponse:
     response.headers["Cache-Control"] = "no-store"
 
     access_token = await token_service.get_valid_access_token(
-        user_id=authenticated_user_id,
+        user_id=current_user.id,
     )
 
     return SpotifyAccessTokenResponse(
