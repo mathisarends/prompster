@@ -5,19 +5,20 @@ from pydantic import ValidationError
 
 from backend.features.session.presentation.schemas import (
     AddPlaylistTrackRequest,
-    SendMessageRequest,
+    SendMessageParams,
     SubmitOnboardingAnswerRequest,
 )
 
 
-class TestSendMessageRequest:
+class TestSendMessageParams:
     def test_accepts_content(self) -> None:
-        request = SendMessageRequest(content="spiele house")
+        request = SendMessageParams(session_id=UUID(int=9), content="spiele house")
 
         assert request.content == "spiele house"
 
     def test_accepts_attachment_references(self) -> None:
-        request = SendMessageRequest(
+        request = SendMessageParams(
+            session_id=UUID(int=9),
             content="nimm diese playlist",
             attachments=[
                 {
@@ -37,7 +38,8 @@ class TestSendMessageRequest:
 
     def test_accepts_image_attachment_references(self) -> None:
         attachment_id = UUID(int=1)
-        request = SendMessageRequest(
+        request = SendMessageParams(
+            session_id=UUID(int=9),
             content="analysiere das bild",
             image_attachments=[
                 {
@@ -55,7 +57,8 @@ class TestSendMessageRequest:
 
     def test_rejects_duplicate_attachments(self) -> None:
         with pytest.raises(ValidationError, match="Duplicate attachments"):
-            SendMessageRequest(
+            SendMessageParams(
+                session_id=UUID(int=9),
                 content="duplikat",
                 attachments=[
                     {
@@ -74,7 +77,8 @@ class TestSendMessageRequest:
     def test_rejects_duplicate_image_attachments(self) -> None:
         attachment_id = UUID(int=2)
         with pytest.raises(ValidationError, match="Duplicate image attachments"):
-            SendMessageRequest(
+            SendMessageParams(
+                session_id=UUID(int=9),
                 content="duplikat",
                 image_attachments=[
                     {

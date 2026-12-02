@@ -14,7 +14,7 @@ npm ci
 npm run dev
 ```
 
-Vite leitet `/api` an `http://127.0.0.1:8000` weiter.
+Vite leitet `/api` an `http://127.0.0.1:8000` weiter, inklusive des Session-WebSockets.
 Das vorhandene Backend muss laufen; die Anwendung enthält keine Demo-Anmeldung
 oder simulierte KI-Antworten. `.env.example` dokumentiert getrennte API- und
 OAuth-Origins. Im Development öffnet OAuth den Backend-Port 8000, passend zu
@@ -22,7 +22,8 @@ den vorhandenen Callback-Seiten. Cookies, erlaubte Origins und OAuth-Redirects
 müssen auf dieselbe Host-Schreibweise (z. B. `127.0.0.1`) abgestimmt sein.
 
 Produktionshosting benötigt einen SPA-Fallback für `/new`, `/chat/:id`, `/decks`
-und `/settings` sowie einen Proxy unter `/api`, der Server-Sent Events nicht puffert.
+und `/settings` sowie einen Proxy unter `/api`, der WebSocket-Upgrades
+(`/api/v1/sessions/rpc`) samt `Origin`-Header weiterreicht.
 
 ## Aufbau
 
@@ -33,12 +34,12 @@ src/
     request.ts             # Fetch, Cookies, einmaliger Session-Refresh, PDF, Fehler
     query-client.ts        # gemeinsamer Query-Cache
     generated/<tag>/       # api.ts, models.ts, queries.ts, mutations.ts, index.ts
-    session-streams/       # unveränderter, von fastapi-canon erzeugter SSE-Client
+    session-rpc/           # unveränderter, von fastapi-canon erzeugter WebSocket-RPC-Client
   features/
     auth/                  # Login-Seite und OAuth-ReactiveController
     chat/                  # Chat-Seite, ChatController, reiner Stream-Reducer
       components/          # Nachrichtenliste, Rückfragen, Anhänge
-      api/                 # typisierte SSE-Streams
+      api/                 # typisierte Session-Streams
     deck/                  # Deck-Panel, DeckController, Musik-Karten, Exporte
     sessions/              # Sammlung und Query-/Mutation-Verwaltung
     settings/              # Sprache, Konto und Spotify-Verbindung
@@ -47,7 +48,7 @@ src/
     i18n/                  # Locale-Auswahl, Intl-Formatierung und generierte Übersetzungen
     ui/                    # wiederverwendbare UI: Sidebar, Chat, Breadcrumb, Logo
     styles/                # native Controls, Workspace- und Seitenstile
-    api/                   # Integration des generierten SSE-Clients
+    api/                   # gemeinsamer Session-Socket für alle Streams
   style.css                # gemeinsame Farben, Typografie und Radien
 ```
 
@@ -71,8 +72,8 @@ npm run api:export          # Backend-Umgebung über uv erforderlich
 npm run api:generate        # Spec -> Fetch-Funktionen + TanStack-Optionen
 npm run api:check-backend   # Backend -> Spec ohne Drift
 npm run api:check           # Spec -> generierter Client ohne Drift
-npm run generate:streams   # Backend -> Stream-Vertrag + SSE-Client
-npm run check:streams
+npm run generate:rpc       # Backend -> OpenRPC-Vertrag + WebSocket-Client
+npm run check:rpc
 ```
 
 `generate:api` bleibt als Alias erhalten. `download:openapi` kann alternativ
@@ -103,13 +104,14 @@ npm run test:e2e
 npm run i18n:check
 ```
 
-Die Browser-Tests verwenden kontrollierte HTTP- und SSE-Antworten und
+Die Browser-Tests verwenden kontrollierte HTTP-Antworten und einen
+WebSocket-Mock des Session-Sockets (`tests/browser/session-rpc-mock.ts`) und
 prüfen Desktop sowie Mobil. Unter Windows nutzen sie installiertes Chrome;
 andernfalls einmal `npx playwright install chromium` ausführen. Echte OAuth-
 Provider, Spotify-Premium-Wiedergabe und Modellanbieter benötigen verbundene
 Konten und einen gesonderten Live-Test. CI prüft Formatierung, Typen, Build,
 HTTP-Codegenerierung, vollständige Übersetzungen, Unit- und Browser-Tests; Backend-CI prüft zusätzlich die
-Spec und den generierten SSE-Client.
+Spec und den generierten WebSocket-RPC-Client.
 
 ## Mehrsprachigkeit
 

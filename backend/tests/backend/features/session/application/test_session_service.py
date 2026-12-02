@@ -26,6 +26,7 @@ from backend.features.session.application.events import (
 )
 from backend.features.session.application.image_attachment_service import (
     ImageAttachmentService,
+    InvalidImageAttachmentError,
     SessionImageAttachmentUpload,
 )
 from backend.features.session.application.ports.message_attachment_store import (
@@ -672,7 +673,9 @@ class TestSessionServiceSendMessage:
             repository=_SessionRepositoryStub(session_by_id=session),
         )
 
-        with pytest.raises(ValueError, match="Unsupported image content type"):
+        with pytest.raises(
+            InvalidImageAttachmentError, match="Unsupported image content type"
+        ):
             asyncio.run(
                 _collect_events(
                     service.send_message(

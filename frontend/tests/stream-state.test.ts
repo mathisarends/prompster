@@ -59,6 +59,6 @@ test("run status follows pause, compaction and the end of the turn", () => {
     statuses.push(state.runStatus);
   }
   assert.deepEqual(statuses, ["paused", "running", "compacting"]);
-  state = chatReducer(state, { type: "stream/event", event: { type: "done" } });
+  state = chatReducer(state, { type: "stream/finished" });
   assert.equal(state.runStatus, "running");
 });

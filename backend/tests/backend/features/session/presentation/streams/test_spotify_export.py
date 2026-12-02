@@ -13,8 +13,6 @@ from backend.features.session.application.spotify_playlist_exporter import (
 )
 from backend.features.session.domain import SessionPlaylistEmptyError
 from backend.features.session.presentation.streams.spotify_export import (
-    SpotifyExportDoneEvent,
-    SpotifyExportErrorEvent,
     spotify_export_events,
 )
 from backend.features.spotify.application.retry_reporting import report_retry
@@ -33,15 +31,9 @@ def make_retry() -> RetryEvent:
 
 
 @pytest.mark.parametrize("stage", ["prepare", "execute"])
-@pytest.mark.parametrize("expected", [True, False])
-def test_export_errors_end_with_done_and_sanitize_unexpected_failures(stage, expected):
+def test_export_failures_propagate_to_the_stream(stage):
     exporter = Mock(spec=SessionSpotifyPlaylistExporter)
-    error = (
-        SessionPlaylistEmptyError("Playlist is empty")
-        if expected
-        else RuntimeError("private token")
-    )
-    getattr(exporter, stage).side_effect = error
+    getattr(exporter, stage).side_effect = SessionPlaylistEmptyError("empty")
 
     async def collect():
         return [
@@ -51,18 +43,8 @@ def test_export_errors_end_with_done_and_sanitize_unexpected_failures(stage, exp
             )
         ]
 
-    events = asyncio.run(collect())
-    assert events == [
-        SpotifyExportErrorEvent(
-            code="SessionPlaylistEmptyError" if expected else "InternalError",
-            message=(
-                "Playlist is empty"
-                if expected
-                else "Die Playlist konnte nicht zu Spotify exportiert werden."
-            ),
-        ),
-        SpotifyExportDoneEvent(),
-    ]
+    with pytest.raises(SessionPlaylistEmptyError):
+        asyncio.run(collect())
     if stage == "prepare":
         exporter.execute.assert_not_awaited()
 
@@ -99,7 +81,6 @@ def test_export_stream_delivers_retries_and_final_playlist():
         "spotify_export.retry",
         "spotify_export.retry",
         "spotify_export.completed",
-        "done",
     ]
     assert events[0].retry_in_seconds == 0.5
     assert events[2].playlist.id == "playlist"

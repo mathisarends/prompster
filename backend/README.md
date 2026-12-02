@@ -35,49 +35,56 @@ uvx --python 3.14 --from smelt-cli==0.20.0 smelt check --strict-coverage --fail-
 The commit hook checks staged changes and CI checks the full workspace.
 The matching agent skill lives in [`.agents/skills/smelt`](../.agents/skills/smelt).
 
-### session event streams
+### session streams over WebSocket RPC
 
-Agent runs and Spotify exports stream as server-sent events. Each stream is a
-cookie-authenticated `POST` endpoint declared with `fastapi-canon`'s
-`APIRouter.sse`:
+Agent runs and Spotify exports are message streams on one authenticated
+WebSocket, `/api/v1/sessions/rpc`. A client opens a single socket and
+multiplexes every stream over it; each stream names its session in its params.
+The channel is declared with `fastapi-canon`'s `RpcChannel` (`namespace="session"`):
 
-| Endpoint | Body | Events |
+| Stream | Params | Events |
 |---|---|---|
-| `POST /api/v1/sessions/{session_id}/messages` | `SendMessageRequest` | `SessionStreamEvent` |
-| `POST /api/v1/sessions/{session_id}/onboarding/complete` | `CompleteOnboardingRequest` | `SessionStreamEvent` |
-| `POST /api/v1/sessions/{session_id}/playlist/spotify-export` | none | `SpotifyExportEvent` |
+| `session.send_message` | `SendMessageParams` | `SessionStreamEvent` |
+| `session.complete_onboarding` | `CompleteOnboardingParams` | `SessionStreamEvent` |
+| `session.export_spotify` | `ExportSpotifyParams` | `SpotifyExportEvent` |
 
-Request validation and authentication run before the stream opens, so clients
-get ordinary `422`/`401` problem responses. Every event is a `data:` frame;
-Canon ends the stream with `canon.complete` or `canon.problem`. Each route opens
-its application service through an APP-scoped `ServiceScope`, which keeps a
-Dishka request scope alive for the stream's lifetime. Closing the HTTP
-connection closes the application stream and cancels pending export tasks
-before that scope is released. The integration uses `fastapi-canon[sse]`.
+`AUTHENTICATED_WEBSOCKET` (`backend.presentation`) admits the handshake: it
+checks the `Origin` against the allowed frontend origins (CORS does not cover
+WebSockets), reads the access cookie and closes the socket with
+`credentials_expired` when that cookie expires. Refused handshakes answer 401 or
+403. Params are validated when a stream opens (`invalid_params`). Canon ends a
+stream with `complete: true`, or with `complete: false` and the declared problem
+(`raises=`, reusing the HTTP `Error` declarations); undeclared failures become a
+generic internal error. Each message stream gets its own Dishka request scope,
+so a stream holds one transaction until it ends; cancelling it closes the
+application stream and cancels pending export tasks before the scope is
+released. The integration uses `fastapi-canon[websockets]`.
 
 The stream code lives in `src/backend/features/session/presentation/streams/`:
 
-- `router.py` declares the three SSE routes on `stream_router`.
+- `router.py` declares the `session` channel and mounts it on `session_rpc_router`.
 - `events.py` defines the event payloads using `Schema` and camelCase wire names.
 - `stream.py`, `mappers.py`, and `spotify_export.py` adapt application events and export progress.
 
 Python modules use absolute imports. Relative imports are reserved for package
 exports in `__init__.py`.
 
-The OpenAPI contract in `schema/` and the TypeScript stream client are generated
-from `codegen.toml`:
+The OpenAPI and OpenRPC contracts in `schema/` and the TypeScript RPC client are
+generated from `codegen.toml`:
 
 ```bash
 uv run --package backend fastapi-canon generate --config codegen.toml
 uv run --package backend fastapi-canon generate --config codegen.toml --check
 ```
 
-From `frontend/`, the equivalent commands are `npm run generate:streams` and
-`npm run check:streams`. Commit the contract and the generated client in
-`frontend/src/api/session-streams/` together; the CI check rejects stale
-generated files. The frontend consumes each operation as a typed async iterable
-over `fetch`, passing an `AbortSignal` to stop a stream and refreshing the
-session cookie once on `401` before the stream starts.
+From `frontend/`, the equivalent commands are `npm run generate:rpc` and
+`npm run check:rpc`. Commit the contracts and the generated client in
+`frontend/src/api/session-rpc/` together; the CI check rejects stale generated
+files. The frontend keeps one lazily opened socket per tab
+(`src/shared/api/session-rpc.ts`) and consumes each stream as a typed async
+iterable; an `AbortSignal` cancels a stream. Streams are commands, so the
+client does not reconnect them automatically; a refused handshake renews the
+session cookie once and retries on a new socket.
 
 ### platform
 

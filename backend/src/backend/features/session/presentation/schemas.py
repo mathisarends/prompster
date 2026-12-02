@@ -1,6 +1,6 @@
 from datetime import datetime
 from enum import StrEnum
-from typing import Annotated, Literal, NamedTuple, Self, Union
+from typing import Annotated, Literal, NamedTuple, Self
 from uuid import UUID
 
 from pydantic import Field, RootModel, model_validator
@@ -77,9 +77,7 @@ class UserMessageEntryResponse(Schema):
     content: str
     attachments: list[SessionMessageAttachmentResponse] = Field(default_factory=list)
     image_attachments: list[str] = Field(default_factory=list)
-    user_curation_events: list["UserCurationEventResponse"] = Field(
-        default_factory=list
-    )
+    user_curation_events: list[UserCurationEventResponse] = Field(default_factory=list)
     created_at: datetime
 
 
@@ -197,11 +195,9 @@ UserMessageEntryResponse.model_rebuild()
 
 
 SessionEntryResponse = Annotated[
-    Union[
-        UserMessageEntryResponse,
-        AssistantMessageEntryResponse,
-        ToolCallSequenceEntryResponse,
-    ],
+    UserMessageEntryResponse
+    | AssistantMessageEntryResponse
+    | ToolCallSequenceEntryResponse,
     Field(discriminator="kind"),
 ]
 
@@ -235,11 +231,17 @@ class SessionSummaryListResponse(Schema):
     items: list[SessionSummaryResponse]
 
 
-class CompleteOnboardingRequest(Schema):
+class CompleteOnboardingParams(Schema):
+    session_id: UUID
     model_id: str | None = None
 
 
-class SendMessageRequest(Schema):
+class ExportSpotifyParams(Schema):
+    session_id: UUID
+
+
+class SendMessageParams(Schema):
+    session_id: UUID
     content: str = Field(min_length=1, max_length=4000)
     model_id: str | None = None
     attachments: list[SessionMessageAttachmentRequest] = Field(

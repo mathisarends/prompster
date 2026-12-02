@@ -1,8 +1,13 @@
-import type { SendMessageRequest, SessionStreamEvent } from "@/api/session-streams";
-import { sessionStreams } from "@/shared/api/session-streams";
+import { msg } from "@lit/localize";
+import type { RpcStream, SendMessageParams, Session } from "@/api/session-rpc";
+import {
+  openSessionStream,
+  streamFailure,
+  type SessionStreamEvent,
+} from "@/shared/api/session-rpc";
 
 export type { SessionStreamEvent };
-export type SendMessageBody = Omit<SendMessageRequest, "modelId">;
+export type SendMessageBody = Omit<SendMessageParams, "sessionId" | "modelId">;
 
 type StreamSessionOptions = {
   signal?: AbortSignal;
@@ -10,15 +15,18 @@ type StreamSessionOptions = {
   modelId?: string;
 };
 
+/** Feeds every event to `onEvent`; the stream ends when the turn is done. */
 const consume = async (
-  events: AsyncIterable<SessionStreamEvent>,
+  open: (session: Session) => Promise<RpcStream<SessionStreamEvent>>,
   onEvent: StreamSessionOptions["onEvent"],
 ): Promise<void> => {
-  for await (const event of events) {
-    onEvent?.(event);
-    if (event.type === "error") {
-      throw new Error(event.message || event.code);
+  try {
+    await using events = await openSessionStream(open);
+    for await (const event of events) {
+      onEvent?.(event);
     }
+  } catch (error) {
+    throw streamFailure(error, msg("Die Antwort konnte nicht geladen werden."));
   }
 };
 
@@ -27,16 +35,10 @@ export const streamSendMessage = (
   body: SendMessageBody,
   { signal, onEvent, modelId }: StreamSessionOptions,
 ): Promise<void> =>
-  consume(
-    sessionStreams().sendMessage({ sessionId, body: { ...body, modelId } }, { signal }),
-    onEvent,
-  );
+  consume((session) => session.sendMessage({ ...body, sessionId, modelId }, { signal }), onEvent);
 
 export const streamCompleteOnboarding = (
   sessionId: string,
   { signal, onEvent, modelId }: StreamSessionOptions,
 ): Promise<void> =>
-  consume(
-    sessionStreams().completeOnboarding({ sessionId, body: { modelId } }, { signal }),
-    onEvent,
-  );
+  consume((session) => session.completeOnboarding({ sessionId, modelId }, { signal }), onEvent);

@@ -12,7 +12,7 @@ if (mode !== "--check" && mode !== "--write") {
 }
 
 async function collect(path) {
-  if (path === join(root, "src", "api", "session-streams")) {
+  if (path === join(root, "src", "api", "session-rpc")) {
     return [];
   }
   const entries = await readdir(path, { withFileTypes: true });

@@ -1,21 +1,24 @@
-import pytest
+from fastapi_canon import export_contracts
 
 from backend.main import app
 
 
-@pytest.mark.parametrize(
-    "path",
-    [
-        "/api/v1/sessions/{session_id}/messages",
-        "/api/v1/sessions/{session_id}/onboarding/complete",
-        "/api/v1/sessions/{session_id}/playlist/spotify-export",
-    ],
-    ids=["messages", "onboarding", "spotify-export"],
-)
-def test_session_streams_are_documented_as_server_sent_events(path) -> None:
-    content = app.openapi()["paths"][path]["post"]["responses"]["200"]["content"]
+def test_session_streams_are_served_over_one_websocket() -> None:
+    openrpc = export_contracts(app, kinds=("openrpc",)).openrpc
+    cancels = {stream["cancel"] for stream in openrpc["x-rpc-streams"]}
 
-    assert set(content) == {"text/event-stream"}
+    assert [server["url"] for server in openrpc["servers"]] == [
+        "{baseUrl}/api/v1/sessions/rpc"
+    ]
+    assert cancels == {
+        "session.send_message.cancel",
+        "session.complete_onboarding.cancel",
+        "session.export_spotify.cancel",
+    }
+    assert not any(
+        "text/event-stream" in str(operation)
+        for operation in app.openapi()["paths"].values()
+    )
 
 
 def test_compiles_canonical_success_response_contracts() -> None:

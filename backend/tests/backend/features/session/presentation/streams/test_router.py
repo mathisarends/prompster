@@ -1,17 +1,21 @@
 import asyncio
-import json
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
-from typing import cast, get_args
+from collections.abc import AsyncIterator, Callable
+from datetime import UTC, datetime
+from typing import Any, cast, get_args
 from unittest.mock import Mock
 from uuid import UUID
 
 import pytest
-from dishka import AsyncContainer, Provider, Scope, provide
-from fastapi import FastAPI, HTTPException, status
-from fastapi.testclient import TestClient
-from fastapi_canon import APIRouter, Composition, Feature, ServiceScope
+from dishka import Provider, Scope, provide
+from fastapi import FastAPI
+from fastapi_canon import APIRouter, Composition, Feature
+from fastapi_canon.integrations.websockets.testing import (
+    RpcTestClient,
+    RpcTestConnectionClosed,
+    RpcTestError,
+)
 
+from backend.env import EnvSettings
 from backend.features.session.application import (
     SessionAssistantMessageChunk,
     SessionConversationService,
@@ -26,108 +30,112 @@ from backend.features.session.application.ports.title_generator import (
     SessionTitleGenerator,
 )
 from backend.features.session.domain import (
+    PendingToolCallsError,
     Session,
+    SessionNotFoundError,
     SessionRepository,
 )
-from backend.features.session.presentation.schemas import (
-    CompleteOnboardingRequest,
-    SendMessageRequest,
-)
+from backend.features.session.presentation import SESSION_ERRORS
 from backend.features.session.presentation.streams.events import (
     PlaylistPayload,
     SessionSnapshotPayload,
     SessionStreamEvent,
 )
-from backend.features.session.presentation.streams.router import (
-    complete_onboarding,
-    send_message,
-    stream_router,
+from backend.features.session.presentation.streams.router import session_rpc_router
+from backend.presentation import AuthCookieSettings
+from backend.shared.authentication import (
+    SessionExpiredError,
+    TokenIssuer,
+    TokenPayload,
 )
-from backend.presentation.authentication import (
-    AuthCookieSettings,
-    get_authenticated_user_id,
-)
-from backend.shared.authentication import TokenIssuer
 
 _USER_ID = UUID(int=3)
 _SESSION_ID = UUID(int=2)
+_ORIGIN = "http://app.test"
+_PATH = "/api/v1/sessions/rpc"
+_HEADERS = {"origin": _ORIGIN, "cookie": "access=token"}
+# The connection expiry runs on the wall clock, so these sit far from today.
+_VALID_UNTIL = datetime(2100, 1, 1, tzinfo=UTC)
+_EXPIRED_AT = datetime(2000, 1, 1, tzinfo=UTC)
 
 
 class _ConversationStub:
     def __init__(self) -> None:
-        self.received: tuple | None = None
-        self.model_id: str | None = None
+        self.received: dict[str, Any] | None = None
 
     async def send_message(self, **kwargs) -> AsyncIterator:
-        self.received = (kwargs["session_id"], kwargs["user_id"], kwargs["content"])
-        self.model_id = kwargs["model_id"]
+        self.received = kwargs
         yield SessionAssistantMessageChunk(message_id=UUID(int=5), chunk="Hallo")
 
 
-def _scope(service: object) -> ServiceScope[SessionConversationService]:
-    @asynccontextmanager
-    async def open_scope() -> AsyncIterator[object]:
-        yield service
-
-    return cast(ServiceScope[SessionConversationService], open_scope)
-
-
-class _StreamDependencies(Provider):
-    """APP bindings the stream routes need besides the conversation service."""
-
-    @provide(scope=Scope.APP)
-    def cookies(self) -> AuthCookieSettings:
-        return Mock(spec=AuthCookieSettings)
-
-    @provide(scope=Scope.APP)
-    def tokens(self) -> TokenIssuer:
-        return Mock(spec=TokenIssuer)
-
-    @provide(scope=Scope.APP)
-    def exporters(self) -> ServiceScope[SessionSpotifyPlaylistExporter]:
-        return Mock(spec=ServiceScope)
-
-
-def _session_app(provider: Provider, user_id_factory) -> FastAPI:
-    app = FastAPI()
-    feature = Feature(
-        name="session",
-        routers=[stream_router],
-        providers=[provider, _StreamDependencies()],
+def _tokens(expires_at: datetime | None = None) -> TokenIssuer:
+    tokens = Mock(spec=TokenIssuer)
+    tokens.validate.return_value = TokenPayload(
+        user_id=_USER_ID,
+        expires_at=expires_at or _VALID_UNTIL,
     )
-    Composition(
-        features=[feature], router_factory=lambda: APIRouter(prefix="/api/v1")
-    ).build(app)
-    app.dependency_overrides[get_authenticated_user_id] = user_id_factory
-    return app
+    return tokens
 
 
-def _conversation_provider(service: object) -> Provider:
-    class ConversationProvider(Provider):
+def _conversation(factory: Callable[[], object]) -> Provider:
+    class Conversation(Provider):
         @provide(scope=Scope.REQUEST)
-        def conversation(self) -> SessionConversationService:
-            return cast(SessionConversationService, service)
+        def conversations(self) -> SessionConversationService:
+            return cast(SessionConversationService, factory())
+
+    return Conversation()
+
+
+def _app(conversation: Provider, tokens: TokenIssuer | None = None) -> FastAPI:
+    token_issuer = tokens or _tokens()
+
+    class Dependencies(Provider):
+        @provide(scope=Scope.APP)
+        def cookies(self) -> AuthCookieSettings:
+            settings = Mock(spec=AuthCookieSettings)
+            settings.access_token_name = "access"
+            return settings
 
         @provide(scope=Scope.APP)
-        def conversations(
-            self, container: AsyncContainer
-        ) -> ServiceScope[SessionConversationService]:
-            return ServiceScope(container, SessionConversationService)
+        def tokens(self) -> TokenIssuer:
+            return token_issuer
 
-    return ConversationProvider()
+        @provide(scope=Scope.APP)
+        def env(self) -> EnvSettings:
+            return EnvSettings(frontend_base_url=_ORIGIN)
+
+        @provide(scope=Scope.REQUEST)
+        def exporter(self) -> SessionSpotifyPlaylistExporter:
+            return Mock(spec=SessionSpotifyPlaylistExporter)
+
+    feature = Feature(
+        name="session",
+        routers=[session_rpc_router],
+        errors=SESSION_ERRORS,
+        providers=[Dependencies(), conversation],
+    )
+    return Composition(
+        features=[feature], router_factory=lambda: APIRouter(prefix="/api/v1")
+    ).build(FastAPI())
 
 
-def _sse_frames(body: str) -> list[tuple[str, dict]]:
-    frames = []
-    for block in body.replace("\r\n", "\n").strip().split("\n\n"):
-        fields = {}
-        for line in block.splitlines():
-            name, _, value = line.partition(":")
-            fields[name] = value.strip()
-        if "data" in fields:
-            event = fields.get("event", "message")
-            frames.append((event, json.loads(fields["data"])))
-    return frames
+async def _collect(
+    app: FastAPI, method: str, params: dict[str, Any], **client: Any
+) -> list[dict[str, Any]]:
+    """Open one message stream and return its notifications until it ends."""
+    async with (
+        app.router.lifespan_context(app),
+        RpcTestClient(app, _PATH, headers=client.get("headers", _HEADERS)) as rpc,
+    ):
+        opened = await rpc.request(f"{method}.open", params)
+        frames = []
+        while True:
+            name, frame = await rpc.next_notification(timeout_seconds=5)
+            assert name == method
+            assert frame["streamId"] == opened["streamId"]
+            frames.append(frame)
+            if "complete" in frame:
+                return frames
 
 
 def test_event_union_has_discriminated_model_members() -> None:
@@ -137,157 +145,191 @@ def test_event_union_has_discriminated_model_members() -> None:
     assert "type" not in SessionSnapshotPayload.model_fields
 
 
-def test_send_message_streams_server_sent_events_for_the_authenticated_user() -> None:
+def test_send_message_streams_events_for_the_authenticated_user() -> None:
     service = _ConversationStub()
-    app = _session_app(_conversation_provider(service), lambda: _USER_ID)
+    app = _app(_conversation(lambda: service))
 
-    with TestClient(app) as client:
-        response = client.post(
-            f"/api/v1/sessions/{_SESSION_ID}/messages",
-            json={"content": "Hallo", "modelId": "test-model"},
+    frames = asyncio.run(
+        _collect(
+            app,
+            "session.send_message",
+            {"sessionId": str(_SESSION_ID), "content": "Hallo", "modelId": "m"},
         )
+    )
 
-    assert response.headers["content-type"].startswith("text/event-stream")
-    assert _sse_frames(response.text) == [
-        (
-            "message",
-            {
-                "type": "message.assistant_chunk",
-                "messageId": str(UUID(int=5)),
-                "chunk": "Hallo",
-            },
-        ),
-        ("message", {"type": "done"}),
-        ("canon.complete", {}),
+    assert [frame.get("payload") for frame in frames] == [
+        {
+            "type": "message.assistant_chunk",
+            "messageId": str(UUID(int=5)),
+            "chunk": "Hallo",
+        },
+        None,
     ]
-    assert service.received == (_SESSION_ID, _USER_ID, "Hallo")
-    assert service.model_id == "test-model"
+    assert frames[-1]["complete"] is True
+    assert service.received is not None
+    assert service.received["session_id"] == _SESSION_ID
+    assert service.received["user_id"] == _USER_ID
+    assert service.received["content"] == "Hallo"
+    assert service.received["model_id"] == "m"
+
+
+def test_invalid_params_are_rejected_before_the_stream_opens() -> None:
+    app = _app(_conversation(_ConversationStub))
+
+    async def open_invalid() -> None:
+        async with (
+            app.router.lifespan_context(app),
+            RpcTestClient(app, _PATH, headers=_HEADERS) as rpc,
+        ):
+            await rpc.request(
+                "session.send_message.open",
+                {"sessionId": str(_SESSION_ID), "content": ""},
+            )
+
+    with pytest.raises(RpcTestError) as error:
+        asyncio.run(open_invalid())
+
+    assert error.value.code == "invalid_params"
 
 
 @pytest.mark.parametrize(
-    "body",
-    [{"content": ""}, {"content": "x" * 4001}],
+    ("headers", "tokens"),
+    [
+        ({"origin": _ORIGIN}, None),
+        ({"origin": "https://evil.test", "cookie": "access=token"}, None),
+        (
+            _HEADERS,
+            Mock(spec=TokenIssuer, validate=Mock(side_effect=SessionExpiredError)),
+        ),
+    ],
+    ids=["missing-cookie", "foreign-origin", "expired-cookie"],
 )
-def test_invalid_bodies_are_rejected_before_the_stream_starts(body) -> None:
-    app = _session_app(_conversation_provider(_ConversationStub()), lambda: _USER_ID)
+def test_handshakes_without_valid_credentials_are_rejected(headers, tokens) -> None:
+    app = _app(_conversation(_ConversationStub), tokens)
 
-    with TestClient(app) as client:
-        response = client.post(f"/api/v1/sessions/{_SESSION_ID}/messages", json=body)
-
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
-
-
-def test_unauthenticated_requests_never_open_a_stream() -> None:
-    def reject_user() -> None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
-
-    app = _session_app(_conversation_provider(_ConversationStub()), reject_user)
-
-    with TestClient(app) as client:
-        response = client.post(
-            f"/api/v1/sessions/{_SESSION_ID}/messages", json={"content": "Hallo"}
-        )
-
-    assert response.status_code == status.HTTP_401_UNAUTHORIZED
-    assert not response.headers["content-type"].startswith("text/event-stream")
-
-
-@pytest.mark.parametrize("operation", ["send_message", "complete_onboarding"])
-def test_closing_the_stream_closes_the_application_stream_immediately(
-    operation,
-) -> None:
-    closed = False
-
-    async def source():
-        nonlocal closed
-        try:
-            yield SessionAssistantMessageChunk(message_id=UUID(int=1), chunk="Hallo")
-            await asyncio.Event().wait()
-        finally:
-            closed = True
-
-    service = Mock(spec=SessionConversationService)
-    getattr(service, operation).return_value = source()
-
-    async def run():
-        stream = (
-            send_message(
-                _SESSION_ID,
-                SendMessageRequest(content="Hallo"),
-                _USER_ID,
-                _scope(service),
+    async def connect() -> None:
+        async with (
+            app.router.lifespan_context(app),
+            RpcTestClient(app, _PATH, headers=headers) as rpc,
+        ):
+            await rpc.request(
+                "session.send_message.open",
+                {"sessionId": str(_SESSION_ID), "content": "Hallo"},
             )
-            if operation == "send_message"
-            else complete_onboarding(
-                _SESSION_ID, CompleteOnboardingRequest(), _USER_ID, _scope(service)
-            )
+
+    with pytest.raises(RpcTestConnectionClosed):
+        asyncio.run(connect())
+
+
+@pytest.mark.parametrize(
+    ("error", "code"),
+    [
+        (SessionNotFoundError("missing"), "session_not_found"),
+        (PendingToolCallsError("pending"), "pending_tool_calls"),
+    ],
+)
+def test_declared_errors_end_the_stream_with_their_problem(error, code) -> None:
+    class Failing:
+        async def send_message(self, **kwargs) -> AsyncIterator:
+            raise error
+            yield
+
+    app = _app(_conversation(Failing))
+
+    frames = asyncio.run(
+        _collect(
+            app,
+            "session.send_message",
+            {"sessionId": str(_SESSION_ID), "content": "Hallo"},
         )
-        event = await anext(stream)
-        await stream.aclose()
-        return event
+    )
 
-    event = asyncio.run(run())
-
-    assert event.chunk == "Hallo"
-    assert closed
+    assert frames[-1]["complete"] is False
+    assert frames[-1]["error"]["data"]["problem"]["code"] == code
 
 
-def test_closing_the_stream_closes_runner_and_awaits_title_task():
-    owner_id = UUID(int=4)
-    session = Session.create(title="", owner_id=owner_id)
+def test_undeclared_errors_end_the_stream_without_their_details() -> None:
+    class Failing:
+        async def send_message(self, **kwargs) -> AsyncIterator:
+            raise RuntimeError("sensitive detail")
+            yield
+
+    app = _app(_conversation(Failing))
+
+    frames = asyncio.run(
+        _collect(
+            app,
+            "session.send_message",
+            {"sessionId": str(_SESSION_ID), "content": "Hallo"},
+        )
+    )
+
+    assert frames[-1]["complete"] is False
+    assert "sensitive detail" not in str(frames[-1]["error"])
+
+
+def test_cancelling_the_stream_closes_runner_and_awaits_title_task() -> None:
+    session = Session.create(title="", owner_id=_USER_ID)
     repository = Mock(spec=SessionRepository)
     repository.get_by_id.return_value = session
     repository.save.return_value = session
     runner = Mock(spec=SessionRunner)
     title_generator = Mock(spec=SessionTitleGenerator)
-    runner_closed = False
-    title_closed = False
+    closed: list[str] = []
 
     async def runner_events(**kwargs):
-        nonlocal runner_closed
         try:
-            await asyncio.sleep(0)
             yield SessionRunnerAssistantMessageChunk(chunk="Hallo")
             await asyncio.Event().wait()
         finally:
-            runner_closed = True
+            closed.append("runner")
 
     async def generate_title(**kwargs):
-        nonlocal title_closed
         try:
             await asyncio.Event().wait()
         finally:
-            title_closed = True
+            closed.append("title")
 
     runner.run.side_effect = runner_events
     title_generator.generate.side_effect = generate_title
-    service = SessionConversationService(
-        session_repository=repository,
-        runner=runner,
-        message_attachment_store=Mock(spec=MessageAttachmentStore),
-        title_generator=title_generator,
+    app = _app(
+        _conversation(
+            lambda: SessionConversationService(
+                session_repository=repository,
+                runner=runner,
+                message_attachment_store=Mock(spec=MessageAttachmentStore),
+                title_generator=title_generator,
+            )
+        )
     )
 
-    async def run():
-        stream = send_message(
-            session.id, SendMessageRequest(content="Hallo"), owner_id, _scope(service)
-        )
-        event = await anext(stream)
-        await stream.aclose()
-        return event
+    async def run() -> dict[str, Any]:
+        async with (
+            app.router.lifespan_context(app),
+            RpcTestClient(app, _PATH, headers=_HEADERS) as rpc,
+        ):
+            opened = await rpc.request(
+                "session.send_message.open",
+                {"sessionId": str(session.id), "content": "Hallo"},
+            )
+            _, frame = await rpc.next_notification(timeout_seconds=5)
+            await rpc.request("session.send_message.cancel", opened)
+            async with asyncio.timeout(5):
+                while len(closed) < 2:
+                    await asyncio.sleep(0.01)
+            return frame
 
-    event = asyncio.run(run())
+    frame = asyncio.run(run())
 
-    assert event.type == "message.assistant_started"
-    assert runner_closed
-    assert title_closed
+    assert frame["payload"]["type"] == "message.assistant_started"
+    assert sorted(closed) == ["runner", "title"]
 
 
-def test_stream_owns_its_service_scope_until_the_stream_closes() -> None:
+def test_stream_owns_its_dependency_scope_until_the_stream_ends() -> None:
     lifecycle: list[str] = []
 
-    class StreamingConversation:
-        async def send_message(self, **kwargs):
+    class Streaming:
+        async def send_message(self, **kwargs) -> AsyncIterator:
             try:
                 yield SessionAssistantMessageChunk(
                     message_id=UUID(int=5), chunk="Hallo"
@@ -295,27 +337,99 @@ def test_stream_owns_its_service_scope_until_the_stream_closes() -> None:
             finally:
                 lifecycle.append("stream_closed")
 
-    class ConversationProvider(Provider):
+    class Scoped(Provider):
         @provide(scope=Scope.REQUEST)
         async def conversation(self) -> AsyncIterator[SessionConversationService]:
             lifecycle.append("scope_opened")
             try:
-                yield cast(SessionConversationService, StreamingConversation())
+                yield cast(SessionConversationService, Streaming())
             finally:
                 lifecycle.append("scope_closed")
 
-        @provide(scope=Scope.APP)
-        def conversations(
-            self, container: AsyncContainer
-        ) -> ServiceScope[SessionConversationService]:
-            return ServiceScope(container, SessionConversationService)
+    app = _app(Scoped())
 
-    app = _session_app(ConversationProvider(), lambda: _USER_ID)
-
-    with TestClient(app) as client:
-        response = client.post(
-            f"/api/v1/sessions/{_SESSION_ID}/messages", json={"content": "Hallo"}
+    frames = asyncio.run(
+        _collect(
+            app,
+            "session.send_message",
+            {"sessionId": str(_SESSION_ID), "content": "Hallo"},
         )
+    )
 
-    assert [event for event, _ in _sse_frames(response.text)][-1] == "canon.complete"
+    assert frames[-1]["complete"] is True
     assert lifecycle == ["scope_opened", "stream_closed", "scope_closed"]
+
+
+def test_send_message_maps_attachments_for_the_service() -> None:
+    service = _ConversationStub()
+    app = _app(_conversation(lambda: service))
+
+    asyncio.run(
+        _collect(
+            app,
+            "session.send_message",
+            {
+                "sessionId": str(_SESSION_ID),
+                "content": "Hallo",
+                "attachments": [
+                    {
+                        "kind": "spotify-artist",
+                        "externalId": "artist-1",
+                        "title": "Artist 1",
+                    }
+                ],
+            },
+        )
+    )
+
+    assert service.received is not None
+    assert [item.external_id for item in service.received["attachments"]] == [
+        "artist-1"
+    ]
+    assert service.received["image_attachments"] == []
+
+
+def test_complete_onboarding_passes_the_model_to_the_service() -> None:
+    received: dict[str, Any] = {}
+
+    class Onboarding:
+        async def complete_onboarding(self, **kwargs) -> AsyncIterator:
+            received.update(kwargs)
+            return
+            yield
+
+    app = _app(_conversation(Onboarding))
+
+    frames = asyncio.run(
+        _collect(
+            app,
+            "session.complete_onboarding",
+            {"sessionId": str(_SESSION_ID), "modelId": "gpt-6-terra-US"},
+        )
+    )
+
+    assert frames == [{"streamId": frames[0]["streamId"], "complete": True}]
+    assert received == {
+        "session_id": _SESSION_ID,
+        "user_id": _USER_ID,
+        "model_id": "gpt-6-terra-US",
+    }
+
+
+def test_the_socket_closes_when_the_access_cookie_expires() -> None:
+    app = _app(
+        _conversation(_ConversationStub),
+        _tokens(expires_at=_EXPIRED_AT),
+    )
+
+    async def connect() -> object:
+        async with (
+            app.router.lifespan_context(app),
+            RpcTestClient(app, _PATH, headers=_HEADERS) as rpc,
+        ):
+            return await rpc.closed()
+
+    close = asyncio.run(connect())
+
+    assert close is not None
+    assert close[1] == "credentials_expired"

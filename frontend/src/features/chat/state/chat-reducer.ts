@@ -10,7 +10,7 @@ import type {
 } from "@api/generated/sessions";
 import { ToolCallState } from "@api/generated/sessions";
 import { EntryKind } from "@api/generated/session-schemas";
-import type { PlaylistPayload, RunStatus, SessionSnapshotPayload } from "@/api/session-streams";
+import type { PlaylistPayload, RunStatus, SessionSnapshotPayload } from "@/api/session-rpc";
 import type { SessionStreamEvent } from "@/features/chat/api/session-stream";
 import type { ChatAttachment } from "@/features/chat/components/attachments/attachment-types";
 import type { ToolCallItem, ToolCallRetry, ToolCallStatus } from "@/features/chat/types";
@@ -117,8 +117,6 @@ const ChatEventType = {
   PLAYLIST_TRACK_REPLACED: "playlist.track_replaced",
   ONBOARDING_QUESTION_ASKED: "session.onboarding_question_asked",
   SUSPENDED_FOR_INPUT: "session.suspended_for_input",
-  DONE: "done",
-  ERROR: "error",
 } as const satisfies Record<string, SessionStreamEvent["type"]>;
 
 export type ChatAction =
@@ -607,23 +605,6 @@ const reduceSessionStreamEvent = (state: ChatState, event: SessionStreamEvent): 
           event.trackId,
           event.track,
         ),
-      };
-
-    case ChatEventType.DONE:
-      return {
-        ...state,
-        entries: finishStreamingAssistantEntries(state.entries),
-        isStreaming: false,
-        runStatus: "running",
-      };
-
-    case ChatEventType.ERROR:
-      return {
-        ...state,
-        entries: upsertStreamErrorEntry(state.entries, event.message),
-        isStreaming: false,
-        runStatus: "running",
-        errorMessage: event.message,
       };
 
     default:

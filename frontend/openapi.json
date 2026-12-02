@@ -3510,7 +3510,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "AuthenticationRequiredProblem": {
         "type": "object",
@@ -3542,7 +3543,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "InvalidCredentialsProblem": {
         "type": "object",
@@ -3574,7 +3576,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "SessionExpiredProblem": {
         "type": "object",
@@ -3606,7 +3609,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "SessionInvalidProblem": {
         "type": "object",
@@ -3638,7 +3642,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "ServiceNotReadyProblem": {
         "type": "object",
@@ -3670,7 +3675,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "SpotifyConnectionNotFoundProblem": {
         "type": "object",
@@ -3702,7 +3708,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "SpotifyTokenRevokedProblem": {
         "type": "object",
@@ -3734,7 +3741,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "SessionNotFoundProblem": {
         "type": "object",
@@ -3766,7 +3774,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "InvalidImageAttachmentProblem": {
         "type": "object",
@@ -3798,7 +3807,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "SessionAccessDeniedProblem": {
         "type": "object",
@@ -3830,7 +3840,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "InvalidSessionPhaseTransitionProblem": {
         "type": "object",
@@ -3862,7 +3873,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "PlaylistTrackNotFoundProblem": {
         "type": "object",
@@ -3894,7 +3906,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "PlaylistTrackLimitExceededProblem": {
         "type": "object",
@@ -3926,7 +3939,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "PlaylistReferenceNotFoundProblem": {
         "type": "object",
@@ -3958,7 +3972,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "ArtistReferenceNotFoundProblem": {
         "type": "object",
@@ -3990,7 +4005,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "SessionPlaylistEmptyProblem": {
         "type": "object",
@@ -4022,7 +4038,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "SessionPlaylistMissingSpotifyTracksProblem": {
         "type": "object",
@@ -4054,7 +4071,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "SessionExportRequiresSpotifyConnectionProblem": {
         "type": "object",
@@ -4086,7 +4104,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "ToolCallNotFoundProblem": {
         "type": "object",
@@ -4118,7 +4137,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "ToolCallAlreadyResolvedProblem": {
         "type": "object",
@@ -4150,7 +4170,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "NoPendingToolCallSequenceProblem": {
         "type": "object",
@@ -4182,7 +4203,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "PendingToolCallsProblem": {
         "type": "object",
@@ -4214,7 +4236,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "NoCurrentAssistantMessageProblem": {
         "type": "object",
@@ -4246,7 +4269,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "UserCurationEventNotFoundProblem": {
         "type": "object",
@@ -4278,7 +4302,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "UserCurationEventAlreadyConsumedProblem": {
         "type": "object",
@@ -4310,7 +4335,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "UserCurationEventMissingTrackYearProblem": {
         "type": "object",
@@ -4342,7 +4368,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "InvalidSpotifyTrackUriProblem": {
         "type": "object",
@@ -4374,7 +4401,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "SpotifyTrackNotFoundProblem": {
         "type": "object",
@@ -4406,7 +4434,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "SpotifyTrackYearMissingProblem": {
         "type": "object",
@@ -4438,7 +4467,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "RequestValidationProblem": {
         "type": "object",
@@ -4496,7 +4526,8 @@
           }
         },
         "required": ["type", "title", "status", "code", "errors"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "InternalServerProblem": {
         "type": "object",
@@ -4528,7 +4559,8 @@
           }
         },
         "required": ["type", "title", "status", "code"],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       }
     }
   }

@@ -1,5 +1,4 @@
 import asyncio
-import logging
 from collections.abc import AsyncGenerator
 from enum import StrEnum
 from typing import Annotated, Literal
@@ -9,13 +8,6 @@ from pydantic import Field
 from spotifyify import RetryEvent
 
 from backend.features.session.application import SessionSpotifyPlaylistExporter
-from backend.features.session.domain import (
-    SessionAccessDeniedError,
-    SessionExportRequiresSpotifyConnectionError,
-    SessionNotFoundError,
-    SessionPlaylistEmptyError,
-    SessionPlaylistMissingSpotifyTracksError,
-)
 from backend.features.session.presentation.mapper import (
     to_spotify_playlist_export_response,
 )
@@ -23,22 +15,10 @@ from backend.features.session.presentation.schemas import SpotifyPlaylistExportR
 from backend.features.spotify.application.retry_reporting import retry_sink
 from backend.presentation import Schema
 
-logger = logging.getLogger(__name__)
-
-_EXPORT_ERRORS = (
-    SessionAccessDeniedError,
-    SessionExportRequiresSpotifyConnectionError,
-    SessionNotFoundError,
-    SessionPlaylistEmptyError,
-    SessionPlaylistMissingSpotifyTracksError,
-)
-
 
 class SpotifyExportEventType(StrEnum):
     RETRY = "spotify_export.retry"
     COMPLETED = "spotify_export.completed"
-    DONE = "done"
-    ERROR = "error"
 
 
 class _SpotifyExportEventSchema(Schema):
@@ -57,21 +37,8 @@ class SpotifyExportCompletedEvent(_SpotifyExportEventSchema):
     playlist: SpotifyPlaylistExportResponse
 
 
-class SpotifyExportDoneEvent(_SpotifyExportEventSchema):
-    type: Literal[SpotifyExportEventType.DONE] = SpotifyExportEventType.DONE
-
-
-class SpotifyExportErrorEvent(_SpotifyExportEventSchema):
-    type: Literal[SpotifyExportEventType.ERROR] = SpotifyExportEventType.ERROR
-    code: str
-    message: str
-
-
 type SpotifyExportEvent = Annotated[
-    SpotifyExportRetryEvent
-    | SpotifyExportCompletedEvent
-    | SpotifyExportDoneEvent
-    | SpotifyExportErrorEvent,
+    SpotifyExportRetryEvent | SpotifyExportCompletedEvent,
     Field(discriminator="type"),
 ]
 
@@ -105,17 +72,6 @@ async def spotify_export_events(
         yield SpotifyExportCompletedEvent(
             playlist=to_spotify_playlist_export_response(exported)
         )
-    except _EXPORT_ERRORS as exc:
-        yield SpotifyExportErrorEvent(
-            code=type(exc).__name__, message=str(exc) or type(exc).__name__
-        )
-    except Exception:
-        # Stream boundary: clients get a generic error event, details stay in logs.
-        logger.exception("Unexpected error while exporting playlist to Spotify.")
-        yield SpotifyExportErrorEvent(
-            code="InternalError",
-            message="Die Playlist konnte nicht zu Spotify exportiert werden.",
-        )
     finally:
         if getter is not None and not getter.done():
             getter.cancel()
@@ -123,7 +79,6 @@ async def spotify_export_events(
         if execution is not None and not execution.done():
             execution.cancel()
             await asyncio.gather(execution, return_exceptions=True)
-    yield SpotifyExportDoneEvent()
 
 
 def _to_retry_event(event: RetryEvent) -> SpotifyExportRetryEvent:

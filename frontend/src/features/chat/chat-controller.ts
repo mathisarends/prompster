@@ -162,14 +162,16 @@ export class ChatController implements ReactiveController {
         attachments,
         userCurationEvents: this.session?.unconsumedUserCurationEvents,
       });
-      await streamSendMessage(
-        this.id,
-        { content, attachments: references, imageAttachments: images },
-        {
-          signal,
-          modelId: this.modelId,
-          onEvent: (event) => this.receive(event, signal),
-        },
+      await this.turn(signal, () =>
+        streamSendMessage(
+          this.id,
+          { content, attachments: references, imageAttachments: images },
+          {
+            signal,
+            modelId: this.modelId,
+            onEvent: (event) => this.receive(event, signal),
+          },
+        ),
       );
     });
   }
@@ -183,13 +185,26 @@ export class ChatController implements ReactiveController {
       }
       if (complete) {
         this.dispatch({ type: "stream/started" });
-        await streamCompleteOnboarding(this.id, {
-          signal,
-          modelId: this.modelId,
-          onEvent: (event) => this.receive(event, signal),
-        });
+        await this.turn(signal, () =>
+          streamCompleteOnboarding(this.id, {
+            signal,
+            modelId: this.modelId,
+            onEvent: (event) => this.receive(event, signal),
+          }),
+        );
       }
     });
+  }
+  /** Shows a failed turn in the transcript before `run` reports its error. */
+  private async turn(signal: AbortSignal, stream: () => Promise<void>): Promise<void> {
+    try {
+      await stream();
+    } catch (error) {
+      if (!signal.aborted) {
+        this.dispatch({ type: "stream/failed", message: errorMessage(error) });
+      }
+      throw error;
+    }
   }
   private receive(event: SessionStreamEvent, signal: AbortSignal): void {
     if (signal.aborted) {

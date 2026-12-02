@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { LLMOptionResponse } from "../../src/api/generated/llm-options";
+import { mockSessionRpc, type StreamReply } from "./session-rpc-mock";
 
 // Representative entries from the backend registry, including its actual default.
 export const modelOptions = (
@@ -74,11 +75,6 @@ export function session(id = "deck-1") {
   };
 }
 
-/** Frames events the way fastapi-canon streams them, ending with its completion event. */
-const sseBody = (events: unknown[]): string =>
-  events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("") +
-  "event: canon.complete\ndata: {}\n\n";
-
 export async function mockApi(
   page: Page,
   authenticated = true,
@@ -89,6 +85,41 @@ export async function mockApi(
   let removed = false;
   const messages: string[] = [];
   const modelIds: (string | undefined)[] = [];
+  const now = (payloads: unknown[]): StreamReply => payloads.map((payload) => ({ at: 0, payload }));
+  await mockSessionRpc(page, (stream, params) => {
+    // A stream that never finishes, so the UI stays busy.
+    if (slow) {
+      return "endless";
+    }
+    if (stream === "session.export_spotify") {
+      return now([
+        { type: "spotify_export.retry", attempt: 2, maxAttempts: 3 },
+        {
+          type: "spotify_export.completed",
+          playlist: {
+            id: "spotify-deck",
+            name: "Game Night",
+            url: "https://open.spotify.com/playlist/spotify-deck",
+            trackCount: 1,
+            description: "",
+          },
+        },
+      ]);
+    }
+    messages.push(params.content as string);
+    modelIds.push(params.modelId as string | undefined);
+    current = { ...structuredClone(initialSession), id: current.id };
+    return now([
+      { type: "session.title_generated", title: current.title },
+      { type: "message.assistant_started", messageId: "reply", createdAt: current.createdAt },
+      {
+        type: "message.assistant_chunk",
+        messageId: "reply",
+        chunk: "Hier ist dein **Kartendeck**.",
+      },
+      { type: "playlist.set", playlist: current.playlist },
+    ]);
+  });
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     const method = route.request().method();
@@ -135,48 +166,6 @@ export async function mockApi(
               },
             ],
       });
-    }
-    if (
-      method === "POST" &&
-      /\/(messages|onboarding\/complete|playlist\/spotify-export)$/.test(path)
-    ) {
-      // An open stream that never finishes, so the UI stays busy.
-      if (slow) {
-        return new Promise<void>(() => {});
-      }
-      const events: unknown[] = [];
-      if (path.endsWith("/playlist/spotify-export")) {
-        events.push(
-          { type: "spotify_export.retry", attempt: 2, maxAttempts: 3 },
-          {
-            type: "spotify_export.completed",
-            playlist: {
-              id: "spotify-deck",
-              name: "Game Night",
-              url: "https://open.spotify.com/playlist/spotify-deck",
-              trackCount: 1,
-              description: "",
-            },
-          },
-        );
-      } else {
-        const body = route.request().postDataJSON();
-        messages.push(body.content);
-        modelIds.push(body.modelId);
-        current = { ...structuredClone(initialSession), id: current.id };
-        events.push(
-          { type: "session.title_generated", title: current.title },
-          { type: "message.assistant_started", messageId: "reply", createdAt: current.createdAt },
-          {
-            type: "message.assistant_chunk",
-            messageId: "reply",
-            chunk: "Hier ist dein **Kartendeck**.",
-          },
-          { type: "playlist.set", playlist: current.playlist },
-        );
-      }
-      events.push({ type: "done" });
-      return route.fulfill({ contentType: "text/event-stream", body: sseBody(events) });
     }
     if (path.endsWith("/playlist/pdf")) {
       return route.fulfill({ contentType: "application/pdf", body: "%PDF-1.4\n%%EOF" });

@@ -32,6 +32,7 @@ from backend.features.session.application.image_attachment_service import (
     ALLOWED_IMAGE_CONTENT_TYPES,
     MAX_IMAGE_ATTACHMENT_SIZE_BYTES,
     MAX_IMAGE_ATTACHMENTS_PER_MESSAGE,
+    InvalidImageAttachmentError,
     SessionImageAttachmentReference,
     normalize_content_type,
 )
@@ -384,7 +385,7 @@ class SessionConversationService:
         image_attachments: list[SessionImageAttachmentReference],
     ) -> None:
         if len(image_attachments) > MAX_IMAGE_ATTACHMENTS_PER_MESSAGE:
-            raise ValueError(
+            raise InvalidImageAttachmentError(
                 f"A maximum of {MAX_IMAGE_ATTACHMENTS_PER_MESSAGE} images is "
                 "allowed per message."
             )
@@ -394,28 +395,38 @@ class SessionConversationService:
         prefix = f"users/{user_id}/stash/"
         for image in image_attachments:
             if image.id in seen_ids or image.storage_key in seen_storage_keys:
-                raise ValueError("Duplicate image attachments are not allowed.")
+                raise InvalidImageAttachmentError(
+                    "Duplicate image attachments are not allowed."
+                )
             seen_ids.add(image.id)
             seen_storage_keys.add(image.storage_key)
 
             content_type = normalize_content_type(image.content_type)
             if content_type not in ALLOWED_IMAGE_CONTENT_TYPES:
-                raise ValueError(f"Unsupported image content type: {content_type}.")
+                raise InvalidImageAttachmentError(
+                    f"Unsupported image content type: {content_type}."
+                )
             if image.size_bytes <= 0:
-                raise ValueError(f"Image '{image.file_name}' is empty.")
+                raise InvalidImageAttachmentError(
+                    f"Image '{image.file_name}' is empty."
+                )
             if image.size_bytes > MAX_IMAGE_ATTACHMENT_SIZE_BYTES:
-                raise ValueError(
+                raise InvalidImageAttachmentError(
                     f"Image '{image.file_name}' exceeds the maximum allowed size of "
                     f"{MAX_IMAGE_ATTACHMENT_SIZE_BYTES // (1024 * 1024)} MB."
                 )
             if not image.storage_key.startswith(prefix):
-                raise ValueError("Image attachment does not belong to this user.")
+                raise InvalidImageAttachmentError(
+                    "Image attachment does not belong to this user."
+                )
             if f"/{image.id}." not in image.storage_key:
-                raise ValueError("Image attachment id does not match its storage key.")
+                raise InvalidImageAttachmentError(
+                    "Image attachment id does not match its storage key."
+                )
             if not await self._message_attachment_store.exists(
                 storage_key=image.storage_key,
             ):
-                raise ValueError("Image attachment was not found.")
+                raise InvalidImageAttachmentError("Image attachment was not found.")
 
     async def _get_authorized(self, *, session_id: UUID, user_id: UUID) -> Session:
         session = await self._session_repository.get_by_id(session_id=session_id)

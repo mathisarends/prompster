@@ -1,0 +1,2212 @@
+{
+  "components": {
+    "schemas": {
+      "AssistantMessageCancelledEvent": {
+        "properties": {
+          "messageId": {
+            "format": "uuid",
+            "title": "Messageid",
+            "type": "string"
+          },
+          "type": {
+            "const": "message.assistant_cancelled",
+            "default": "message.assistant_cancelled",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "messageId"
+        ],
+        "title": "AssistantMessageCancelledEvent",
+        "type": "object"
+      },
+      "AssistantMessageChunkEvent": {
+        "properties": {
+          "chunk": {
+            "title": "Chunk",
+            "type": "string"
+          },
+          "messageId": {
+            "format": "uuid",
+            "title": "Messageid",
+            "type": "string"
+          },
+          "type": {
+            "const": "message.assistant_chunk",
+            "default": "message.assistant_chunk",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "messageId",
+          "chunk"
+        ],
+        "title": "AssistantMessageChunkEvent",
+        "type": "object"
+      },
+      "AssistantMessageCompletedEvent": {
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/AssistantMessageEntryResponse"
+          },
+          "type": {
+            "const": "message.assistant_completed",
+            "default": "message.assistant_completed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "AssistantMessageCompletedEvent",
+        "type": "object"
+      },
+      "AssistantMessageEntryResponse": {
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "assistant_message",
+            "default": "assistant_message",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "content",
+          "createdAt"
+        ],
+        "title": "AssistantMessageEntryResponse",
+        "type": "object"
+      },
+      "AssistantMessageStartedEvent": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "messageId": {
+            "format": "uuid",
+            "title": "Messageid",
+            "type": "string"
+          },
+          "type": {
+            "const": "message.assistant_started",
+            "default": "message.assistant_started",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "messageId",
+          "createdAt"
+        ],
+        "title": "AssistantMessageStartedEvent",
+        "type": "object"
+      },
+      "CompleteOnboardingParams": {
+        "properties": {
+          "modelId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Modelid"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId"
+        ],
+        "title": "CompleteOnboardingParams",
+        "type": "object"
+      },
+      "ContextCompactedEvent": {
+        "properties": {
+          "tokensAfter": {
+            "title": "Tokensafter",
+            "type": "integer"
+          },
+          "tokensBefore": {
+            "title": "Tokensbefore",
+            "type": "integer"
+          },
+          "type": {
+            "const": "session.context_compacted",
+            "default": "session.context_compacted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tokensBefore",
+          "tokensAfter"
+        ],
+        "title": "ContextCompactedEvent",
+        "type": "object"
+      },
+      "ExportSpotifyParams": {
+        "properties": {
+          "sessionId": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId"
+        ],
+        "title": "ExportSpotifyParams",
+        "type": "object"
+      },
+      "ImageAttachmentReferenceRequest": {
+        "properties": {
+          "contentType": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Contenttype",
+            "type": "string"
+          },
+          "fileName": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Filename",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "exclusiveMinimum": 0,
+            "title": "Sizebytes",
+            "type": "integer"
+          },
+          "storageKey": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Storagekey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "storageKey",
+          "contentType",
+          "fileName",
+          "sizeBytes"
+        ],
+        "title": "ImageAttachmentReferenceRequest",
+        "type": "object"
+      },
+      "InvalidImageAttachmentProblem": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "invalid_image_attachment",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/invalid_image_attachment",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "InvalidImageAttachmentProblem",
+        "type": "object",
+        "x-canon-problem": true
+      },
+      "InvalidSessionPhaseTransitionProblem": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "invalid_session_phase_transition",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/invalid_session_phase_transition",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "InvalidSessionPhaseTransitionProblem",
+        "type": "object",
+        "x-canon-problem": true
+      },
+      "OnboardingQuestionAskedEvent": {
+        "properties": {
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Hint"
+          },
+          "isLastQuestion": {
+            "default": false,
+            "title": "Islastquestion",
+            "type": "boolean"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "questionId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Questionid"
+          },
+          "recommendedOption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Recommendedoption"
+          },
+          "selectionMode": {
+            "$ref": "#/components/schemas/OnboardingQuestionSelectionMode",
+            "default": "single_select"
+          },
+          "type": {
+            "const": "session.onboarding_question_asked",
+            "default": "session.onboarding_question_asked",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "OnboardingQuestionAskedEvent",
+        "type": "object"
+      },
+      "OnboardingQuestionSelectionMode": {
+        "enum": [
+          "single_select",
+          "multi_select"
+        ],
+        "title": "OnboardingQuestionSelectionMode",
+        "type": "string"
+      },
+      "PendingToolCallsProblem": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "pending_tool_calls",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/pending_tool_calls",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "PendingToolCallsProblem",
+        "type": "object",
+        "x-canon-problem": true
+      },
+      "PlaylistPayload": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Name"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/PlaylistTrackResponse"
+            },
+            "title": "Tracks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "tracks"
+        ],
+        "title": "PlaylistPayload",
+        "type": "object"
+      },
+      "PlaylistSetEvent": {
+        "properties": {
+          "playlist": {
+            "$ref": "#/components/schemas/PlaylistPayload"
+          },
+          "type": {
+            "const": "playlist.set",
+            "default": "playlist.set",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "playlist"
+        ],
+        "title": "PlaylistSetEvent",
+        "type": "object"
+      },
+      "PlaylistTrackAddedEvent": {
+        "properties": {
+          "playlistId": {
+            "format": "uuid",
+            "title": "Playlistid",
+            "type": "string"
+          },
+          "track": {
+            "$ref": "#/components/schemas/PlaylistTrackResponse"
+          },
+          "type": {
+            "const": "playlist.track_added",
+            "default": "playlist.track_added",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "playlistId",
+          "track"
+        ],
+        "title": "PlaylistTrackAddedEvent",
+        "type": "object"
+      },
+      "PlaylistTrackRemovedEvent": {
+        "properties": {
+          "playlistId": {
+            "format": "uuid",
+            "title": "Playlistid",
+            "type": "string"
+          },
+          "trackId": {
+            "format": "uuid",
+            "title": "Trackid",
+            "type": "string"
+          },
+          "type": {
+            "const": "playlist.track_removed",
+            "default": "playlist.track_removed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "playlistId",
+          "trackId"
+        ],
+        "title": "PlaylistTrackRemovedEvent",
+        "type": "object"
+      },
+      "PlaylistTrackReplacedEvent": {
+        "properties": {
+          "playlistId": {
+            "format": "uuid",
+            "title": "Playlistid",
+            "type": "string"
+          },
+          "track": {
+            "$ref": "#/components/schemas/PlaylistTrackResponse"
+          },
+          "trackId": {
+            "format": "uuid",
+            "title": "Trackid",
+            "type": "string"
+          },
+          "type": {
+            "const": "playlist.track_replaced",
+            "default": "playlist.track_replaced",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "playlistId",
+          "trackId",
+          "track"
+        ],
+        "title": "PlaylistTrackReplacedEvent",
+        "type": "object"
+      },
+      "PlaylistTrackResponse": {
+        "properties": {
+          "artist": {
+            "title": "Artist",
+            "type": "string"
+          },
+          "coverUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Coverurl"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "spotifyUri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Spotifyuri"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "artist",
+          "year"
+        ],
+        "title": "PlaylistTrackResponse",
+        "type": "object"
+      },
+      "RunStatus": {
+        "description": "What a running agent turn is doing, as far as the user can tell.",
+        "enum": [
+          "running",
+          "paused",
+          "compacting"
+        ],
+        "title": "RunStatus",
+        "type": "string"
+      },
+      "RunStatusChangedEvent": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "type": {
+            "const": "session.run_status_changed",
+            "default": "session.run_status_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "RunStatusChangedEvent",
+        "type": "object"
+      },
+      "SendMessageParams": {
+        "properties": {
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/SessionMessageAttachmentRequest"
+            },
+            "maxItems": 25,
+            "title": "Attachments",
+            "type": "array"
+          },
+          "content": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "imageAttachments": {
+            "items": {
+              "$ref": "#/components/schemas/ImageAttachmentReferenceRequest"
+            },
+            "maxItems": 5,
+            "title": "Imageattachments",
+            "type": "array"
+          },
+          "modelId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Modelid"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "content"
+        ],
+        "title": "SendMessageParams",
+        "type": "object"
+      },
+      "SessionAccessDeniedProblem": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "session_access_denied",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/session_access_denied",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "SessionAccessDeniedProblem",
+        "type": "object",
+        "x-canon-problem": true
+      },
+      "SessionExportRequiresSpotifyConnectionProblem": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "session_export_requires_spotify_connection",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/session_export_requires_spotify_connection",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "SessionExportRequiresSpotifyConnectionProblem",
+        "type": "object",
+        "x-canon-problem": true
+      },
+      "SessionMessageAttachmentKind": {
+        "enum": [
+          "spotify-playlist",
+          "spotify-artist"
+        ],
+        "title": "SessionMessageAttachmentKind",
+        "type": "string"
+      },
+      "SessionMessageAttachmentRequest": {
+        "properties": {
+          "externalId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Externalid",
+            "type": "string"
+          },
+          "imageUrl": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Imageurl"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SessionMessageAttachmentKind"
+          },
+          "spotifyId": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Spotifyid"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Subtitle"
+          },
+          "title": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "externalId",
+          "title"
+        ],
+        "title": "SessionMessageAttachmentRequest",
+        "type": "object"
+      },
+      "SessionMessageAttachmentResponse": {
+        "properties": {
+          "externalId": {
+            "title": "Externalid",
+            "type": "string"
+          },
+          "imageUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Imageurl"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SessionMessageAttachmentKind"
+          },
+          "spotifyId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Spotifyid"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Subtitle"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "externalId",
+          "title"
+        ],
+        "title": "SessionMessageAttachmentResponse",
+        "type": "object"
+      },
+      "SessionNotFoundProblem": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "session_not_found",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/session_not_found",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "SessionNotFoundProblem",
+        "type": "object",
+        "x-canon-problem": true
+      },
+      "SessionPlaylistEmptyProblem": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "session_playlist_empty",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/session_playlist_empty",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "SessionPlaylistEmptyProblem",
+        "type": "object",
+        "x-canon-problem": true
+      },
+      "SessionPlaylistMissingSpotifyTracksProblem": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "session_playlist_missing_spotify_tracks",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/session_playlist_missing_spotify_tracks",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "SessionPlaylistMissingSpotifyTracksProblem",
+        "type": "object",
+        "x-canon-problem": true
+      },
+      "SessionSnapshotEvent": {
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/SessionSnapshotPayload"
+          },
+          "type": {
+            "const": "session.snapshot",
+            "default": "session.snapshot",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "title": "SessionSnapshotEvent",
+        "type": "object"
+      },
+      "SessionSnapshotPayload": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "assistant_message": "#/components/schemas/AssistantMessageEntryResponse",
+                  "tool_call_sequence": "#/components/schemas/ToolCallSequenceEntryResponse",
+                  "user_message": "#/components/schemas/UserMessageEntryResponse"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/UserMessageEntryResponse"
+                },
+                {
+                  "$ref": "#/components/schemas/AssistantMessageEntryResponse"
+                },
+                {
+                  "$ref": "#/components/schemas/ToolCallSequenceEntryResponse"
+                }
+              ]
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "playlist": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlaylistPayload"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "createdAt",
+          "entries"
+        ],
+        "title": "SessionSnapshotPayload",
+        "type": "object"
+      },
+      "SpotifyExportCompletedEvent": {
+        "properties": {
+          "playlist": {
+            "$ref": "#/components/schemas/SpotifyPlaylistExportResponse"
+          },
+          "type": {
+            "const": "spotify_export.completed",
+            "default": "spotify_export.completed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "playlist"
+        ],
+        "title": "SpotifyExportCompletedEvent",
+        "type": "object"
+      },
+      "SpotifyExportRetryEvent": {
+        "properties": {
+          "attempt": {
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "maxAttempts": {
+            "title": "Maxattempts",
+            "type": "integer"
+          },
+          "retryInSeconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Retryinseconds"
+          },
+          "type": {
+            "const": "spotify_export.retry",
+            "default": "spotify_export.retry",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt",
+          "maxAttempts"
+        ],
+        "title": "SpotifyExportRetryEvent",
+        "type": "object"
+      },
+      "SpotifyPlaylistExportResponse": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "trackCount": {
+            "title": "Trackcount",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "url",
+          "trackCount"
+        ],
+        "title": "SpotifyPlaylistExportResponse",
+        "type": "object"
+      },
+      "SuspendedForInputEvent": {
+        "properties": {
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Hint"
+          },
+          "isLastQuestion": {
+            "default": false,
+            "title": "Islastquestion",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Question"
+          },
+          "questionId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Questionid"
+          },
+          "recommendedOption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Recommendedoption"
+          },
+          "selectionMode": {
+            "$ref": "#/components/schemas/OnboardingQuestionSelectionMode",
+            "default": "single_select"
+          },
+          "type": {
+            "const": "session.suspended_for_input",
+            "default": "session.suspended_for_input",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "SuspendedForInputEvent",
+        "type": "object"
+      },
+      "TitleGeneratedEvent": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "const": "session.title_generated",
+            "default": "session.title_generated",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "TitleGeneratedEvent",
+        "type": "object"
+      },
+      "ToolCallFailedEvent": {
+        "properties": {
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "sequenceId": {
+            "format": "uuid",
+            "title": "Sequenceid",
+            "type": "string"
+          },
+          "toolCallId": {
+            "title": "Toolcallid",
+            "type": "string"
+          },
+          "type": {
+            "const": "tool_call.failed",
+            "default": "tool_call.failed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sequenceId",
+          "toolCallId",
+          "error"
+        ],
+        "title": "ToolCallFailedEvent",
+        "type": "object"
+      },
+      "ToolCallResolvedEvent": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "resultItems": {
+            "items": {
+              "$ref": "#/components/schemas/ToolCallResultItemResponse"
+            },
+            "title": "Resultitems",
+            "type": "array"
+          },
+          "sequenceId": {
+            "format": "uuid",
+            "title": "Sequenceid",
+            "type": "string"
+          },
+          "toolCallId": {
+            "title": "Toolcallid",
+            "type": "string"
+          },
+          "type": {
+            "const": "tool_call.resolved",
+            "default": "tool_call.resolved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sequenceId",
+          "toolCallId",
+          "result"
+        ],
+        "title": "ToolCallResolvedEvent",
+        "type": "object"
+      },
+      "ToolCallResponse": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Error"
+          },
+          "function": {
+            "$ref": "#/components/schemas/ToolFunctionResponse"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Result"
+          },
+          "resultItems": {
+            "items": {
+              "$ref": "#/components/schemas/ToolCallResultItemResponse"
+            },
+            "title": "Resultitems",
+            "type": "array"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ToolCallState"
+          }
+        },
+        "required": [
+          "id",
+          "function",
+          "state"
+        ],
+        "title": "ToolCallResponse",
+        "type": "object"
+      },
+      "ToolCallResultItemResponse": {
+        "properties": {
+          "artist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Artist"
+          },
+          "coverUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Coverurl"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "trackUri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Trackuri"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "ToolCallResultItemResponse",
+        "type": "object"
+      },
+      "ToolCallRetryEvent": {
+        "properties": {
+          "attempt": {
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "maxAttempts": {
+            "title": "Maxattempts",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "retryInSeconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Retryinseconds"
+          },
+          "sequenceId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sequenceid"
+          },
+          "toolCallId": {
+            "title": "Toolcallid",
+            "type": "string"
+          },
+          "type": {
+            "const": "tool_call.retry",
+            "default": "tool_call.retry",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "toolCallId",
+          "name",
+          "attempt",
+          "maxAttempts"
+        ],
+        "title": "ToolCallRetryEvent",
+        "type": "object"
+      },
+      "ToolCallSequenceAddedEvent": {
+        "properties": {
+          "sequence": {
+            "$ref": "#/components/schemas/ToolCallSequenceEntryResponse"
+          },
+          "type": {
+            "const": "tool_call.sequence_added",
+            "default": "tool_call.sequence_added",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sequence"
+        ],
+        "title": "ToolCallSequenceAddedEvent",
+        "type": "object"
+      },
+      "ToolCallSequenceCompletedEvent": {
+        "properties": {
+          "sequenceId": {
+            "format": "uuid",
+            "title": "Sequenceid",
+            "type": "string"
+          },
+          "type": {
+            "const": "tool_call.sequence_completed",
+            "default": "tool_call.sequence_completed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sequenceId"
+        ],
+        "title": "ToolCallSequenceCompletedEvent",
+        "type": "object"
+      },
+      "ToolCallSequenceEntryResponse": {
+        "properties": {
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/ToolCallResponse"
+            },
+            "title": "Calls",
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "tool_call_sequence",
+            "default": "tool_call_sequence",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Label"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "calls"
+        ],
+        "title": "ToolCallSequenceEntryResponse",
+        "type": "object"
+      },
+      "ToolCallState": {
+        "enum": [
+          "pending",
+          "completed",
+          "failed"
+        ],
+        "title": "ToolCallState",
+        "type": "string"
+      },
+      "ToolFunctionResponse": {
+        "properties": {
+          "actionType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Actiontype"
+          },
+          "arguments": {
+            "additionalProperties": true,
+            "title": "Arguments",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "statusLabel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Statuslabel"
+          }
+        },
+        "required": [
+          "name",
+          "arguments"
+        ],
+        "title": "ToolFunctionResponse",
+        "type": "object"
+      },
+      "UserCurationEventResponse": {
+        "properties": {
+          "eventType": {
+            "$ref": "#/components/schemas/UserCurationEventTypeResponse"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "title": "Occurredat",
+            "type": "string"
+          },
+          "trackArtist": {
+            "title": "Trackartist",
+            "type": "string"
+          },
+          "trackCoverUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Trackcoverurl"
+          },
+          "trackId": {
+            "format": "uuid",
+            "title": "Trackid",
+            "type": "string"
+          },
+          "trackSpotifyUri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Trackspotifyuri"
+          },
+          "trackTitle": {
+            "title": "Tracktitle",
+            "type": "string"
+          },
+          "trackYear": {
+            "anyOf": [
+              {
+                "maximum": 2100,
+                "minimum": 1900,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Trackyear"
+          }
+        },
+        "required": [
+          "id",
+          "eventType",
+          "trackId",
+          "trackTitle",
+          "trackArtist",
+          "occurredAt"
+        ],
+        "title": "UserCurationEventResponse",
+        "type": "object"
+      },
+      "UserCurationEventTypeResponse": {
+        "enum": [
+          "track_added",
+          "track_removed"
+        ],
+        "title": "UserCurationEventTypeResponse",
+        "type": "string"
+      },
+      "UserMessageEntryResponse": {
+        "properties": {
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/SessionMessageAttachmentResponse"
+            },
+            "title": "Attachments",
+            "type": "array"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "imageAttachments": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Imageattachments",
+            "type": "array"
+          },
+          "kind": {
+            "const": "user_message",
+            "default": "user_message",
+            "title": "Kind",
+            "type": "string"
+          },
+          "userCurationEvents": {
+            "items": {
+              "$ref": "#/components/schemas/UserCurationEventResponse"
+            },
+            "title": "Usercurationevents",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "content",
+          "createdAt"
+        ],
+        "title": "UserMessageEntryResponse",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "API for Prompster",
+    "title": "Prompster API",
+    "version": "1.0.0"
+  },
+  "methods": [],
+  "openrpc": "1.4.1",
+  "servers": [
+    {
+      "name": "session_rpc",
+      "summary": "Session message streams.",
+      "url": "{baseUrl}/api/v1/sessions/rpc",
+      "variables": {
+        "baseUrl": {
+          "default": "{baseUrl}"
+        }
+      },
+      "x-rpckit-transport": {
+        "frameType": "text",
+        "messageEncoding": "json",
+        "type": "websocket"
+      }
+    }
+  ],
+  "x-canon-application": true,
+  "x-rpc-heartbeat": {
+    "method": "$/ping",
+    "params": {},
+    "result": null
+  },
+  "x-rpc-notification-types": [],
+  "x-rpc-notifications": [],
+  "x-rpc-protocol-version": 1,
+  "x-rpc-request-cancellation": {
+    "error": {
+      "code": -32800,
+      "x-rpckit-code": "request_cancelled"
+    },
+    "method": "$/cancelRequest",
+    "notification": true,
+    "params": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": [
+            "integer",
+            "string"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    }
+  },
+  "x-rpc-request-metadata": {
+    "allowedKeys": [
+      "traceparent",
+      "tracestate",
+      "baggage"
+    ],
+    "location": "envelope",
+    "maxBytes": 4096,
+    "member": "meta",
+    "version": 1
+  },
+  "x-rpc-streams": [
+    {
+      "cancel": "session.send_message.cancel",
+      "direction": "server-to-client",
+      "encoding": "json",
+      "errors": [
+        {
+          "code": -32000,
+          "message": "Session not found",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionNotFoundProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found",
+          "x-rpckit-code": "session_not_found"
+        },
+        {
+          "code": -32000,
+          "message": "Session access denied",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionAccessDeniedProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
+          "x-rpckit-code": "session_access_denied"
+        },
+        {
+          "code": -32000,
+          "message": "Pending tool calls exist",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/PendingToolCallsProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/pending_tool_calls",
+          "x-rpckit-code": "pending_tool_calls"
+        },
+        {
+          "code": -32000,
+          "message": "Invalid image attachment",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/InvalidImageAttachmentProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/invalid_image_attachment",
+          "x-rpckit-code": "invalid_image_attachment"
+        }
+      ],
+      "id": "streamId",
+      "name": "session.send_message",
+      "open": "session.send_message.open",
+      "overflow": "error",
+      "params": {
+        "$ref": "#/components/schemas/SendMessageParams"
+      },
+      "payload": {
+        "discriminator": {
+          "mapping": {
+            "message.assistant_cancelled": "#/components/schemas/AssistantMessageCancelledEvent",
+            "message.assistant_chunk": "#/components/schemas/AssistantMessageChunkEvent",
+            "message.assistant_completed": "#/components/schemas/AssistantMessageCompletedEvent",
+            "message.assistant_started": "#/components/schemas/AssistantMessageStartedEvent",
+            "playlist.set": "#/components/schemas/PlaylistSetEvent",
+            "playlist.track_added": "#/components/schemas/PlaylistTrackAddedEvent",
+            "playlist.track_removed": "#/components/schemas/PlaylistTrackRemovedEvent",
+            "playlist.track_replaced": "#/components/schemas/PlaylistTrackReplacedEvent",
+            "session.context_compacted": "#/components/schemas/ContextCompactedEvent",
+            "session.onboarding_question_asked": "#/components/schemas/OnboardingQuestionAskedEvent",
+            "session.run_status_changed": "#/components/schemas/RunStatusChangedEvent",
+            "session.snapshot": "#/components/schemas/SessionSnapshotEvent",
+            "session.suspended_for_input": "#/components/schemas/SuspendedForInputEvent",
+            "session.title_generated": "#/components/schemas/TitleGeneratedEvent",
+            "tool_call.failed": "#/components/schemas/ToolCallFailedEvent",
+            "tool_call.resolved": "#/components/schemas/ToolCallResolvedEvent",
+            "tool_call.retry": "#/components/schemas/ToolCallRetryEvent",
+            "tool_call.sequence_added": "#/components/schemas/ToolCallSequenceAddedEvent",
+            "tool_call.sequence_completed": "#/components/schemas/ToolCallSequenceCompletedEvent"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SessionSnapshotEvent"
+          },
+          {
+            "$ref": "#/components/schemas/TitleGeneratedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/AssistantMessageStartedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/AssistantMessageChunkEvent"
+          },
+          {
+            "$ref": "#/components/schemas/AssistantMessageCompletedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/AssistantMessageCancelledEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ToolCallSequenceAddedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ToolCallResolvedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ToolCallFailedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ToolCallRetryEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ToolCallSequenceCompletedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ContextCompactedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/RunStatusChangedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/PlaylistSetEvent"
+          },
+          {
+            "$ref": "#/components/schemas/PlaylistTrackAddedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/PlaylistTrackRemovedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/PlaylistTrackReplacedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/OnboardingQuestionAskedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/SuspendedForInputEvent"
+          }
+        ]
+      },
+      "reconnect": {
+        "default": "fail",
+        "optIn": "restart"
+      },
+      "servers": [
+        {
+          "name": "session_rpc",
+          "summary": "Session message streams.",
+          "url": "{baseUrl}/api/v1/sessions/rpc",
+          "variables": {
+            "baseUrl": {
+              "default": "{baseUrl}"
+            }
+          },
+          "x-rpckit-transport": {
+            "frameType": "text",
+            "messageEncoding": "json",
+            "type": "websocket"
+          }
+        }
+      ],
+      "summary": "Send a message and stream the resulting session updates."
+    },
+    {
+      "cancel": "session.complete_onboarding.cancel",
+      "direction": "server-to-client",
+      "encoding": "json",
+      "errors": [
+        {
+          "code": -32000,
+          "message": "Session not found",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionNotFoundProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found",
+          "x-rpckit-code": "session_not_found"
+        },
+        {
+          "code": -32000,
+          "message": "Session access denied",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionAccessDeniedProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
+          "x-rpckit-code": "session_access_denied"
+        },
+        {
+          "code": -32000,
+          "message": "Invalid session phase transition",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/InvalidSessionPhaseTransitionProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/invalid_session_phase_transition",
+          "x-rpckit-code": "invalid_session_phase_transition"
+        }
+      ],
+      "id": "streamId",
+      "name": "session.complete_onboarding",
+      "open": "session.complete_onboarding.open",
+      "overflow": "error",
+      "params": {
+        "$ref": "#/components/schemas/CompleteOnboardingParams"
+      },
+      "payload": {
+        "discriminator": {
+          "mapping": {
+            "message.assistant_cancelled": "#/components/schemas/AssistantMessageCancelledEvent",
+            "message.assistant_chunk": "#/components/schemas/AssistantMessageChunkEvent",
+            "message.assistant_completed": "#/components/schemas/AssistantMessageCompletedEvent",
+            "message.assistant_started": "#/components/schemas/AssistantMessageStartedEvent",
+            "playlist.set": "#/components/schemas/PlaylistSetEvent",
+            "playlist.track_added": "#/components/schemas/PlaylistTrackAddedEvent",
+            "playlist.track_removed": "#/components/schemas/PlaylistTrackRemovedEvent",
+            "playlist.track_replaced": "#/components/schemas/PlaylistTrackReplacedEvent",
+            "session.context_compacted": "#/components/schemas/ContextCompactedEvent",
+            "session.onboarding_question_asked": "#/components/schemas/OnboardingQuestionAskedEvent",
+            "session.run_status_changed": "#/components/schemas/RunStatusChangedEvent",
+            "session.snapshot": "#/components/schemas/SessionSnapshotEvent",
+            "session.suspended_for_input": "#/components/schemas/SuspendedForInputEvent",
+            "session.title_generated": "#/components/schemas/TitleGeneratedEvent",
+            "tool_call.failed": "#/components/schemas/ToolCallFailedEvent",
+            "tool_call.resolved": "#/components/schemas/ToolCallResolvedEvent",
+            "tool_call.retry": "#/components/schemas/ToolCallRetryEvent",
+            "tool_call.sequence_added": "#/components/schemas/ToolCallSequenceAddedEvent",
+            "tool_call.sequence_completed": "#/components/schemas/ToolCallSequenceCompletedEvent"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SessionSnapshotEvent"
+          },
+          {
+            "$ref": "#/components/schemas/TitleGeneratedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/AssistantMessageStartedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/AssistantMessageChunkEvent"
+          },
+          {
+            "$ref": "#/components/schemas/AssistantMessageCompletedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/AssistantMessageCancelledEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ToolCallSequenceAddedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ToolCallResolvedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ToolCallFailedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ToolCallRetryEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ToolCallSequenceCompletedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ContextCompactedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/RunStatusChangedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/PlaylistSetEvent"
+          },
+          {
+            "$ref": "#/components/schemas/PlaylistTrackAddedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/PlaylistTrackRemovedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/PlaylistTrackReplacedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/OnboardingQuestionAskedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/SuspendedForInputEvent"
+          }
+        ]
+      },
+      "reconnect": {
+        "default": "fail",
+        "optIn": "restart"
+      },
+      "servers": [
+        {
+          "name": "session_rpc",
+          "summary": "Session message streams.",
+          "url": "{baseUrl}/api/v1/sessions/rpc",
+          "variables": {
+            "baseUrl": {
+              "default": "{baseUrl}"
+            }
+          },
+          "x-rpckit-transport": {
+            "frameType": "text",
+            "messageEncoding": "json",
+            "type": "websocket"
+          }
+        }
+      ],
+      "summary": "Complete onboarding and stream the resulting session updates."
+    },
+    {
+      "cancel": "session.export_spotify.cancel",
+      "direction": "server-to-client",
+      "encoding": "json",
+      "errors": [
+        {
+          "code": -32000,
+          "message": "Session not found",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionNotFoundProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found",
+          "x-rpckit-code": "session_not_found"
+        },
+        {
+          "code": -32000,
+          "message": "Session access denied",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionAccessDeniedProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
+          "x-rpckit-code": "session_access_denied"
+        },
+        {
+          "code": -32000,
+          "message": "Session playlist is empty",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionPlaylistEmptyProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_playlist_empty",
+          "x-rpckit-code": "session_playlist_empty"
+        },
+        {
+          "code": -32000,
+          "message": "Session playlist has no Spotify tracks",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionPlaylistMissingSpotifyTracksProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_playlist_missing_spotify_tracks",
+          "x-rpckit-code": "session_playlist_missing_spotify_tracks"
+        },
+        {
+          "code": -32000,
+          "message": "Spotify connection required",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionExportRequiresSpotifyConnectionProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_export_requires_spotify_connection",
+          "x-rpckit-code": "session_export_requires_spotify_connection"
+        }
+      ],
+      "id": "streamId",
+      "name": "session.export_spotify",
+      "open": "session.export_spotify.open",
+      "overflow": "error",
+      "params": {
+        "$ref": "#/components/schemas/ExportSpotifyParams"
+      },
+      "payload": {
+        "discriminator": {
+          "mapping": {
+            "spotify_export.completed": "#/components/schemas/SpotifyExportCompletedEvent",
+            "spotify_export.retry": "#/components/schemas/SpotifyExportRetryEvent"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SpotifyExportRetryEvent"
+          },
+          {
+            "$ref": "#/components/schemas/SpotifyExportCompletedEvent"
+          }
+        ]
+      },
+      "reconnect": {
+        "default": "fail",
+        "optIn": "restart"
+      },
+      "servers": [
+        {
+          "name": "session_rpc",
+          "summary": "Session message streams.",
+          "url": "{baseUrl}/api/v1/sessions/rpc",
+          "variables": {
+            "baseUrl": {
+              "default": "{baseUrl}"
+            }
+          },
+          "x-rpckit-transport": {
+            "frameType": "text",
+            "messageEncoding": "json",
+            "type": "websocket"
+          }
+        }
+      ],
+      "summary": "Export the session playlist with retry updates and the final playlist."
+    }
+  ]
+}

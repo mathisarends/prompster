@@ -29,7 +29,7 @@ dependencies = [
     "pillow>=12.2.0",
     "tokenary>=0.1.1",
     "python-multipart>=0.0.20",
-    "fastapi-canon[sse,postgres,migrations]==0.31.0",
+    "fastapi-canon[websockets,postgres,migrations]==0.31.0",
     "pyyaml>=6.0.3",
 ]
 

@@ -41,9 +41,6 @@ class SessionStreamEventType(StrEnum):
     ONBOARDING_QUESTION_ASKED = "session.onboarding_question_asked"
     SUSPENDED_FOR_INPUT = "session.suspended_for_input"
 
-    DONE = "done"
-    ERROR = "error"
-
 
 class _SessionEventSchema(Schema):
     type: SessionStreamEventType
@@ -230,17 +227,6 @@ class OnboardingQuestionAskedEvent(_SessionEventSchema):
     is_last_question: bool = False
 
 
-class DoneEvent(_SessionEventSchema):
-    type: Literal[SessionStreamEventType.DONE] = SessionStreamEventType.DONE
-
-
-class ErrorEvent(_SessionEventSchema):
-    type: Literal[SessionStreamEventType.ERROR] = SessionStreamEventType.ERROR
-    code: str
-    message: str
-    correlation_id: str | None = None
-
-
 type SessionStreamEvent = Annotated[
     SessionSnapshotEvent
     | TitleGeneratedEvent
@@ -260,8 +246,6 @@ type SessionStreamEvent = Annotated[
     | PlaylistTrackRemovedEvent
     | PlaylistTrackReplacedEvent
     | OnboardingQuestionAskedEvent
-    | SuspendedForInputEvent
-    | DoneEvent
-    | ErrorEvent,
+    | SuspendedForInputEvent,
     Field(discriminator="type"),
 ]

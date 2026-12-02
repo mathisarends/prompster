@@ -1,14 +1,21 @@
 import type { Page } from "@playwright/test";
-import type { SessionStreamEvent } from "../../src/api/session-streams";
+import type { SessionStreamEvent } from "../../src/shared/api/session-rpc";
 import { session, song } from "./fixtures";
+import { mockSessionRpc } from "./session-rpc-mock";
 
 type Track = typeof song;
 type Timed = { at: number; event: SessionStreamEvent };
 /**
- * A turn's events at their offsets in milliseconds, with what the agent says
- * before it starts, and the deck and reply the turn ends with.
+ * A turn's events at their offsets in milliseconds, when the turn ends, what the
+ * agent says before it starts, and the deck and reply the turn ends with.
  */
-export type AgentRun = { timeline: Timed[]; tracks: Track[]; opening: string; reply: string };
+export type AgentRun = {
+  timeline: Timed[];
+  endsAt: number;
+  tracks: Track[];
+  opening: string;
+  reply: string;
+};
 
 /** Title, artist, year and the path of the album artwork. */
 const songs = [
@@ -285,8 +292,8 @@ function deckBuild(cover: Cover): AgentRun {
         at: 23600,
         event: { type: "message.assistant_chunk", messageId: "reply", chunk: reply },
       },
-      { at: 24200, event: { type: "done" } },
     ],
+    endsAt: 24200,
   };
 }
 
@@ -300,53 +307,17 @@ export const deckBuildRunWithArtwork = deckBuild(artwork);
  * after `mockApi`. `speed` above 1 plays the run faster.
  */
 export async function mockAgentRun(page: Page, run: AgentRun, speed = 1): Promise<void> {
-  const frames = run.timeline.map(({ at, event }) => ({
-    at: at / speed,
-    frame: `data: ${JSON.stringify(event)}\n\n`,
-  }));
-  frames.push({
-    at: (frames.at(-1)?.at ?? 0) + 20,
-    frame: "event: canon.complete\ndata: {}\n\n",
-  });
   let message: string | undefined;
-  await page.exposeFunction("agentRunStarted", (content: string) => {
-    message = content;
-  });
-  // A route can only answer in one piece, so the page streams the frames itself.
-  await page.addInitScript((timed) => {
-    const original = window.fetch;
-    window.fetch = (input, init) => {
-      const url = new URL(input instanceof Request ? input.url : String(input), location.href);
-      if (init?.method !== "POST" || !url.pathname.endsWith("/messages")) {
-        return original(input, init);
-      }
-      const started = (window as unknown as { agentRunStarted(content: string): Promise<void> })
-        .agentRunStarted;
-      void started(JSON.parse(String(init.body)).content);
-      const encoder = new TextEncoder();
-      const timers: number[] = [];
-      const body = new ReadableStream<Uint8Array>({
-        start(controller) {
-          timed.forEach(({ at, frame }, index) =>
-            timers.push(
-              window.setTimeout(() => {
-                controller.enqueue(encoder.encode(frame));
-                if (index === timed.length - 1) {
-                  controller.close();
-                }
-              }, at),
-            ),
-          );
-        },
-        cancel() {
-          timers.forEach((timer) => window.clearTimeout(timer));
-        },
-      });
-      return Promise.resolve(
-        new Response(body, { headers: { "content-type": "text/event-stream" } }),
-      );
+  await mockSessionRpc(page, (stream, params) => {
+    if (stream !== "session.send_message") {
+      return [];
+    }
+    message = String(params.content);
+    return {
+      payloads: run.timeline.map(({ at, event }) => ({ at: at / speed, payload: event })),
+      endAt: run.endsAt / speed,
     };
-  }, frames);
+  });
   await page.route(/\/api\/v1\/sessions\/[^/]+$/, (route) => {
     if (route.request().method() !== "GET") {
       return route.fallback();

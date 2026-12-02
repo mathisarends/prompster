@@ -1,13 +1,11 @@
 import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from io import BytesIO
 from typing import cast
 from uuid import UUID
 
 from fastapi import UploadFile
-from fastapi_canon import ServiceScope
 from starlette.datastructures import Headers
 
 from backend.features.session.application import (
@@ -42,27 +40,11 @@ from backend.features.session.presentation.router import (
     submit_onboarding_answer,
 )
 from backend.features.session.presentation.schemas import (
-    CompleteOnboardingRequest,
-    SendMessageRequest,
-    SessionMessageAttachmentKind,
-    SessionMessageAttachmentRequest,
     SubmitOnboardingAnswerRequest,
     UserCurationEventTypeResponse,
 )
-from backend.features.session.presentation.streams.router import (
-    complete_onboarding,
-    send_message,
-)
 
 _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)
-
-
-def _scope(service: object) -> ServiceScope[SessionConversationService]:
-    @asynccontextmanager
-    async def open_scope() -> AsyncIterator[object]:
-        yield service
-
-    return cast(ServiceScope[SessionConversationService], open_scope)
 
 
 class _SessionServiceStub:
@@ -416,46 +398,6 @@ class TestStopMessageRoute:
         assert service.received_user_id == user_id
 
 
-class TestSendMessageSubscription:
-    def test_routes_json_body_to_conversation_service(self) -> None:
-        session_id = UUID(int=13)
-        user_id = UUID(int=14)
-        service = _SessionConversationServiceStub()
-
-        async def collect():
-            return [
-                event
-                async for event in send_message(
-                    session_id=session_id,
-                    body=SendMessageRequest(
-                        content="Hallo",
-                        attachments=[
-                            SessionMessageAttachmentRequest(
-                                kind=SessionMessageAttachmentKind.SPOTIFY_ARTIST,
-                                external_id="artist-1",
-                                title="Artist 1",
-                            )
-                        ],
-                        model_id="gpt-6-terra-US",
-                    ),
-                    authenticated_user_id=user_id,
-                    conversations=_scope(service),
-                )
-            ]
-
-        events = asyncio.run(collect())
-
-        assert service.received_session_id == session_id
-        assert service.received_user_id == user_id
-        assert service.received_content == "Hallo"
-        assert service.received_attachments is not None
-        assert len(service.received_attachments) == 1
-        assert service.received_attachments[0].external_id == "artist-1"
-        assert service.received_image_attachments == []
-        assert service.received_model_id == "gpt-6-terra-US"
-        assert [event.type for event in events] == ["done"]
-
-
 class TestUploadImageAttachmentRoute:
     def test_uploads_image_and_returns_reference(self) -> None:
         user_id = UUID(int=15)
@@ -515,49 +457,3 @@ class TestSubmitOnboardingAnswerRoute:
         assert service.received_answer == "Freunde"
         assert service.received_answers == []
         assert response.id == session_id
-
-
-class TestCompleteOnboardingSubscription:
-    def test_routes_last_answer_to_explicit_complete_operation(self) -> None:
-        session_id = UUID(int=19)
-        user_id = UUID(int=20)
-        service = _SessionConversationServiceStub()
-
-        async def collect():
-            return [
-                event
-                async for event in complete_onboarding(
-                    session_id=session_id,
-                    body=CompleteOnboardingRequest(),
-                    authenticated_user_id=user_id,
-                    conversations=_scope(service),
-                )
-            ]
-
-        events = asyncio.run(collect())
-
-        assert service.received_session_id == session_id
-        assert service.received_user_id == user_id
-        assert service.received_model_id is None
-        assert [event.type for event in events] == ["done"]
-
-    def test_passes_model_id_to_service(self) -> None:
-        session_id = UUID(int=21)
-        user_id = UUID(int=22)
-        service = _SessionConversationServiceStub()
-
-        async def collect():
-            return [
-                event
-                async for event in complete_onboarding(
-                    session_id=session_id,
-                    body=CompleteOnboardingRequest(model_id="gpt-6-terra-US"),
-                    authenticated_user_id=user_id,
-                    conversations=_scope(service),
-                )
-            ]
-
-        events = asyncio.run(collect())
-
-        assert service.received_model_id == "gpt-6-terra-US"
-        assert [event.type for event in events] == ["done"]

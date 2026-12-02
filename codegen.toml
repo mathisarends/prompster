@@ -3,7 +3,8 @@ version = 2
 app = "backend.main:app"
 contracts = "schema"
 
-[codegen.targets.session_streams]
-generator = "sse"
+[codegen.targets.session_rpc]
+generator = "websockets"
 language = "typescript"
-output = "frontend/src/api/session-streams"
+output = "frontend/src/api/session-rpc"
+client-name = "SessionRpcClient"

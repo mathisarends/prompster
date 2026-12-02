@@ -1,26 +1,30 @@
 from collections.abc import AsyncIterator
-from uuid import UUID
 
-from fastapi.sse import EventSourceResponse
-from fastapi_canon import APIRouter, Inject, ServiceScope
+from fastapi_canon import APIRouter, Inject
+from fastapi_canon.integrations.websockets import RpcChannel
 
 from backend.features.session.application import (
     SessionConversationService,
     SessionSpotifyPlaylistExporter,
 )
 from backend.features.session.presentation.errors import (
+    INVALID_IMAGE_ATTACHMENT_ERROR,
     INVALID_SESSION_PHASE_TRANSITION_ERROR,
     PENDING_TOOL_CALLS_ERROR,
     SESSION_ACCESS_DENIED_ERROR,
+    SESSION_EXPORT_REQUIRES_SPOTIFY_CONNECTION_ERROR,
     SESSION_NOT_FOUND_ERROR,
+    SESSION_PLAYLIST_EMPTY_ERROR,
+    SESSION_PLAYLIST_MISSING_SPOTIFY_TRACKS_ERROR,
 )
 from backend.features.session.presentation.mapper import (
     to_session_image_attachment_references,
     to_session_message_attachments,
 )
 from backend.features.session.presentation.schemas import (
-    CompleteOnboardingRequest,
-    SendMessageRequest,
+    CompleteOnboardingParams,
+    ExportSpotifyParams,
+    SendMessageParams,
 )
 from backend.features.session.presentation.streams.events import SessionStreamEvent
 from backend.features.session.presentation.streams.spotify_export import (
@@ -28,84 +32,87 @@ from backend.features.session.presentation.streams.spotify_export import (
     spotify_export_events,
 )
 from backend.features.session.presentation.streams.stream import session_events
-from backend.presentation import AUTHENTICATION_REQUIRED_ERROR, AuthenticatedUserId
+from backend.presentation import AUTHENTICATED_WEBSOCKET, AuthenticatedConnection
 
-stream_router = APIRouter(
-    prefix="/sessions",
-    tags=["session-streams"],
-    raises=(AUTHENTICATION_REQUIRED_ERROR,),
+session_channel = RpcChannel(
+    namespace="session",
+    raises=(SESSION_NOT_FOUND_ERROR, SESSION_ACCESS_DENIED_ERROR),
 )
 
 
-@stream_router.post(
-    "/{session_id}/messages",
-    response_class=EventSourceResponse,
+@session_channel.stream(
     raises=(
-        SESSION_NOT_FOUND_ERROR,
-        SESSION_ACCESS_DENIED_ERROR,
         PENDING_TOOL_CALLS_ERROR,
+        INVALID_IMAGE_ATTACHMENT_ERROR,
     ),
 )
 async def send_message(
-    session_id: UUID,
-    body: SendMessageRequest,
-    authenticated_user_id: AuthenticatedUserId,
-    conversations: Inject[ServiceScope[SessionConversationService]],
+    params: SendMessageParams,
+    connection: Inject[AuthenticatedConnection],
+    conversations: Inject[SessionConversationService],
 ) -> AsyncIterator[SessionStreamEvent]:
     """Send a message and stream the resulting session updates."""
-    attachments = to_session_message_attachments(body.attachments)
-    images = to_session_image_attachment_references(body.image_attachments)
-    async with conversations() as service:
-        events = service.send_message(
-            session_id=session_id,
-            user_id=authenticated_user_id,
-            content=body.content,
-            model_id=body.model_id,
-            attachments=attachments,
-            image_attachments=images,
-        )
-        async for event in session_events(events):
-            yield event
+    events = conversations.send_message(
+        session_id=params.session_id,
+        user_id=connection.user_id,
+        content=params.content,
+        model_id=params.model_id,
+        attachments=to_session_message_attachments(params.attachments),
+        image_attachments=to_session_image_attachment_references(
+            params.image_attachments
+        ),
+    )
+    async for event in session_events(events):
+        yield event
 
 
-@stream_router.post(
-    "/{session_id}/onboarding/complete",
-    response_class=EventSourceResponse,
-    raises=(
-        SESSION_NOT_FOUND_ERROR,
-        SESSION_ACCESS_DENIED_ERROR,
-        INVALID_SESSION_PHASE_TRANSITION_ERROR,
-    ),
-)
+@session_channel.stream(raises=(INVALID_SESSION_PHASE_TRANSITION_ERROR,))
 async def complete_onboarding(
-    session_id: UUID,
-    body: CompleteOnboardingRequest,
-    authenticated_user_id: AuthenticatedUserId,
-    conversations: Inject[ServiceScope[SessionConversationService]],
+    params: CompleteOnboardingParams,
+    connection: Inject[AuthenticatedConnection],
+    conversations: Inject[SessionConversationService],
 ) -> AsyncIterator[SessionStreamEvent]:
     """Complete onboarding and stream the resulting session updates."""
-    async with conversations() as service:
-        events = service.complete_onboarding(
-            session_id=session_id,
-            user_id=authenticated_user_id,
-            model_id=body.model_id,
-        )
-        async for event in session_events(events):
-            yield event
+    events = conversations.complete_onboarding(
+        session_id=params.session_id,
+        user_id=connection.user_id,
+        model_id=params.model_id,
+    )
+    async for event in session_events(events):
+        yield event
 
 
-@stream_router.post(
-    "/{session_id}/playlist/spotify-export", response_class=EventSourceResponse
+@session_channel.stream(
+    raises=(
+        SESSION_PLAYLIST_EMPTY_ERROR,
+        SESSION_PLAYLIST_MISSING_SPOTIFY_TRACKS_ERROR,
+        SESSION_EXPORT_REQUIRES_SPOTIFY_CONNECTION_ERROR,
+    ),
 )
 async def export_spotify(
-    session_id: UUID,
-    authenticated_user_id: AuthenticatedUserId,
-    exporters: Inject[ServiceScope[SessionSpotifyPlaylistExporter]],
+    params: ExportSpotifyParams,
+    connection: Inject[AuthenticatedConnection],
+    exporter: Inject[SessionSpotifyPlaylistExporter],
 ) -> AsyncIterator[SpotifyExportEvent]:
     """Export the session playlist with retry updates and the final playlist."""
-    async with exporters() as exporter:
-        events = spotify_export_events(
-            exporter, session_id=session_id, user_id=authenticated_user_id
-        )
-        async for event in events:
-            yield event
+    events = spotify_export_events(
+        exporter, session_id=params.session_id, user_id=connection.user_id
+    )
+    async for event in events:
+        yield event
+
+
+# One authenticated socket per client multiplexes every session stream; each
+# stream names its session in its params. Canon gives every message stream its
+# own dependency scope, so a stream holds one transaction until it ends.
+session_rpc_router = APIRouter(
+    prefix="/sessions",
+    tags=["session-rpc"],
+    websocket_policy=AUTHENTICATED_WEBSOCKET,
+)
+session_rpc_router.include_channel(
+    session_channel,
+    path="/rpc",
+    name="session_rpc",
+    summary="Session message streams.",
+)

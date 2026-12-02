@@ -806,6 +806,14 @@
   <source>Keine Treffer</source>
         <target>No results</target>
 </trans-unit>
+<trans-unit id="s520919598a2f3670">
+  <source>Die Antwort konnte nicht geladen werden.</source>
+  <target>The response could not be loaded.</target>
+</trans-unit>
+<trans-unit id="sc7db0b8b40fa1c7e">
+  <source>Die Playlist konnte nicht zu Spotify exportiert werden.</source>
+  <target>The playlist could not be exported to Spotify.</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

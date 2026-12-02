@@ -1,0 +1,21 @@
+{
+  "generator": "fastapi-canon",
+  "generatorVersion": "0.31.0",
+  "layoutVersion": 12,
+  "language": "typescript",
+  "contractSha256": "f1f6813d2f09ffafca355f35d33a6f104284a82d75cab4cda53200f5a042fda1",
+  "files": [
+    ".rpcgen/manifest.json",
+    "client.ts",
+    "core.ts",
+    "endpoints.ts",
+    "errors.ts",
+    "index.ts",
+    "models.ts",
+    "namespaces/index.ts",
+    "namespaces/session.ts",
+    "problem.ts",
+    "routes.ts",
+    "transport.ts"
+  ]
+}

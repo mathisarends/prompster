@@ -5,7 +5,7 @@ dist/
 test-results/
 playwright-report/
 legacy/
-src/api/session-streams/
+src/api/session-rpc/
 .codegen-check-*/
 .claude/
 src/shared/i18n/generated/
