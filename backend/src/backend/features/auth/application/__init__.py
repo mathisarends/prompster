@@ -4,9 +4,11 @@ from backend.features.auth.application.ports import (
     SpotifyLoginProvider,
 )
 from backend.features.auth.application.refresh_session import SessionRefresher
+from backend.features.auth.application.schemas import GoogleCallbackResult
 from backend.features.auth.application.spotify_oauth_flow import SpotifyOAuthFlow
 
 __all__ = [
+    "GoogleCallbackResult",
     "GoogleOAuthFlow",
     "GoogleOAuthProvider",
     "SessionRefresher",

@@ -12,7 +12,7 @@ from backend.features.session.presentation.mapper import (
     to_spotify_playlist_export_response,
 )
 from backend.features.session.presentation.schemas import SpotifyPlaylistExportResponse
-from backend.features.spotify.application.retry_reporting import retry_sink
+from backend.features.spotify.application import retry_sink
 from backend.presentation import Schema
 
 

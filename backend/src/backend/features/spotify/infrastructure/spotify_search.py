@@ -29,7 +29,9 @@ from backend.features.spotify.infrastructure.spotify_search_cache import (
 
 logger = logging.getLogger(__name__)
 
-type SearchTaskResult = list[SpotifyTrack] | list[SpotifyPlaylist] | list[SpotifyArtist]
+type _SearchTaskResult = (
+    list[SpotifyTrack] | list[SpotifyPlaylist] | list[SpotifyArtist]
+)
 
 # Spotify's Development Mode rejects search pages larger than 10 items.
 _SEARCH_PAGE_SIZE = 10
@@ -149,7 +151,7 @@ class SpotifyifySearch(SpotifySearchGateway):
     ) -> SpotifyUnifiedSearchResult:
         search_tasks: dict[
             SpotifySearchType,
-            Awaitable[SearchTaskResult],
+            Awaitable[_SearchTaskResult],
         ] = {}
 
         if SpotifySearchType.TRACK in types:

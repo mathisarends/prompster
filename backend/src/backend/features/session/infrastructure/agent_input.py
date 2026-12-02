@@ -1,6 +1,7 @@
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import TypedDict
 from uuid import UUID
 
 from agent import InputImage, UserCurationEventType, UserEvent
@@ -77,6 +78,15 @@ class AgentInputBuilder:
         )
 
 
+class _AttachmentReference(TypedDict):
+    kind: str
+    external_id: str
+    title: str
+    subtitle: str | None
+    image_url: str | None
+    spotify_id: str | None
+
+
 def _text(message: UserMessage) -> str:
     if not message.attachments:
         return message.content
@@ -89,7 +99,7 @@ def _text(message: UserMessage) -> str:
     return references
 
 
-def _reference(attachment: UserMessageAttachment) -> dict[str, str | None]:
+def _reference(attachment: UserMessageAttachment) -> _AttachmentReference:
     return {
         "kind": attachment.kind.value,
         "external_id": attachment.external_id,

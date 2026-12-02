@@ -47,10 +47,20 @@ architecture:
   packages:
     feature-apis:
       match: backend.features.*.application
-      min_importers_to_export: 3
+      min_imports_to_bundle: 2
+      min_importers_to_export: 2
+      test_access: mirrored
+    session-application-api:
+      match: backend.features.session.application
+      # Services and port contracts have separate public entry points.
+      public: ['.', ports]
+      min_imports_to_bundle: 3
+      test_access: mirrored
     domain-apis:
       match: backend.features.*.domain
-      min_importers_to_export: 3
+      min_imports_to_bundle: 2
+      min_importers_to_export: 2
+      test_access: mirrored
     feature-shape:
       match: backend.features.*
       required: [application, domain, infrastructure, presentation]
@@ -84,4 +94,6 @@ style:
         modeling/prefer-project-base-class: error
 rules:
   architecture/missing-facade-export: error
+  frameworks/fastapi-canon-wire-model-in-router: error
+  frameworks/fastapi-canon-error-in-router: error
 debt: .smelt/debt.json

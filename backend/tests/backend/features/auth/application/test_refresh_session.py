@@ -3,7 +3,7 @@ from uuid import UUID
 
 import pytest
 
-from backend.features.auth.application.refresh_session import (
+from backend.features.auth.application import (
     SessionRefresher,
 )
 from backend.features.user.domain import (

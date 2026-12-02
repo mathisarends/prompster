@@ -3,18 +3,22 @@ from collections.abc import AsyncIterator, Callable, Sequence
 from typing import Any
 
 import pytest
-from agent.activity import ActionType, ToolCallAnnouncedEvent
-from agent.agent import Agent, Phase
-from agent.conversation import AgentCheckpoint, AgentCommit, AssistantRepliedEvent
-from agent.deck import (
+from agent import (
+    ActionType,
+    Agent,
+    AgentCheckpoint,
+    AgentCommit,
+    AgentEvent,
+    AssistantRepliedEvent,
     Deck,
     DeckCreatedEvent,
     DeckTrack,
     DeckTracksRemovedEvent,
+    Phase,
+    QuestionAskedEvent,
+    ToolCallAnnouncedEvent,
+    TracksFoundEvent,
 )
-from agent.events import AgentEvent
-from agent.onboarding import QuestionAskedEvent
-from agent.research import TracksFoundEvent
 from harnessed import SessionStatus
 from harnessed.events import (
     CompactionAppliedEvent,

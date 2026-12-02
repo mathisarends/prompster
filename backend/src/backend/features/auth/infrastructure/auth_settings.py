@@ -3,16 +3,12 @@ from enum import StrEnum
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from backend.shared.authentication import SameSitePolicy
+
 
 class _JwtAlgorithm(StrEnum):
     HS256 = "HS256"
     RS256 = "RS256"
-
-
-class _CookieSameSite(StrEnum):
-    STRICT = "strict"
-    LAX = "lax"
-    NONE = "none"
 
 
 class AuthSettings(BaseSettings):
@@ -31,5 +27,5 @@ class AuthSettings(BaseSettings):
     access_token_cookie_name: str = "access_token"
     jwt_refresh_token_cookie_name: str = "refresh_token"
 
-    cookie_samesite_dev: _CookieSameSite = _CookieSameSite.LAX
-    cookie_samesite_prod: _CookieSameSite = _CookieSameSite.STRICT
+    cookie_samesite_dev: SameSitePolicy = "lax"
+    cookie_samesite_prod: SameSitePolicy = "strict"

@@ -13,26 +13,22 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from spotifyify import SpotifyClient
 
 from backend.features.llm.application import ChatModels
-from backend.features.llm.domain import LLMRegistry
-from backend.features.llm.domain.model_registry import (
+from backend.features.llm.domain import (
     LLMConfig,
     LLMModelInfo,
+    LLMRegistry,
     ModelPresentation,
 )
 from backend.features.session.application import SessionConversationService
 from backend.features.session.application.ports import (
     ActiveSessionRunStore,
     MessageAttachmentStore,
-    StoredAttachment,
-)
-from backend.features.session.application.ports.session_runner import (
     SessionRunner,
     SessionRunnerAssistantMessage,
     SessionRunnerCancelled,
     SessionRunnerEvent,
-)
-from backend.features.session.application.ports.title_generator import (
     SessionTitleGenerator,
+    StoredAttachment,
 )
 from backend.features.session.domain import (
     Phase,

@@ -7,13 +7,11 @@ from backend.features.session.domain import (
     CompletedCall,
     FailedCall,
     PendingCall,
+    ToolCallAlreadyResolvedError,
+    ToolCallNotFoundError,
     ToolCallSequence,
     ToolFunction,
     is_pending,
-)
-from backend.features.session.domain.errors import (
-    ToolCallAlreadyResolvedError,
-    ToolCallNotFoundError,
 )
 
 

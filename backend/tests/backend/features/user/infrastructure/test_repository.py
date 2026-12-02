@@ -1,16 +1,15 @@
 import asyncio
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import Mock
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.features.user.domain import AuthIdentity, AuthProvider, User
 from backend.features.user.infrastructure.repository import SqlUserRepository
-from backend.platform.database.orm import AuthIdentityModel, UserModel
+from backend.platform.database import AuthIdentityModel, UserModel
 
 
 def test_create_with_auth_identity_flushes_user_before_identity_insert() -> None:
-    session = Mock()
-    session.add = Mock()
-    session.flush = AsyncMock()
-    session.refresh = AsyncMock()
+    session = Mock(spec_set=AsyncSession)
 
     # The fake session records persistence calls without a database.
     repository = SqlUserRepository(session=session)  # type: ignore[arg-type]

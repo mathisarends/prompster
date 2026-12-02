@@ -19,7 +19,7 @@ from backend.features.spotify.domain import (
     SpotifyUnifiedSearchResult,
 )
 from backend.features.spotify.infrastructure.spotify_playlist_creator import (
-    SpotifyPlaylistCreator,
+    SpotifyifyPlaylistCreator,
 )
 from backend.features.spotify.infrastructure.spotify_search import SpotifyifySearch
 from backend.features.spotify.infrastructure.spotify_search_cache import (
@@ -54,8 +54,8 @@ class _SpotifyTrackLookupStub(SpotifySearchGateway):
         return self.track
 
 
-def _make_playlist_creator(spotify: Any | None = None) -> SpotifyPlaylistCreator:
-    return SpotifyPlaylistCreator(spotify=spotify or _PlaylistCreatorSpotifyStub())
+def _make_playlist_creator(spotify: Any | None = None) -> SpotifyifyPlaylistCreator:
+    return SpotifyifyPlaylistCreator(spotify=spotify or _PlaylistCreatorSpotifyStub())
 
 
 class _SearchStub:
@@ -579,7 +579,7 @@ class TestSpotifySearch:
         assert "status_code=429" in caplog.text
 
 
-class TestSpotifyPlaylistCreator:
+class TestSpotifyifyPlaylistCreator:
     def test_create_private_playlist_uses_user_token_flow(self) -> None:
         spotify = _PlaylistCreatorSpotifyStub()
         service = _make_playlist_creator(cast(Any, spotify))
@@ -718,7 +718,7 @@ class TestSpotifyClientContract:
                 token_provider=_AppTokenProvider(),
                 transport=httpx2.MockTransport(handle),
             ) as spotify:
-                creator = SpotifyPlaylistCreator(spotify=spotify)
+                creator = SpotifyifyPlaylistCreator(spotify=spotify)
                 playlist_id = await creator.create_private_playlist(
                     access_token="user-token",
                     name="Roadtrip",

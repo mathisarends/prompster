@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import pytest
 
-from backend.features.auth.infrastructure.google_auth_settings import (
+from backend.features.auth.infrastructure import (
     GoogleAuthSettings,
 )
 from backend.features.auth.infrastructure.google_oauth_client import GoogleOAuthClient

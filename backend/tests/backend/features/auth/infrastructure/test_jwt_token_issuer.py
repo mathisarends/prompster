@@ -4,7 +4,7 @@ from uuid import UUID
 import jwt
 import pytest
 
-from backend.features.auth.infrastructure.auth_settings import AuthSettings
+from backend.features.auth.infrastructure import AuthSettings
 from backend.features.auth.infrastructure.jwt_token_issuer import JwtTokenIssuer
 from backend.shared.authentication import (
     SessionExpiredError,

@@ -1,8 +1,7 @@
 import asyncio
 from uuid import UUID
 
-from backend.features.auth.application.google_oauth_flow import GoogleOAuthFlow
-from backend.features.auth.application.ports import GoogleOAuthProvider
+from backend.features.auth.application import GoogleOAuthFlow, GoogleOAuthProvider
 from backend.features.auth.domain import GoogleIdentity
 from backend.features.user.domain import (
     AuthIdentity,

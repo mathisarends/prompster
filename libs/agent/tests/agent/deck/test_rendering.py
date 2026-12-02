@@ -1,4 +1,4 @@
-from agent.deck import Deck, DeckTrack
+from agent import Deck, DeckTrack
 from agent.deck.rendering import render_deck_state
 
 

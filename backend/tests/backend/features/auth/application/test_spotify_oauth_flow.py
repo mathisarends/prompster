@@ -1,8 +1,8 @@
 import asyncio
 from uuid import UUID
 
+from backend.features.auth.application import SpotifyOAuthFlow
 from backend.features.auth.application.ports import SpotifyLogin, SpotifyLoginProvider
-from backend.features.auth.application.spotify_oauth_flow import SpotifyOAuthFlow
 from backend.features.auth.domain import SpotifyIdentity
 from backend.features.user.domain import (
     AuthIdentity,

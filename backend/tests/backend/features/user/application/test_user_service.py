@@ -3,7 +3,7 @@ from uuid import UUID
 
 import pytest
 
-from backend.features.user.application.user_service import UserService
+from backend.features.user.application import UserService
 from backend.features.user.domain import (
     AuthIdentity,
     AuthProvider,

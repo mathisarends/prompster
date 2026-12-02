@@ -5,35 +5,32 @@ from uuid import UUID
 
 import pytest
 
-from backend.features.session.application.conversation_service import (
-    SessionConversationService,
-    SessionImageAttachmentReference,
-)
-from backend.features.session.application.events import (
+from backend.features.session.application import (
+    ImageAttachmentService,
+    InvalidImageAttachmentError,
     SessionAssistantMessageCancelled,
     SessionAssistantMessageCompleted,
     SessionAssistantMessageStarted,
+    SessionImageAttachmentUpload,
+    SessionImageUrlResolver,
     SessionOnboardingQuestionAsked,
     SessionPlaylistSet,
     SessionPlaylistTrackAdded,
     SessionPlaylistTrackRemoved,
     SessionPlaylistTrackReplaced,
+    SessionService,
     SessionSnapshot,
     SessionSuspendedForInput,
     SessionTitleGenerated,
     SessionToolCallResolved,
     SessionToolCallSequenceAdded,
 )
-from backend.features.session.application.image_attachment_service import (
-    ImageAttachmentService,
-    InvalidImageAttachmentError,
-    SessionImageAttachmentUpload,
+from backend.features.session.application.conversation_service import (
+    SessionConversationService,
+    SessionImageAttachmentReference,
 )
-from backend.features.session.application.ports.message_attachment_store import (
+from backend.features.session.application.ports import (
     MessageAttachmentStore,
-    StoredAttachment,
-)
-from backend.features.session.application.ports.session_runner import (
     SessionRunner,
     SessionRunnerAssistantMessage,
     SessionRunnerAssistantMessageChunk,
@@ -48,19 +45,10 @@ from backend.features.session.application.ports.session_runner import (
     SessionRunnerSuspendedForInput,
     SessionRunnerToolCallCompleted,
     SessionRunnerToolCallStarted,
-)
-from backend.features.session.application.ports.session_summary_query import (
     SessionSummary,
     SessionSummaryQuery,
-)
-from backend.features.session.application.ports.title_generator import (
     SessionTitleGenerator,
-)
-from backend.features.session.application.session_image_url_resolver import (
-    SessionImageUrlResolver,
-)
-from backend.features.session.application.session_service import (
-    SessionService,
+    StoredAttachment,
 )
 from backend.features.session.domain import (
     DECIDE_FOR_ME_OPTION,

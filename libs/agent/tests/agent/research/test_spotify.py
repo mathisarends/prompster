@@ -2,7 +2,7 @@ from typing import Any
 
 import httpx2
 import pytest
-from agent.research import Spotify
+from agent import Spotify
 from spotifyify import SpotifyClient
 
 

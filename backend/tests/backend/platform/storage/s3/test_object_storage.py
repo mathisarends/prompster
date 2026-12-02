@@ -3,7 +3,7 @@ from urllib.parse import parse_qs, urlparse
 
 from obstore.store import MemoryStore
 
-from backend.platform.storage.s3 import S3ObjectStorage
+from backend.platform.storage import S3ObjectStorage
 
 
 def test_object_operations() -> None:

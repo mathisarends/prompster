@@ -8,10 +8,8 @@ from backend.features.oauth_connections.application import (
     SpotifyConnectionNotFoundError,
     SpotifyOAuthProvider,
     SpotifyTokenRevokedError,
-    SpotifyTokenService,
-)
-from backend.features.oauth_connections.application.schemas import (
     SpotifyTokens,
+    SpotifyTokenService,
     SpotifyUserProfile,
 )
 from backend.features.oauth_connections.domain import (

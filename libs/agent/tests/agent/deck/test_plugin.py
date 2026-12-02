@@ -3,9 +3,7 @@ from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
 import pytest
-from agent.agent import Agent, Phase
-from agent.deck import Deck, DeckTrack
-from agent.research import FoundTrack
+from agent import Agent, Deck, DeckTrack, FoundTrack, Phase
 from harnessed.events import ToolCallFinishedEvent
 from tests.agent.conftest import TAKE_ON_ME, FakeSpotify
 

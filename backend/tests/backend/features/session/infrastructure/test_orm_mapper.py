@@ -17,7 +17,7 @@ from backend.features.session.domain import (
     UserMessageAttachmentKind,
 )
 from backend.features.session.infrastructure.orm_mapper import SessionOrmMapper
-from backend.platform.database.orm import (
+from backend.platform.database import (
     SessionArtistReferenceModel,
     SessionModel,
     SessionOnboardingQuestionModel,

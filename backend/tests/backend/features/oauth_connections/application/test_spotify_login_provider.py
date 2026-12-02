@@ -1,13 +1,11 @@
 import asyncio
 from uuid import UUID
 
-from backend.features.oauth_connections.application.ports import SpotifyOAuthProvider
-from backend.features.oauth_connections.application.schemas import (
+from backend.features.oauth_connections.application import (
+    SpotifyAccountLoginProvider,
+    SpotifyOAuthProvider,
     SpotifyTokens,
     SpotifyUserProfile,
-)
-from backend.features.oauth_connections.application.spotify_login_provider import (
-    SpotifyAccountLoginProvider,
 )
 
 _TOKENS = SpotifyTokens(

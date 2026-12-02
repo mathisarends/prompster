@@ -2,7 +2,7 @@ import json
 from collections.abc import AsyncIterator
 
 import pytest
-from agent.deck import Deck, DeckTrack
+from agent import Deck, DeckTrack
 from agent.review import DeckCritic
 from harnessed.models.pydantic_ai import PydanticAIModel
 from pydantic_ai.messages import ModelMessage

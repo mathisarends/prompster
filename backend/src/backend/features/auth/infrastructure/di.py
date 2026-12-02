@@ -56,8 +56,8 @@ class AuthProvider(Provider):
             refresh_token_max_age_seconds=(
                 auth_settings.jwt_refresh_token_expire_days * _SECONDS_PER_DAY
             ),
-            same_site_dev=auth_settings.cookie_samesite_dev.value,
-            same_site_prod=auth_settings.cookie_samesite_prod.value,
+            same_site_dev=auth_settings.cookie_samesite_dev,
+            same_site_prod=auth_settings.cookie_samesite_prod,
         )
 
     @provide(scope=Scope.APP)

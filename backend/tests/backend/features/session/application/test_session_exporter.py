@@ -3,12 +3,12 @@ from uuid import UUID
 
 import pytest
 
+from backend.features.session.application import (
+    SessionPlaylistExporter,
+)
 from backend.features.session.application.ports import (
     PlaylistDeckGenerator,
     PlaylistDeckTrack,
-)
-from backend.features.session.application.session_exporter import (
-    SessionPlaylistExporter,
 )
 from backend.features.session.domain import (
     Session,

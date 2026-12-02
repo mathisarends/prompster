@@ -11,7 +11,7 @@ from sqlmodel import SQLModel
 from backend.features.session.infrastructure.session_summary_query import (
     SqlSessionSummaryQuery,
 )
-from backend.platform.database.orm import (
+from backend.platform.database import (
     PlaylistTrackModel,
     SessionModel,
     SessionPlaylistModel,

@@ -16,7 +16,7 @@ from agent import (
     TrackReplacement,
     TracksFoundEvent,
 )
-from harnessed import SessionStatus
+from harnessed import RunResult, SessionStatus
 from harnessed.events import (
     CompactionFinishedEvent,
     CompactionStartedEvent,
@@ -27,9 +27,8 @@ from harnessed.events import (
 from harnessed.events.compaction import CompactionOutcome
 from harnessed.events.completion import TurnResultEvent
 from harnessed.models import StopReason, ToolCall, ToolResult
-from harnessed import RunResult
 
-from backend.features.session.application.ports.session_runner import (
+from backend.features.session.application.ports import (
     SessionRunnerAssistantMessage,
     SessionRunnerAssistantMessageChunk,
     SessionRunnerCancelled,

@@ -2,6 +2,10 @@ repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.11.10
     hooks:
+      - id: ruff-check
+        types_or: [python, pyi]
+        files: ^(?:backend|libs/agent|libs/deck_pdf)/(?:src|tests)/
+        args: [--select, 'I,F811']
       - id: ruff-format
         types_or: [python, pyi]
   - repo: local
@@ -11,7 +15,7 @@ repos:
         entry: smelt check --staged --strict-coverage --fail-on warning
         language: python
         language_version: "3.14"
-        additional_dependencies: [smelt-cli==0.20.0]
+        additional_dependencies: [smelt-cli==0.22.0]
         pass_filenames: false
         always_run: true
         require_serial: true

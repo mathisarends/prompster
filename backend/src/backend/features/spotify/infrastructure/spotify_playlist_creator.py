@@ -3,14 +3,14 @@ import logging
 from spotifyify import RetryEvent, SpotifyClient
 
 from backend.features.spotify.application import (
-    SpotifyPlaylistCreator as SpotifyPlaylistCreatorPort,
+    SpotifyPlaylistCreator,
+    report_retry,
 )
-from backend.features.spotify.application.retry_reporting import report_retry
 
 logger = logging.getLogger(__name__)
 
 
-class SpotifyPlaylistCreator(SpotifyPlaylistCreatorPort):
+class SpotifyifyPlaylistCreator(SpotifyPlaylistCreator):
     def __init__(self, spotify: SpotifyClient) -> None:
         self._spotify = spotify
 

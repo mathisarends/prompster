@@ -21,12 +21,10 @@ from backend.features.session.application import (
     SessionConversationService,
     SessionSpotifyPlaylistExporter,
 )
-from backend.features.session.application.ports import MessageAttachmentStore
-from backend.features.session.application.ports.session_runner import (
+from backend.features.session.application.ports import (
+    MessageAttachmentStore,
     SessionRunner,
     SessionRunnerAssistantMessageChunk,
-)
-from backend.features.session.application.ports.title_generator import (
     SessionTitleGenerator,
 )
 from backend.features.session.domain import (
@@ -35,13 +33,12 @@ from backend.features.session.domain import (
     SessionNotFoundError,
     SessionRepository,
 )
-from backend.features.session.presentation import SESSION_ERRORS
+from backend.features.session.presentation import SESSION_ERRORS, session_rpc_router
 from backend.features.session.presentation.streams.events import (
     PlaylistPayload,
     SessionSnapshotPayload,
     SessionStreamEvent,
 )
-from backend.features.session.presentation.streams.router import session_rpc_router
 from backend.presentation import AuthCookieSettings, AuthenticationProvider
 from backend.shared.authentication import (
     SessionExpiredError,

@@ -5,6 +5,7 @@ import shutil
 import tempfile
 from collections.abc import Sequence
 from pathlib import Path
+from typing import TypedDict
 
 import qrcode
 import qrcode.image.svg
@@ -43,6 +44,16 @@ class DeckRenderer:
         return await self._cover_art_loader.load(cover_urls)
 
 
+class _CardAssets(TypedDict):
+    title: str
+    artist_names: str
+    release_year: str
+    qr_file: str
+    cover_file: str | None
+    hue: float
+    saturation: float
+
+
 def _render_deck(
     cards: Sequence[DeckCard],
     covers: list[CoverArt | None],
@@ -74,7 +85,7 @@ def _write_card_assets(
     index: int,
     card: DeckCard,
     cover: CoverArt | None,
-) -> dict[str, str | float | None]:
+) -> _CardAssets:
     qr_file = f"qr_{index}.svg"
     qr_svg = _make_qr_svg_bytes(card.link_url)
     (workspace / qr_file).write_bytes(qr_svg)

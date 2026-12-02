@@ -1,4 +1,4 @@
-from agent.activity import ActionType
+from agent import ActionType
 from agent.activity.labels import action_type, batch_label, status_label
 from harnessed.models import ToolCall
 

@@ -5,17 +5,17 @@ from uuid import UUID
 import pytest
 
 from backend.features.oauth_connections.application import (
+    SpotifyAccessToken,
     SpotifyConnectionNotFoundError,
     SpotifyTokenRevokedError,
 )
-from backend.features.oauth_connections.application.schemas import SpotifyAccessToken
+from backend.features.session.application import (
+    SessionSpotifyPlaylistExporter,
+)
 from backend.features.session.application.ports import (
     PlaylistMetadata,
     PlaylistMetadataGenerator,
     PlaylistMetadataTrack,
-)
-from backend.features.session.application.spotify_playlist_exporter import (
-    SessionSpotifyPlaylistExporter,
 )
 from backend.features.session.domain import (
     Session,

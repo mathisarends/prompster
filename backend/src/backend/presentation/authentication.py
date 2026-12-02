@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal
 from uuid import UUID
 
 from dishka import Provider, Scope, from_context, provide
@@ -14,6 +13,7 @@ from starlette.requests import HTTPConnection
 
 from backend.env import EnvSettings
 from backend.shared.authentication import (
+    SameSitePolicy,
     SessionExpiredError,
     SessionInvalidError,
     TokenIssuer,
@@ -40,9 +40,6 @@ _FORBIDDEN_ORIGIN_ERROR = Error(
     status=status.HTTP_403_FORBIDDEN,
     code="forbidden_origin",
 )
-
-
-type SameSitePolicy = Literal["lax", "strict", "none"]
 
 
 @dataclass(frozen=True, slots=True)

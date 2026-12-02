@@ -25,11 +25,6 @@ architecture:
     libs/agent: {may_depend_on: []}
     libs/deck_pdf: {may_depend_on: []}
 
-ignore:
-  - rule: imports/prefer-package-import
-    paths: [backend/tests/**, libs/agent/tests/**, libs/deck_pdf/tests/**]
-    reason: Tests import the module they verify directly, matching the mirrored layout.
-
 style:
   imports: {style: absolute}
   reexports: all
@@ -62,6 +57,7 @@ rules:
   # Imports and package APIs.
   imports/forbidden-import-style: error
   imports/prefer-package-import: error
+  imports/excess-package-imports: error
   imports/excess-module-imports: error
 
   # Module layout.
@@ -87,7 +83,8 @@ rules:
   visibility/redundant-private-delegate: error
   visibility/excess-private-definitions: error
   visibility/reexport-convention: error
-  visibility/deep-package-reexport: on
+  visibility/deep-package-reexport: error
+  visibility/foreign-package-reexport: error
 
   # Modeling.
   modeling/mutable-field-in-frozen-dataclass: error
@@ -95,12 +92,12 @@ rules:
   modeling/duplicate-class-name: error
   modeling/missing-dataclass-option: error
   modeling/redundant-str-enum-value: error
-  modeling/forbidden-base-class-affix: error
+  modeling/forbidden-class-affix: error
   modeling/prefer-str-enum-discriminator: error
   modeling/str-enum-value-convention: error
   modeling/dataclass-field-mutation: error
   modeling/parallel-record-fields: error
-  modeling/prefer-error-name: on
+  modeling/prefer-error-name: error
 
   # Typing and security.
   frameworks/prefer-secret-type: error
@@ -110,6 +107,8 @@ rules:
   typing/duplicate-literal-type: error
   typing/anonymous-tuple-type: error
   typing/prefer-inline-type-parameters: error
+  typing/anonymous-dict-type: error
+  typing/duplicate-enum-literal: error
 
   # Complexity. Constructors may normalize several optional collaborators.
   complexity/excess-positional-parameters: error
@@ -142,6 +141,10 @@ rules:
   tests/missing-await-assertion: error
   tests/independent-case-loop: error
   tests/nondeterministic-data: error
+  tests/missing-mock-spec: error
+  tests/duplicate-fixture-name: error
+  tests/parameter-dependent-branch: error
+  tests/inline-cleanup: error
   tests/missing-skip-reason: on
 
   # Type-checker and linter suppressions need a local reason.
@@ -160,8 +163,6 @@ rules:
   layout/callee-before-caller: off
   # Would turn descriptive names into many identical service.py and runner.py files.
   layout/redundant-module-name: off
-  # prefer-package-import already enforces facades; tests import their module directly.
-  imports/excess-package-imports: off
   # Flags harmless reads of settings and SDK namespaces.
   complexity/excess-attribute-depth: off
   # Named methods describe the domain better than __call__.

@@ -4,7 +4,8 @@ from uuid import UUID
 
 import pytest
 
-from backend.features.oauth_connections.application.ports import (
+from backend.features.oauth_connections.application import (
+    SpotifyOAuthConnectionService,
     SpotifyOAuthProvider,
 )
 from backend.features.oauth_connections.application.schemas import (
@@ -12,9 +13,6 @@ from backend.features.oauth_connections.application.schemas import (
     SpotifyCallbackResult,
     SpotifyTokens,
     SpotifyUserProfile,
-)
-from backend.features.oauth_connections.application.spotify_oauth_connection_service import (
-    SpotifyOAuthConnectionService,
 )
 from backend.features.oauth_connections.domain import (
     OAuthConnection,

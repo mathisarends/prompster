@@ -5,8 +5,7 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse
 
 from backend.env import EnvSettings
-from backend.features.auth.application import GoogleOAuthFlow
-from backend.features.auth.application.schemas import GoogleCallbackResult
+from backend.features.auth.application import GoogleCallbackResult, GoogleOAuthFlow
 from backend.features.auth.presentation.cookies import AuthCookies
 from backend.features.auth.presentation.oauth_state_cookies import (
     GoogleOAuthStateCookies,
