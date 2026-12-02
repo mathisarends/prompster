@@ -175,8 +175,8 @@ requires-dist = [
     { name = "asyncpg", specifier = ">=0.30.0" },
     { name = "cryptography", specifier = ">=45.0.7" },
     { name = "dishka", specifier = ">=1.10.1" },
-    { name = "fastapi", specifier = ">=0.143.3" },
-    { name = "fastapi-canon", extras = ["sse", "postgres", "migrations"], specifier = "==0.28.0" },
+    { name = "fastapi", specifier = ">=0.165.0" },
+    { name = "fastapi-canon", extras = ["sse", "postgres", "migrations"], specifier = "==0.31.0" },
     { name = "harnessed", extras = ["openai"], git = "https://github.com/mathisarends/harnessed.git?rev=65d772032aad3e1f4318abd98d12366f323e8aca" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "obstore", specifier = ">=0.11.1" },
@@ -197,7 +197,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "fastapi-canon", extras = ["codegen"], specifier = "==0.28.0" },
+    { name = "fastapi-canon", extras = ["codegen"], specifier = "==0.31.0" },
     { name = "httpx2", specifier = ">=2.16.0,<3" },
     { name = "pytest", specifier = ">=9.0.3" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
@@ -514,7 +514,7 @@ wheels = [
 
 [[package]]
 name = "fastapi-canon"
-version = "0.28.0"
+version = "0.31.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "dishka" },
@@ -522,9 +522,9 @@ dependencies = [
     { name = "pydantic", version = "2.13.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
     { name = "pydantic", version = "2.14.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/28/98/c718ede7f42585385b1802e7a7e73b222b85d485ccaaed654f6df46529b1/fastapi_canon-0.28.0.tar.gz", hash = "sha256:9d453b773aa3459a5b01f085a9a05e766dd3d2590bb45a6c050f36cdf9aa4562", size = 458386, upload-time = "2026-11-25T07:28:47.912Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4a/cd/a13d964050dd7a4456c36f10439a80f746d7d45fcc9495e4a33f5b3bcd0c/fastapi_canon-0.31.0.tar.gz", hash = "sha256:647bb8c717f02a24f555f4685421f641a47d0596ff5abc0ad2d8fa5c804a4839", size = 489923, upload-time = "2026-12-02T00:38:14.155Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/67/b1/c7d1be6aeae59e02b45c69b091a66dd88f5d3163a486f0916eec807aad83/fastapi_canon-0.28.0-py3-none-any.whl", hash = "sha256:50c36cb861fb6578ebdb2f64151a7396f8c34934a503c2b171c9189979465a40", size = 543034, upload-time = "2026-11-25T07:28:46.476Z" },
+    { url = "https://files.pythonhosted.org/packages/6a/d2/30092fb44c9710266dc788830415f7dceb7509f8f9050ca76d3a8a728c57/fastapi_canon-0.31.0-py3-none-any.whl", hash = "sha256:6360e4cb2b913513365b46db25a96d44bdcb2ea0e681053c3c1ac859ad2ddd29", size = 569382, upload-time = "2026-12-02T00:38:12.694Z" },
 ]
 
 [package.optional-dependencies]
@@ -547,7 +547,6 @@ postgres = [
     { name = "sqlalchemy", extra = ["asyncio"] },
 ]
 sse = [
-    { name = "fastapi" },
     { name = "pydantic", version = "2.13.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
     { name = "pydantic", version = "2.14.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
 ]

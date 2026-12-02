@@ -102,7 +102,8 @@
           "code"
         ],
         "title": "ArtistReferenceNotFoundProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "ArtistReferenceResponse": {
         "properties": {
@@ -323,7 +324,8 @@
           "code"
         ],
         "title": "AuthenticationRequiredProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "AuthenticationRequiredProblemEmbedded": {
         "additionalProperties": true,
@@ -355,7 +357,8 @@
           "code"
         ],
         "title": "AuthenticationRequiredProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "Body_upload_image_attachment": {
         "properties": {
@@ -402,7 +405,8 @@
           "code"
         ],
         "title": "Problem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "CompleteOnboardingRequest": {
         "properties": {
@@ -607,7 +611,8 @@
           "code"
         ],
         "title": "InternalServerProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "InvalidCredentialsProblem": {
         "additionalProperties": true,
@@ -644,7 +649,8 @@
           "code"
         ],
         "title": "InvalidCredentialsProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "InvalidImageAttachmentProblem": {
         "additionalProperties": true,
@@ -681,7 +687,8 @@
           "code"
         ],
         "title": "InvalidImageAttachmentProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "InvalidSessionPhaseTransitionProblem": {
         "additionalProperties": true,
@@ -718,7 +725,41 @@
           "code"
         ],
         "title": "InvalidSessionPhaseTransitionProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
+      },
+      "InvalidSessionPhaseTransitionProblemEmbedded": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "invalid_session_phase_transition",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/invalid_session_phase_transition",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "InvalidSessionPhaseTransitionProblem",
+        "type": "object",
+        "x-canon-problem": true
       },
       "InvalidSpotifyTrackUriProblem": {
         "additionalProperties": true,
@@ -755,7 +796,8 @@
           "code"
         ],
         "title": "InvalidSpotifyTrackUriProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "LLMCapabilitiesResponse": {
         "properties": {
@@ -896,7 +938,8 @@
           "code"
         ],
         "title": "NoCurrentAssistantMessageProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "NoPendingToolCallSequenceProblem": {
         "additionalProperties": true,
@@ -933,7 +976,8 @@
           "code"
         ],
         "title": "NoPendingToolCallSequenceProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "OnboardingQuestionAskedEvent": {
         "properties": {
@@ -1121,7 +1165,41 @@
           "code"
         ],
         "title": "PendingToolCallsProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
+      },
+      "PendingToolCallsProblemEmbedded": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "pending_tool_calls",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/pending_tool_calls",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "PendingToolCallsProblem",
+        "type": "object",
+        "x-canon-problem": true
       },
       "Phase": {
         "enum": [
@@ -1199,7 +1277,8 @@
           "code"
         ],
         "title": "PlaylistReferenceNotFoundProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "PlaylistReferenceResponse": {
         "properties": {
@@ -1368,7 +1447,8 @@
           "code"
         ],
         "title": "PlaylistTrackLimitExceededProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "PlaylistTrackNotFoundProblem": {
         "additionalProperties": true,
@@ -1405,7 +1485,8 @@
           "code"
         ],
         "title": "PlaylistTrackNotFoundProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "PlaylistTrackRemovedEvent": {
         "properties": {
@@ -1549,7 +1630,8 @@
           "code"
         ],
         "title": "Problem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "ReadinessResponse": {
         "properties": {
@@ -1642,7 +1724,8 @@
           "errors"
         ],
         "title": "RequestValidationProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "RunStatus": {
         "description": "What a running agent turn is doing, as far as the user can tell.",
@@ -1749,7 +1832,8 @@
           "code"
         ],
         "title": "ServiceNotReadyProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "SessionAccessDeniedProblem": {
         "additionalProperties": true,
@@ -1786,7 +1870,41 @@
           "code"
         ],
         "title": "SessionAccessDeniedProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
+      },
+      "SessionAccessDeniedProblemEmbedded": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "session_access_denied",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/session_access_denied",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "SessionAccessDeniedProblem",
+        "type": "object",
+        "x-canon-problem": true
       },
       "SessionExpiredProblem": {
         "additionalProperties": true,
@@ -1823,7 +1941,8 @@
           "code"
         ],
         "title": "SessionExpiredProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "SessionExportRequiresSpotifyConnectionProblem": {
         "additionalProperties": true,
@@ -1860,7 +1979,8 @@
           "code"
         ],
         "title": "SessionExportRequiresSpotifyConnectionProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "SessionInvalidProblem": {
         "additionalProperties": true,
@@ -1897,7 +2017,8 @@
           "code"
         ],
         "title": "SessionInvalidProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "SessionMessageAttachmentKind": {
         "enum": [
@@ -2060,7 +2181,41 @@
           "code"
         ],
         "title": "SessionNotFoundProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
+      },
+      "SessionNotFoundProblemEmbedded": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "session_not_found",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/session_not_found",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "SessionNotFoundProblem",
+        "type": "object",
+        "x-canon-problem": true
       },
       "SessionPlaylistEmptyProblem": {
         "additionalProperties": true,
@@ -2097,7 +2252,8 @@
           "code"
         ],
         "title": "SessionPlaylistEmptyProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "SessionPlaylistMissingSpotifyTracksProblem": {
         "additionalProperties": true,
@@ -2134,7 +2290,8 @@
           "code"
         ],
         "title": "SessionPlaylistMissingSpotifyTracksProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "SessionResponse": {
         "properties": {
@@ -2597,7 +2754,8 @@
           "code"
         ],
         "title": "SpotifyConnectionNotFoundProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "SpotifyExportCompletedEvent": {
         "properties": {
@@ -2841,7 +2999,8 @@
           "code"
         ],
         "title": "SpotifyTokenRevokedProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "SpotifyTrackNotFoundProblem": {
         "additionalProperties": true,
@@ -2878,7 +3037,8 @@
           "code"
         ],
         "title": "SpotifyTrackNotFoundProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "SpotifyTrackResponse": {
         "properties": {
@@ -2976,7 +3136,8 @@
           "code"
         ],
         "title": "SpotifyTrackYearMissingProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "SpotifyUnifiedSearchResponse": {
         "properties": {
@@ -3179,7 +3340,8 @@
           "code"
         ],
         "title": "ToolCallAlreadyResolvedProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "ToolCallFailedEvent": {
         "properties": {
@@ -3246,7 +3408,8 @@
           "code"
         ],
         "title": "ToolCallNotFoundProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "ToolCallResolvedEvent": {
         "properties": {
@@ -3651,7 +3814,8 @@
           "code"
         ],
         "title": "UserCurationEventAlreadyConsumedProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "UserCurationEventMissingTrackYearProblem": {
         "additionalProperties": true,
@@ -3688,7 +3852,8 @@
           "code"
         ],
         "title": "UserCurationEventMissingTrackYearProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "UserCurationEventNotFoundProblem": {
         "additionalProperties": true,
@@ -3725,7 +3890,8 @@
           "code"
         ],
         "title": "UserCurationEventNotFoundProblem",
-        "type": "object"
+        "type": "object",
+        "x-canon-problem": true
       },
       "UserCurationEventResponse": {
         "properties": {
@@ -4954,6 +5120,15 @@
                                 "$ref": "#/components/schemas/AuthenticationRequiredProblemEmbedded"
                               },
                               {
+                                "$ref": "#/components/schemas/SessionNotFoundProblemEmbedded"
+                              },
+                              {
+                                "$ref": "#/components/schemas/SessionAccessDeniedProblemEmbedded"
+                              },
+                              {
+                                "$ref": "#/components/schemas/PendingToolCallsProblemEmbedded"
+                              },
+                              {
                                 "$ref": "#/components/schemas/CanonInternalServerErrorEmbedded"
                               }
                             ]
@@ -5007,6 +5182,36 @@
               }
             },
             "description": "Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionAccessDeniedProblem"
+                }
+              }
+            },
+            "description": "Session access denied"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionNotFoundProblem"
+                }
+              }
+            },
+            "description": "Session not found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingToolCallsProblem"
+                }
+              }
+            },
+            "description": "Pending tool calls exist"
           },
           "422": {
             "content": {
@@ -5064,6 +5269,15 @@
           "problems": [
             {
               "$ref": "#/components/schemas/AuthenticationRequiredProblemEmbedded"
+            },
+            {
+              "$ref": "#/components/schemas/SessionNotFoundProblemEmbedded"
+            },
+            {
+              "$ref": "#/components/schemas/SessionAccessDeniedProblemEmbedded"
+            },
+            {
+              "$ref": "#/components/schemas/PendingToolCallsProblemEmbedded"
             }
           ],
           "version": 1
@@ -5471,6 +5685,15 @@
                                 "$ref": "#/components/schemas/AuthenticationRequiredProblemEmbedded"
                               },
                               {
+                                "$ref": "#/components/schemas/SessionNotFoundProblemEmbedded"
+                              },
+                              {
+                                "$ref": "#/components/schemas/SessionAccessDeniedProblemEmbedded"
+                              },
+                              {
+                                "$ref": "#/components/schemas/InvalidSessionPhaseTransitionProblemEmbedded"
+                              },
+                              {
                                 "$ref": "#/components/schemas/CanonInternalServerErrorEmbedded"
                               }
                             ]
@@ -5524,6 +5747,36 @@
               }
             },
             "description": "Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionAccessDeniedProblem"
+                }
+              }
+            },
+            "description": "Session access denied"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionNotFoundProblem"
+                }
+              }
+            },
+            "description": "Session not found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidSessionPhaseTransitionProblem"
+                }
+              }
+            },
+            "description": "Invalid session phase transition"
           },
           "422": {
             "content": {
@@ -5581,6 +5834,15 @@
           "problems": [
             {
               "$ref": "#/components/schemas/AuthenticationRequiredProblemEmbedded"
+            },
+            {
+              "$ref": "#/components/schemas/SessionNotFoundProblemEmbedded"
+            },
+            {
+              "$ref": "#/components/schemas/SessionAccessDeniedProblemEmbedded"
+            },
+            {
+              "$ref": "#/components/schemas/InvalidSessionPhaseTransitionProblemEmbedded"
             }
           ],
           "version": 1

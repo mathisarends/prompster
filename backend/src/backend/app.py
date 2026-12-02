@@ -18,7 +18,7 @@ from backend.features.session.compose import feature as session_feature
 from backend.features.spotify.compose import feature as spotify_feature
 from backend.features.user.compose import feature as user_feature
 from backend.lifespan import lifespan
-from backend.platform.database.di import DATABASE_TABLES, create_database
+from backend.platform.database.di import create_database
 from backend.platform.database.settings import DatabaseSettings
 from backend.platform.storage.di import ObjectStorageProvider
 from backend.presentation import LoggingMiddleware
@@ -38,7 +38,6 @@ _FEATURES = (
 _PLATFORM_FEATURE = Feature(
     name="platform",
     providers=(ObjectStorageProvider,),
-    integrations=(DATABASE_TABLES,),
 )
 
 

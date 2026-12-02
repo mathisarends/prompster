@@ -30,7 +30,8 @@ Oder alles zusammen starten (backend wartet auf erfolgreiche Migration):
 ## Neue Migration erstellen
 
 1. Modell ändern (z. B. SQLModel-Entity). Eine neue Tabelle zusätzlich in
-   `DATABASE_TABLES` eintragen.
+   `Tables(...)` des Features eintragen, dem sie gehört (`compose.py` des
+   Features, z. B. `backend/src/backend/features/session/compose.py`).
 2. Revision erzeugen:
    uv run --package backend fastapi-canon db --config backend/pyproject.toml revision --autogenerate -m "describe_change"
 3. Generierte Datei prüfen/aufräumen. Die Revisions-ID im bisherigen Schema

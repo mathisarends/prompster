@@ -8,7 +8,7 @@ export interface CompleteOnboardingParams {
   body: Types.CompleteOnboardingRequest;
 }
 /** Declared HTTP response bodies; caught errors still require validation. */
-export type CompleteOnboardingErrorBody = Types.AuthenticationRequiredProblem | Types.InternalServerProblem | Types.RequestValidationProblem;
+export type CompleteOnboardingErrorBody = Types.AuthenticationRequiredProblem | Types.InternalServerProblem | Types.InvalidSessionPhaseTransitionProblem | Types.RequestValidationProblem | Types.SessionAccessDeniedProblem | Types.SessionNotFoundProblem;
 /** @deprecated Use CompleteOnboardingErrorBody for response bodies. */
 export type CompleteOnboardingError = CompleteOnboardingErrorBody;
 
@@ -25,7 +25,7 @@ export interface SendMessageParams {
   body: Types.SendMessageRequest;
 }
 /** Declared HTTP response bodies; caught errors still require validation. */
-export type SendMessageErrorBody = Types.AuthenticationRequiredProblem | Types.InternalServerProblem | Types.RequestValidationProblem;
+export type SendMessageErrorBody = Types.AuthenticationRequiredProblem | Types.InternalServerProblem | Types.PendingToolCallsProblem | Types.RequestValidationProblem | Types.SessionAccessDeniedProblem | Types.SessionNotFoundProblem;
 /** @deprecated Use SendMessageErrorBody for response bodies. */
 export type SendMessageError = SendMessageErrorBody;
 
@@ -44,7 +44,7 @@ export function createSessionStreamsApi(client: ClientOptions) {
      *
      * HTTP failures raise HttpError; reading or decoding failures raise TransportError or StreamParseError. Application error events remain events.
      *
-     * Declared HTTP response bodies: CompleteOnboardingErrorBody (401 application/problem+json; 422 application/problem+json; 500 application/problem+json). HttpError.details may also contain undeclared JSON, text, or no body; validate it before accessing application fields.
+     * Declared HTTP response bodies: CompleteOnboardingErrorBody (401 application/problem+json; 403 application/problem+json; 404 application/problem+json; 409 application/problem+json; 422 application/problem+json; 500 application/problem+json). HttpError.details may also contain undeclared JSON, text, or no body; validate it before accessing application fields.
      *
      * Breaking iteration closes the reader and aborts the request. Caller cancellation propagates the AbortSignal reason.
      *
@@ -113,7 +113,7 @@ export function createSessionStreamsApi(client: ClientOptions) {
      *
      * HTTP failures raise HttpError; reading or decoding failures raise TransportError or StreamParseError. Application error events remain events.
      *
-     * Declared HTTP response bodies: SendMessageErrorBody (401 application/problem+json; 422 application/problem+json; 500 application/problem+json). HttpError.details may also contain undeclared JSON, text, or no body; validate it before accessing application fields.
+     * Declared HTTP response bodies: SendMessageErrorBody (401 application/problem+json; 403 application/problem+json; 404 application/problem+json; 409 application/problem+json; 422 application/problem+json; 500 application/problem+json). HttpError.details may also contain undeclared JSON, text, or no body; validate it before accessing application fields.
      *
      * Breaking iteration closes the reader and aborts the request. Caller cancellation propagates the AbortSignal reason.
      *

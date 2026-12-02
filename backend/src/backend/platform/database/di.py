@@ -1,49 +1,8 @@
 from pathlib import Path
 
-from fastapi_canon.integrations.database import AlembicMigrations, Database, Tables
+from fastapi_canon.integrations.database import AlembicMigrations, Database
 
-from backend.platform.database.orm import (
-    ActiveSessionRunModel,
-    AuthIdentityModel,
-    OAuthConnectionModel,
-    PlaylistTrackModel,
-    SessionAgentCheckpointModel,
-    SessionArtistReferenceModel,
-    SessionAssistantMessageModel,
-    SessionModel,
-    SessionOnboardingQuestionModel,
-    SessionPlaylistModel,
-    SessionPlaylistReferenceModel,
-    SessionToolCallModel,
-    SessionToolCallSequenceModel,
-    SessionUserCurationEventModel,
-    SessionUserMessageAttachmentModel,
-    SessionUserMessageImageAttachmentModel,
-    SessionUserMessageModel,
-    UserModel,
-)
 from backend.platform.database.settings import DatabaseSettings
-
-DATABASE_TABLES = Tables(
-    UserModel,
-    AuthIdentityModel,
-    OAuthConnectionModel,
-    SessionModel,
-    ActiveSessionRunModel,
-    SessionAgentCheckpointModel,
-    SessionUserMessageModel,
-    SessionUserMessageAttachmentModel,
-    SessionUserMessageImageAttachmentModel,
-    SessionAssistantMessageModel,
-    SessionUserCurationEventModel,
-    SessionPlaylistReferenceModel,
-    SessionArtistReferenceModel,
-    SessionToolCallSequenceModel,
-    SessionToolCallModel,
-    SessionOnboardingQuestionModel,
-    SessionPlaylistModel,
-    PlaylistTrackModel,
-)
 
 _MIGRATIONS_DIRECTORY = Path(__file__).resolve().parents[4] / "migrations"
 

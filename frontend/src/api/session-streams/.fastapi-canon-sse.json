@@ -11,10 +11,10 @@
   ],
   "generation": {
     "generator": "fastapi-canon",
-    "generator_version": "0.28.0",
+    "generator_version": "0.31.0",
     "python_http_client": null,
     "schema_hash_encoding": "canonical-json-v1",
-    "schema_sha256": "f76014b9b7a227dae400b797cb91d2c1f15ea0f86f690ff11b84d2e6b5e270b1",
+    "schema_sha256": "ed05a457c16cb64a7eefe4abb3f1d84e7bf9b49d765d72e82621a0c0d0528eed",
     "target": "typescript"
   }
 }

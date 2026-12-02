@@ -76,6 +76,23 @@ export type InternalServerProblem = {
   type: "https://api.prompster.dev/problems/internal_server_error";
   [key: string]: "https://api.prompster.dev/problems/internal_server_error" | "internal_server_error" | 500 | JsonValue | string | undefined;
 };
+export type InvalidSessionPhaseTransitionProblem = {
+  code: "invalid_session_phase_transition";
+  detail?: string;
+  instance?: string;
+  status: 409;
+  title: string;
+  type: "https://api.prompster.dev/problems/invalid_session_phase_transition";
+  [key: string]: "https://api.prompster.dev/problems/invalid_session_phase_transition" | "invalid_session_phase_transition" | 409 | JsonValue | string | undefined;
+};
+export type InvalidSessionPhaseTransitionProblemEmbedded = {
+  code: "invalid_session_phase_transition";
+  detail?: string;
+  instance?: string;
+  title: string;
+  type: "https://api.prompster.dev/problems/invalid_session_phase_transition";
+  [key: string]: "https://api.prompster.dev/problems/invalid_session_phase_transition" | "invalid_session_phase_transition" | JsonValue | string | undefined;
+};
 export type OnboardingQuestionAskedEvent = {
   hint?: string | null;
   isLastQuestion?: boolean;
@@ -91,6 +108,23 @@ export const OnboardingQuestionSelectionMode = {
   SINGLE_SELECT: "single_select",
 } as const;
 export type OnboardingQuestionSelectionMode = (typeof OnboardingQuestionSelectionMode)[keyof typeof OnboardingQuestionSelectionMode];
+export type PendingToolCallsProblem = {
+  code: "pending_tool_calls";
+  detail?: string;
+  instance?: string;
+  status: 409;
+  title: string;
+  type: "https://api.prompster.dev/problems/pending_tool_calls";
+  [key: string]: "https://api.prompster.dev/problems/pending_tool_calls" | "pending_tool_calls" | 409 | JsonValue | string | undefined;
+};
+export type PendingToolCallsProblemEmbedded = {
+  code: "pending_tool_calls";
+  detail?: string;
+  instance?: string;
+  title: string;
+  type: "https://api.prompster.dev/problems/pending_tool_calls";
+  [key: string]: "https://api.prompster.dev/problems/pending_tool_calls" | "pending_tool_calls" | JsonValue | string | undefined;
+};
 export type PlaylistPayload = {
   id: string;
   name?: string | null;
@@ -162,6 +196,23 @@ export type SendMessageRequest = {
   imageAttachments?: Array<ImageAttachmentReferenceRequest>;
   modelId?: string | null;
 };
+export type SessionAccessDeniedProblem = {
+  code: "session_access_denied";
+  detail?: string;
+  instance?: string;
+  status: 403;
+  title: string;
+  type: "https://api.prompster.dev/problems/session_access_denied";
+  [key: string]: "https://api.prompster.dev/problems/session_access_denied" | "session_access_denied" | 403 | JsonValue | string | undefined;
+};
+export type SessionAccessDeniedProblemEmbedded = {
+  code: "session_access_denied";
+  detail?: string;
+  instance?: string;
+  title: string;
+  type: "https://api.prompster.dev/problems/session_access_denied";
+  [key: string]: "https://api.prompster.dev/problems/session_access_denied" | "session_access_denied" | JsonValue | string | undefined;
+};
 export const SessionMessageAttachmentKind = {
   SPOTIFY_ARTIST: "spotify-artist",
   SPOTIFY_PLAYLIST: "spotify-playlist",
@@ -182,6 +233,23 @@ export type SessionMessageAttachmentResponse = {
   spotifyId?: string | null;
   subtitle?: string | null;
   title: string;
+};
+export type SessionNotFoundProblem = {
+  code: "session_not_found";
+  detail?: string;
+  instance?: string;
+  status: 404;
+  title: string;
+  type: "https://api.prompster.dev/problems/session_not_found";
+  [key: string]: "https://api.prompster.dev/problems/session_not_found" | "session_not_found" | 404 | JsonValue | string | undefined;
+};
+export type SessionNotFoundProblemEmbedded = {
+  code: "session_not_found";
+  detail?: string;
+  instance?: string;
+  title: string;
+  type: "https://api.prompster.dev/problems/session_not_found";
+  [key: string]: "https://api.prompster.dev/problems/session_not_found" | "session_not_found" | JsonValue | string | undefined;
 };
 export type SessionSnapshotEvent = {
   session: SessionSnapshotPayload;

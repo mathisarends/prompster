@@ -1,11 +1,18 @@
 from collections.abc import AsyncIterator
 from uuid import UUID
 
+from fastapi.sse import EventSourceResponse
 from fastapi_canon import APIRouter, Inject, ServiceScope
 
 from backend.features.session.application import (
     SessionConversationService,
     SessionSpotifyPlaylistExporter,
+)
+from backend.features.session.presentation.errors import (
+    INVALID_SESSION_PHASE_TRANSITION_ERROR,
+    PENDING_TOOL_CALLS_ERROR,
+    SESSION_ACCESS_DENIED_ERROR,
+    SESSION_NOT_FOUND_ERROR,
 )
 from backend.features.session.presentation.mapper import (
     to_session_image_attachment_references,
@@ -30,7 +37,15 @@ stream_router = APIRouter(
 )
 
 
-@stream_router.sse("/{session_id}/messages", methods=["POST"])
+@stream_router.post(
+    "/{session_id}/messages",
+    response_class=EventSourceResponse,
+    raises=(
+        SESSION_NOT_FOUND_ERROR,
+        SESSION_ACCESS_DENIED_ERROR,
+        PENDING_TOOL_CALLS_ERROR,
+    ),
+)
 async def send_message(
     session_id: UUID,
     body: SendMessageRequest,
@@ -53,7 +68,15 @@ async def send_message(
             yield event
 
 
-@stream_router.sse("/{session_id}/onboarding/complete", methods=["POST"])
+@stream_router.post(
+    "/{session_id}/onboarding/complete",
+    response_class=EventSourceResponse,
+    raises=(
+        SESSION_NOT_FOUND_ERROR,
+        SESSION_ACCESS_DENIED_ERROR,
+        INVALID_SESSION_PHASE_TRANSITION_ERROR,
+    ),
+)
 async def complete_onboarding(
     session_id: UUID,
     body: CompleteOnboardingRequest,
@@ -71,7 +94,9 @@ async def complete_onboarding(
             yield event
 
 
-@stream_router.sse("/{session_id}/playlist/spotify-export", methods=["POST"])
+@stream_router.post(
+    "/{session_id}/playlist/spotify-export", response_class=EventSourceResponse
+)
 async def export_spotify(
     session_id: UUID,
     authenticated_user_id: AuthenticatedUserId,
