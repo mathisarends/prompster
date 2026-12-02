@@ -5,7 +5,7 @@ from uuid import UUID
 
 from agent import InputImage, UserCurationEventType, UserEvent
 
-from backend.features.session.application.ports import MessageAttachmentStore
+from backend.features.session.application import MessageAttachmentStore
 from backend.features.session.domain import (
     ImageAttachment,
     Session,
@@ -16,7 +16,7 @@ from backend.features.session.domain import (
 )
 from backend.features.session.infrastructure.agent_input import (
     AgentInput,
-    AgentInputBuilder,
+    BuildAgentInput,
 )
 
 _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)
@@ -30,7 +30,7 @@ class _AttachmentStore:
 
 def _build(session: Session) -> AgentInput:
     store = cast(MessageAttachmentStore, _AttachmentStore())
-    return asyncio.run(AgentInputBuilder(store).build(session=session))
+    return asyncio.run(BuildAgentInput(store)(session=session))
 
 
 def test_trailing_user_message_is_the_input_with_its_deck_changes() -> None:

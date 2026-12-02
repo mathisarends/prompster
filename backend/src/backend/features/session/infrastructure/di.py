@@ -6,50 +6,48 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from backend.features.llm.application import ChatModels
 from backend.features.llm.domain import LLMRegistry
-from backend.features.oauth_connections.application import SpotifyTokenService
+from backend.features.oauth_connections.application import GetSpotifyAccessToken
 from backend.features.session.application import (
-    ImageAttachmentService,
-    SessionConversationService,
-    SessionImageUrlResolver,
-    SessionPlaylistExporter,
-    SessionService,
-    SessionSpotifyPlaylistExporter,
-)
-from backend.features.session.application.ports import (
     ActiveSessionRunStore,
+    Conversation,
+    ExportPlaylistPdf,
     MessageAttachmentStore,
     PlaylistDeckGenerator,
     PlaylistMetadataGenerator,
+    ResolveImageUrls,
     SessionRunner,
+    SessionService,
     SessionSummaryQuery,
     SessionTitleGenerator,
+    SpotifyExport,
+    StashImage,
 )
 from backend.features.session.domain import SessionRepository
 from backend.features.session.infrastructure.active_run_store import (
     SqlActiveSessionRunStore,
 )
-from backend.features.session.infrastructure.agent_checkpoint_store import (
-    SqlAgentCheckpointStore,
-)
-from backend.features.session.infrastructure.agent_input import AgentInputBuilder
-from backend.features.session.infrastructure.message_attachment_store import (
+from backend.features.session.infrastructure.agent_input import BuildAgentInput
+from backend.features.session.infrastructure.attachments import (
     StorageMessageAttachmentStore,
 )
-from backend.features.session.infrastructure.playlist_deck_generator import (
+from backend.features.session.infrastructure.checkpoints import (
+    SqlAgentCheckpointStore,
+)
+from backend.features.session.infrastructure.deck_pdf import (
     PdfPlaylistDeckGenerator,
 )
-from backend.features.session.infrastructure.playlist_metadata_generator import (
+from backend.features.session.infrastructure.metadata import (
     LLMPlaylistMetadataGenerator,
 )
 from backend.features.session.infrastructure.repository import SqlSessionRepository
-from backend.features.session.infrastructure.session_runner import (
+from backend.features.session.infrastructure.runner import (
     AgentRuntimeRegistry,
     AgentSessionRunner,
 )
-from backend.features.session.infrastructure.session_summary_query import (
+from backend.features.session.infrastructure.summary import (
     SqlSessionSummaryQuery,
 )
-from backend.features.session.infrastructure.title_generator import (
+from backend.features.session.infrastructure.titles import (
     LLMSessionTitleGenerator,
 )
 from backend.features.spotify.application import SpotifyPlaylistCreator
@@ -73,11 +71,11 @@ class SessionProvider(Provider):
         return StorageMessageAttachmentStore(storage_backend=storage_backend)
 
     @provide(scope=Scope.APP)
-    def provide_agent_input_builder(
+    def provide_build_agent_input(
         self,
         message_attachment_store: MessageAttachmentStore,
-    ) -> AgentInputBuilder:
-        return AgentInputBuilder(message_attachment_store=message_attachment_store)
+    ) -> BuildAgentInput:
+        return BuildAgentInput(message_attachment_store=message_attachment_store)
 
     @provide(scope=Scope.APP)
     def provide_agent_checkpoint_store(
@@ -103,7 +101,7 @@ class SessionProvider(Provider):
         llm: Model,
         chat_models: ChatModels,
         spotify: SpotifyClient,
-        input_builder: AgentInputBuilder,
+        input_builder: BuildAgentInput,
         checkpoints: SqlAgentCheckpointStore,
         *,
         active_runs: ActiveSessionRunStore,
@@ -133,7 +131,7 @@ class SessionProvider(Provider):
         return SqlSessionSummaryQuery(session=session)
 
     @provide(scope=Scope.REQUEST)
-    def provide_session_management_service(
+    def provide_session_service(
         self,
         session_repository: SessionRepository,
         session_summary_query: SessionSummaryQuery,
@@ -146,32 +144,32 @@ class SessionProvider(Provider):
         )
 
     @provide(scope=Scope.REQUEST)
-    def provide_image_attachment_service(
+    def provide_stash_image(
         self,
         message_attachment_store: MessageAttachmentStore,
-    ) -> ImageAttachmentService:
-        return ImageAttachmentService(
+    ) -> StashImage:
+        return StashImage(
             message_attachment_store=message_attachment_store,
         )
 
     @provide(scope=Scope.REQUEST)
-    def provide_session_image_url_resolver(
+    def provide_resolve_image_urls(
         self,
         message_attachment_store: MessageAttachmentStore,
-    ) -> SessionImageUrlResolver:
-        return SessionImageUrlResolver(
+    ) -> ResolveImageUrls:
+        return ResolveImageUrls(
             message_attachment_store=message_attachment_store,
         )
 
     @provide(scope=Scope.REQUEST)
-    def provide_session_conversation_service(
+    def provide_conversation(
         self,
         session_repository: SessionRepository,
         runner: SessionRunner,
         message_attachment_store: MessageAttachmentStore,
         title_generator: SessionTitleGenerator,
-    ) -> SessionConversationService:
-        return SessionConversationService(
+    ) -> Conversation:
+        return Conversation(
             session_repository=session_repository,
             runner=runner,
             message_attachment_store=message_attachment_store,
@@ -179,13 +177,13 @@ class SessionProvider(Provider):
         )
 
     @provide(scope=Scope.REQUEST)
-    def provide_session_playlist_exporter(
+    def provide_export_playlist_pdf(
         self,
         session_repository: SessionRepository,
         playlist_deck_generator: PlaylistDeckGenerator,
         storage_backend: ObjectStorage,
-    ) -> SessionPlaylistExporter:
-        return SessionPlaylistExporter(
+    ) -> ExportPlaylistPdf:
+        return ExportPlaylistPdf(
             session_repository=session_repository,
             playlist_deck_generator=playlist_deck_generator,
             storage_backend=storage_backend,
@@ -205,18 +203,18 @@ class SessionProvider(Provider):
         return LLMPlaylistMetadataGenerator(llm=llm)
 
     @provide(scope=Scope.REQUEST)
-    def provide_session_spotify_playlist_exporter(
+    def provide_spotify_export(
         self,
         session_repository: SessionRepository,
         user_repository: UserRepository,
         metadata_generator: PlaylistMetadataGenerator,
         spotify_playlist_creator: SpotifyPlaylistCreator,
-        spotify_token_service: SpotifyTokenService,
-    ) -> SessionSpotifyPlaylistExporter:
-        return SessionSpotifyPlaylistExporter(
+        get_spotify_access_token: GetSpotifyAccessToken,
+    ) -> SpotifyExport:
+        return SpotifyExport(
             session_repository=session_repository,
             user_repository=user_repository,
             metadata_generator=metadata_generator,
             spotify_playlist_creator=spotify_playlist_creator,
-            spotify_token_service=spotify_token_service,
+            get_spotify_access_token=get_spotify_access_token,
         )

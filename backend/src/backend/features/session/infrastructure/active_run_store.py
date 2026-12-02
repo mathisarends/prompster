@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from backend.features.session.application.ports import ActiveSessionRunStore
+from backend.features.session.application import ActiveSessionRunStore
 from backend.platform.database import ActiveSessionRunModel
 
 

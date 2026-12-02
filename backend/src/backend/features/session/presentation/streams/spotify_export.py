@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import Field
 from spotifyify import RetryEvent
 
-from backend.features.session.application import SessionSpotifyPlaylistExporter
+from backend.features.session.application import SpotifyExport
 from backend.features.session.presentation.mapper import (
     to_spotify_playlist_export_response,
 )
@@ -44,7 +44,7 @@ type SpotifyExportEvent = Annotated[
 
 
 async def spotify_export_events(
-    exporter: SessionSpotifyPlaylistExporter,
+    exporter: SpotifyExport,
     *,
     session_id: UUID,
     user_id: UUID,

@@ -4,9 +4,9 @@ from fastapi import Query, Response, status
 from fastapi_canon import APIRouter, CanonResponse, Inject
 
 from backend.features.session.application import (
-    SessionConversationService,
-    SessionImageUrlResolver,
-    SessionPlaylistExporter,
+    Conversation,
+    ExportPlaylistPdf,
+    ResolveImageUrls,
     SessionService,
 )
 from backend.features.session.presentation.errors import (
@@ -87,13 +87,13 @@ async def get_session_by_id(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     service: Inject[SessionService],
-    image_url_resolver: Inject[SessionImageUrlResolver],
+    resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
     session = await service.get_by_id(
         session_id=session_id,
         user_id=current_user.id,
     )
-    image_urls_by_storage_key = await image_url_resolver.resolve(session=session)
+    image_urls_by_storage_key = await resolve_image_urls(session=session)
     return to_session_response(
         session,
         image_urls_by_storage_key=image_urls_by_storage_key,
@@ -109,12 +109,12 @@ async def get_session_by_id(
 async def create_session(
     current_user: Inject[AuthenticatedUser],
     service: Inject[SessionService],
-    image_url_resolver: Inject[SessionImageUrlResolver],
+    resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
     session = await service.create(
         owner_id=current_user.id,
     )
-    image_urls_by_storage_key = await image_url_resolver.resolve(session=session)
+    image_urls_by_storage_key = await resolve_image_urls(session=session)
     return to_session_response(
         session,
         image_urls_by_storage_key=image_urls_by_storage_key,
@@ -136,8 +136,8 @@ async def submit_onboarding_answer(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     body: SubmitOnboardingAnswerRequest,
-    service: Inject[SessionConversationService],
-    image_url_resolver: Inject[SessionImageUrlResolver],
+    service: Inject[Conversation],
+    resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
     session = await service.submit_onboarding_answer(
         session_id=session_id,
@@ -146,7 +146,7 @@ async def submit_onboarding_answer(
         answer=body.answer,
         answers=body.answers,
     )
-    image_urls_by_storage_key = await image_url_resolver.resolve(session=session)
+    image_urls_by_storage_key = await resolve_image_urls(session=session)
     return to_session_response(
         session,
         image_urls_by_storage_key=image_urls_by_storage_key,
@@ -165,7 +165,7 @@ async def submit_onboarding_answer(
 async def stop_message(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
-    service: Inject[SessionConversationService],
+    service: Inject[Conversation],
 ) -> Response:
     await service.stop_message(
         session_id=session_id,
@@ -186,7 +186,7 @@ async def stop_message(
 async def pause_message(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
-    service: Inject[SessionConversationService],
+    service: Inject[Conversation],
 ) -> Response:
     await service.pause_message(
         session_id=session_id,
@@ -207,7 +207,7 @@ async def pause_message(
 async def resume_message(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
-    service: Inject[SessionConversationService],
+    service: Inject[Conversation],
 ) -> Response:
     await service.resume_message(
         session_id=session_id,
@@ -323,14 +323,14 @@ async def restore_session_user_curation_event(
     event_id: UUID,
     current_user: Inject[AuthenticatedUser],
     service: Inject[SessionService],
-    image_url_resolver: Inject[SessionImageUrlResolver],
+    resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
     session = await service.restore_user_curation_event(
         session_id=session_id,
         user_id=current_user.id,
         event_id=event_id,
     )
-    image_urls_by_storage_key = await image_url_resolver.resolve(session=session)
+    image_urls_by_storage_key = await resolve_image_urls(session=session)
     return to_session_response(
         session,
         image_urls_by_storage_key=image_urls_by_storage_key,
@@ -354,10 +354,10 @@ async def restore_session_user_curation_event(
 async def export_session_playlist(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
-    exporter: Inject[SessionPlaylistExporter],
+    export_playlist_pdf: Inject[ExportPlaylistPdf],
     pages: int | None = Query(default=None, ge=1, le=100),
 ) -> Response:
-    pdf = await exporter.export(
+    pdf = await export_playlist_pdf(
         session_id=session_id,
         user_id=current_user.id,
         page_limit=pages,
@@ -386,14 +386,14 @@ async def update_session(
     current_user: Inject[AuthenticatedUser],
     body: SessionUpdateRequest,
     service: Inject[SessionService],
-    image_url_resolver: Inject[SessionImageUrlResolver],
+    resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
     session = await service.update(
         session_id=session_id,
         user_id=current_user.id,
         title=body.title,
     )
-    image_urls_by_storage_key = await image_url_resolver.resolve(session=session)
+    image_urls_by_storage_key = await resolve_image_urls(session=session)
     return to_session_response(
         session,
         image_urls_by_storage_key=image_urls_by_storage_key,
@@ -414,13 +414,13 @@ async def star_session(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     service: Inject[SessionService],
-    image_url_resolver: Inject[SessionImageUrlResolver],
+    resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
     session = await service.star(
         session_id=session_id,
         user_id=current_user.id,
     )
-    image_urls_by_storage_key = await image_url_resolver.resolve(session=session)
+    image_urls_by_storage_key = await resolve_image_urls(session=session)
     return to_session_response(
         session,
         image_urls_by_storage_key=image_urls_by_storage_key,
@@ -441,13 +441,13 @@ async def unstar_session(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     service: Inject[SessionService],
-    image_url_resolver: Inject[SessionImageUrlResolver],
+    resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
     session = await service.unstar(
         session_id=session_id,
         user_id=current_user.id,
     )
-    image_urls_by_storage_key = await image_url_resolver.resolve(session=session)
+    image_urls_by_storage_key = await resolve_image_urls(session=session)
     return to_session_response(
         session,
         image_urls_by_storage_key=image_urls_by_storage_key,

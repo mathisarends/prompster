@@ -3,8 +3,8 @@ from fastapi.responses import RedirectResponse
 from fastapi_canon import APIRouter, CanonResponse, Inject
 
 from backend.features.oauth_connections.application import (
+    GetSpotifyAccessToken,
     SpotifyOAuthConnectionService,
-    SpotifyTokenService,
 )
 from backend.features.oauth_connections.presentation.errors import (
     SPOTIFY_CONNECTION_NOT_FOUND_ERROR,
@@ -81,11 +81,11 @@ async def spotify_disconnect(
 async def spotify_get_access_token(
     current_user: Inject[AuthenticatedUser],
     response: Response,
-    token_service: Inject[SpotifyTokenService],
+    token_service: Inject[GetSpotifyAccessToken],
 ) -> SpotifyAccessTokenResponse:
     response.headers["Cache-Control"] = "no-store"
 
-    access_token = await token_service.get_valid_access_token(
+    access_token = await token_service(
         user_id=current_user.id,
     )
 

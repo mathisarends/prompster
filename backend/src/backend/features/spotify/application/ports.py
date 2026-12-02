@@ -1,9 +1,9 @@
 from abc import ABC, abstractmethod
 
 from backend.features.spotify.domain import (
-    SpotifySearchType,
-    SpotifyTrack,
-    SpotifyUnifiedSearchResult,
+    SearchResult,
+    SearchType,
+    Track,
 )
 
 
@@ -14,13 +14,13 @@ class SpotifySearchGateway(ABC):
         *,
         query: str,
         limit: int = 20,
-        types: set[SpotifySearchType] | None = None,
+        types: set[SearchType] | None = None,
         requester_id: str | None = None,
-    ) -> SpotifyUnifiedSearchResult:
+    ) -> SearchResult:
         raise NotImplementedError
 
     @abstractmethod
-    async def get_track_by_id(self, *, track_id: str) -> SpotifyTrack | None:
+    async def get_track_by_id(self, *, track_id: str) -> Track | None:
         raise NotImplementedError
 
 

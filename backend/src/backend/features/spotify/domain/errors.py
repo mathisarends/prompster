@@ -1,10 +1,10 @@
-class InvalidSpotifyTrackUriError(Exception):
+class InvalidTrackUriError(Exception):
     pass
 
 
-class SpotifyTrackNotFoundError(Exception):
+class TrackNotFoundError(Exception):
     pass
 
 
-class SpotifyTrackYearMissingError(Exception):
+class TrackYearMissingError(Exception):
     pass

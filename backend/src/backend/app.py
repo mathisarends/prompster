@@ -7,16 +7,16 @@ from starlette.middleware import Middleware
 
 from backend._logging import setup_logging
 from backend.env import EnvSettings, LoggingLevelSettings
-from backend.features.auth.compose import feature as auth_feature
-from backend.features.health.compose import feature as health_feature
+from backend.features.auth.feature import feature as auth_feature
+from backend.features.health.feature import feature as health_feature
 from backend.features.health.presentation import health_router
-from backend.features.llm.compose import feature as llm_feature
-from backend.features.oauth_connections.compose import (
+from backend.features.llm.feature import feature as llm_feature
+from backend.features.oauth_connections.feature import (
     feature as oauth_connections_feature,
 )
-from backend.features.session.compose import feature as session_feature
-from backend.features.spotify.compose import feature as spotify_feature
-from backend.features.user.compose import feature as user_feature
+from backend.features.session.feature import feature as session_feature
+from backend.features.spotify.feature import feature as spotify_feature
+from backend.features.user.feature import feature as user_feature
 from backend.lifespan import lifespan
 from backend.platform.database.di import create_database
 from backend.platform.database.settings import DatabaseSettings

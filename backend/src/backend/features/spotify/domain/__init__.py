@@ -1,25 +1,23 @@
+from backend.features.spotify.domain.catalog import Artist, Playlist, Track
 from backend.features.spotify.domain.errors import (
-    InvalidSpotifyTrackUriError,
-    SpotifyTrackNotFoundError,
-    SpotifyTrackYearMissingError,
+    InvalidTrackUriError,
+    TrackNotFoundError,
+    TrackYearMissingError,
 )
-from backend.features.spotify.domain.models import (
-    DEFAULT_SPOTIFY_SEARCH_TYPES,
-    SpotifyArtist,
-    SpotifyPlaylist,
-    SpotifySearchType,
-    SpotifyTrack,
-    SpotifyUnifiedSearchResult,
+from backend.features.spotify.domain.search import (
+    DEFAULT_SEARCH_TYPES,
+    SearchResult,
+    SearchType,
 )
 
 __all__ = [
-    "DEFAULT_SPOTIFY_SEARCH_TYPES",
-    "InvalidSpotifyTrackUriError",
-    "SpotifyArtist",
-    "SpotifyPlaylist",
-    "SpotifySearchType",
-    "SpotifyTrack",
-    "SpotifyTrackNotFoundError",
-    "SpotifyTrackYearMissingError",
-    "SpotifyUnifiedSearchResult",
+    "DEFAULT_SEARCH_TYPES",
+    "InvalidTrackUriError",
+    "Artist",
+    "Playlist",
+    "SearchType",
+    "Track",
+    "TrackNotFoundError",
+    "TrackYearMissingError",
+    "SearchResult",
 ]

@@ -23,7 +23,7 @@ from pydantic_ai.settings import ModelSettings
 
 from backend.features.llm.application import ChatModels
 from backend.features.llm.domain import LLMModelInfo, LLMProvider
-from backend.features.llm.infrastructure.credentials import LLMCredentials
+from backend.features.llm.infrastructure.settings import LLMCredentials
 
 _REQUEST_TIMEOUT_SECONDS = 60.0
 

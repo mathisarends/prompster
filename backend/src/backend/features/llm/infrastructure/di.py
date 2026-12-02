@@ -7,10 +7,10 @@ from pydantic_ai.models import Model
 from backend.features.llm.application import ChatModels
 from backend.features.llm.domain import LLMRegistry
 from backend.features.llm.infrastructure.chat_models import LLMChatModels
-from backend.features.llm.infrastructure.credentials import LLMCredentials
 from backend.features.llm.infrastructure.model_registry_loader import (
     load_llm_registry,
 )
+from backend.features.llm.infrastructure.settings import LLMCredentials
 
 _LLM_CONFIG_PATH = Path(__file__).parents[1] / "models.yml"
 

@@ -6,7 +6,7 @@ from uuid import UUID
 
 from agent import InputImage, UserCurationEventType, UserEvent
 
-from backend.features.session.application.ports import MessageAttachmentStore
+from backend.features.session.application import MessageAttachmentStore
 from backend.features.session.domain import (
     AssistantMessage,
     Session,
@@ -30,13 +30,13 @@ class AgentInput:
     transcript: str | None = None
 
 
-class AgentInputBuilder:
+class BuildAgentInput:
     """Builds the agent input from the session's trailing user message."""
 
     def __init__(self, message_attachment_store: MessageAttachmentStore) -> None:
         self._message_attachment_store = message_attachment_store
 
-    async def build(self, *, session: Session) -> AgentInput:
+    async def __call__(self, *, session: Session) -> AgentInput:
         entries = session.entries
         message = entries[-1] if entries else None
         if not isinstance(message, UserMessage):

@@ -17,15 +17,13 @@ from fastapi_canon.integrations.websockets.testing import (
 
 from backend.env import EnvSettings
 from backend.features.session.application import (
-    SessionAssistantMessageChunk,
-    SessionConversationService,
-    SessionSpotifyPlaylistExporter,
-)
-from backend.features.session.application.ports import (
+    Conversation,
     MessageAttachmentStore,
+    SessionAssistantMessageChunk,
     SessionRunner,
     SessionRunnerAssistantMessageChunk,
     SessionTitleGenerator,
+    SpotifyExport,
 )
 from backend.features.session.domain import (
     PendingToolCallsError,
@@ -75,12 +73,12 @@ def _tokens(expires_at: datetime | None = None) -> TokenIssuer:
 
 
 def _conversation(factory: Callable[[], object]) -> Provider:
-    class Conversation(Provider):
+    class ConversationProvider(Provider):
         @provide(scope=Scope.REQUEST)
-        def conversations(self) -> SessionConversationService:
-            return cast(SessionConversationService, factory())
+        def conversations(self) -> Conversation:
+            return cast(Conversation, factory())
 
-    return Conversation()
+    return ConversationProvider()
 
 
 def _app(conversation: Provider, tokens: TokenIssuer | None = None) -> FastAPI:
@@ -102,8 +100,8 @@ def _app(conversation: Provider, tokens: TokenIssuer | None = None) -> FastAPI:
             return EnvSettings(frontend_base_url=_ORIGIN)
 
         @provide(scope=Scope.REQUEST)
-        def exporter(self) -> SessionSpotifyPlaylistExporter:
-            return Mock(spec=SessionSpotifyPlaylistExporter)
+        def exporter(self) -> SpotifyExport:
+            return Mock(spec=SpotifyExport)
 
     feature = Feature(
         name="session",
@@ -292,7 +290,7 @@ def test_cancelling_the_stream_closes_runner_and_awaits_title_task() -> None:
     title_generator.generate.side_effect = generate_title
     app = _app(
         _conversation(
-            lambda: SessionConversationService(
+            lambda: Conversation(
                 session_repository=repository,
                 runner=runner,
                 message_attachment_store=Mock(spec=MessageAttachmentStore),
@@ -337,10 +335,10 @@ def test_stream_owns_its_dependency_scope_until_the_stream_ends() -> None:
 
     class Scoped(Provider):
         @provide(scope=Scope.REQUEST)
-        async def conversation(self) -> AsyncIterator[SessionConversationService]:
+        async def conversation(self) -> AsyncIterator[Conversation]:
             lifecycle.append("scope_opened")
             try:
-                yield cast(SessionConversationService, Streaming())
+                yield cast(Conversation, Streaming())
             finally:
                 lifecycle.append("scope_closed")
 

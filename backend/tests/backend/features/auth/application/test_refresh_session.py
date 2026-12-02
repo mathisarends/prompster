@@ -4,7 +4,7 @@ from uuid import UUID
 import pytest
 
 from backend.features.auth.application import (
-    SessionRefresher,
+    RefreshSession,
 )
 from backend.features.user.domain import (
     AuthIdentity,
@@ -73,17 +73,17 @@ class _TokenIssuerStub(TokenIssuer):
         token: str,
         expected_type: TokenType = TokenType.ACCESS,
     ) -> TokenPayload:
-        raise AssertionError("validate is not used in SessionRefresher tests")
+        raise AssertionError("validate is not used in RefreshSession tests")
 
 
-class TestSessionRefresher:
+class TestRefreshSession:
     def test_handle_raises_when_user_does_not_exist(self) -> None:
         repository = _UserRepositoryStub(user=None)
         issuer = _TokenIssuerStub(AuthSession(access_token="a", refresh_token="r"))
-        handler = SessionRefresher(user_repository=repository, token_issuer=issuer)
+        handler = RefreshSession(user_repository=repository, token_issuer=issuer)
 
         with pytest.raises(SessionInvalidError, match="Invalid user"):
-            asyncio.run(handler.refresh(user_id=UUID(int=1)))
+            asyncio.run(handler(user_id=UUID(int=1)))
 
     def test_handle_returns_new_auth_session_for_existing_user(self) -> None:
         user = User.create(
@@ -92,9 +92,9 @@ class TestSessionRefresher:
         expected_session = AuthSession(access_token="access", refresh_token="refresh")
         repository = _UserRepositoryStub(user=user)
         issuer = _TokenIssuerStub(expected_session)
-        handler = SessionRefresher(user_repository=repository, token_issuer=issuer)
+        handler = RefreshSession(user_repository=repository, token_issuer=issuer)
 
-        result = asyncio.run(handler.refresh(user_id=user.id))
+        result = asyncio.run(handler(user_id=user.id))
 
         assert result == expected_session
         assert repository.received_user_id == user.id

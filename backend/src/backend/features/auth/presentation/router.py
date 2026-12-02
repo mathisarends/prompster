@@ -5,7 +5,7 @@ from fastapi_canon import APIRouter, CanonResponse, Inject
 from backend.env import EnvSettings
 from backend.features.auth.application import (
     GoogleOAuthFlow,
-    SessionRefresher,
+    RefreshSession,
     SpotifyOAuthFlow,
 )
 from backend.features.auth.presentation.cookies import AuthCookies
@@ -188,9 +188,9 @@ async def logout(
 async def refresh(
     refreshing_user: Inject[RefreshingUser],
     response: Response,
-    session_refresher: Inject[SessionRefresher],
+    refresh_session: Inject[RefreshSession],
     auth_cookies: Inject[AuthCookies],
 ) -> None:
-    new_session = await session_refresher.refresh(user_id=refreshing_user.id)
+    new_session = await refresh_session(user_id=refreshing_user.id)
 
     auth_cookies.set(response, new_session)

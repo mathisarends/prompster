@@ -3,28 +3,26 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.env import EnvSettings
 from backend.features.auth.application import SpotifyLoginProvider
-from backend.features.auth.infrastructure import AuthSettings, OAuthStateSettings
+from backend.features.auth.infrastructure import JwtSettings, OAuthStateSettings
 from backend.features.oauth_connections.application import (
+    GetSpotifyAccessToken,
     SpotifyAccountLoginProvider,
     SpotifyOAuthConnectionService,
     SpotifyOAuthProvider,
-    SpotifyTokenService,
 )
 from backend.features.oauth_connections.domain import OAuthConnectionRepository
-from backend.features.oauth_connections.infrastructure.fernet_token_cypher import (
+from backend.features.oauth_connections.infrastructure.cipher import (
     FernetOAuthTokenCipher,
-)
-from backend.features.oauth_connections.infrastructure.oauth_token_cipher import (
     OAuthTokenCipher,
+)
+from backend.features.oauth_connections.infrastructure.client import (
+    SpotifyOAuthClient,
 )
 from backend.features.oauth_connections.infrastructure.repository import (
     SqlOAuthConnectionRepository,
 )
-from backend.features.oauth_connections.infrastructure.spotify_auth_settings import (
+from backend.features.oauth_connections.infrastructure.settings import (
     SpotifyAuthSettings,
-)
-from backend.features.oauth_connections.infrastructure.spotify_oauth_client import (
-    SpotifyOAuthClient,
 )
 from backend.features.oauth_connections.presentation.spotify_oauth_state_cookies import (
     SpotifyOAuthStateCookies,
@@ -92,8 +90,8 @@ class OAuthConnectionsProvider(Provider):
         self,
         repo: OAuthConnectionRepository,
         provider: SpotifyOAuthProvider,
-    ) -> SpotifyTokenService:
-        return SpotifyTokenService(
+    ) -> GetSpotifyAccessToken:
+        return GetSpotifyAccessToken(
             connection_repository=repo,
             spotify_oauth_provider=provider,
         )
@@ -101,7 +99,7 @@ class OAuthConnectionsProvider(Provider):
     @provide(scope=Scope.REQUEST)
     def provide_spotify_oauth_state_cookies(
         self,
-        auth_settings: AuthSettings,
+        jwt_settings: JwtSettings,
         spotify_auth_settings: SpotifyAuthSettings,
         oauth_state_settings: OAuthStateSettings,
         env_config: EnvSettings,
@@ -109,7 +107,7 @@ class OAuthConnectionsProvider(Provider):
         return SpotifyOAuthStateCookies(
             cookie_name=spotify_auth_settings.state_cookie_name,
             ttl_seconds=oauth_state_settings.ttl_seconds,
-            signing_secret=auth_settings.jwt_secret.get_secret_value(),
+            signing_secret=jwt_settings.jwt_secret.get_secret_value(),
             frontend_base_url=env_config.frontend_base_url,
             env_config=env_config,
         )

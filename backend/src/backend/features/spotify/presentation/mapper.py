@@ -1,8 +1,8 @@
 from backend.features.spotify.domain import (
-    SpotifyArtist,
-    SpotifyPlaylist,
-    SpotifyTrack,
-    SpotifyUnifiedSearchResult,
+    Artist,
+    Playlist,
+    SearchResult,
+    Track,
 )
 from backend.features.spotify.presentation.schemas import (
     SpotifyArtistResponse,
@@ -13,7 +13,7 @@ from backend.features.spotify.presentation.schemas import (
 
 
 def to_spotify_unified_search_response(
-    search_result: SpotifyUnifiedSearchResult,
+    search_result: SearchResult,
 ) -> SpotifyUnifiedSearchResponse:
     tracks = [_to_spotify_track_response(track) for track in search_result.tracks]
     playlists = [
@@ -27,7 +27,7 @@ def to_spotify_unified_search_response(
     )
 
 
-def _to_spotify_track_response(track: SpotifyTrack) -> SpotifyTrackResponse:
+def _to_spotify_track_response(track: Track) -> SpotifyTrackResponse:
     return SpotifyTrackResponse(
         id=track.id,
         title=track.title,
@@ -39,7 +39,7 @@ def _to_spotify_track_response(track: SpotifyTrack) -> SpotifyTrackResponse:
     )
 
 
-def _to_spotify_playlist_response(playlist: SpotifyPlaylist) -> SpotifyPlaylistResponse:
+def _to_spotify_playlist_response(playlist: Playlist) -> SpotifyPlaylistResponse:
     return SpotifyPlaylistResponse(
         id=playlist.id,
         name=playlist.name,
@@ -49,7 +49,7 @@ def _to_spotify_playlist_response(playlist: SpotifyPlaylist) -> SpotifyPlaylistR
     )
 
 
-def _to_spotify_artist_response(artist: SpotifyArtist) -> SpotifyArtistResponse:
+def _to_spotify_artist_response(artist: Artist) -> SpotifyArtistResponse:
     return SpotifyArtistResponse(
         id=artist.id,
         name=artist.name,

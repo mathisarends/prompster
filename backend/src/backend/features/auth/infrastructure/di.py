@@ -7,21 +7,24 @@ from backend.env import EnvSettings
 from backend.features.auth.application import (
     GoogleOAuthFlow,
     GoogleOAuthProvider,
-    SessionRefresher,
+    RefreshSession,
     SpotifyLoginProvider,
     SpotifyOAuthFlow,
 )
-from backend.features.auth.infrastructure.auth_settings import AuthSettings
-from backend.features.auth.infrastructure.google_auth_settings import GoogleAuthSettings
-from backend.features.auth.infrastructure.google_oauth_client import GoogleOAuthClient
-from backend.features.auth.infrastructure.jwt_token_issuer import JwtTokenIssuer
-from backend.features.auth.infrastructure.oauth_state_settings import OAuthStateSettings
+from backend.features.auth.infrastructure.google import GoogleOAuthClient
+from backend.features.auth.infrastructure.jwt import JwtTokenIssuer
+from backend.features.auth.infrastructure.settings import (
+    AuthSettings,
+    GoogleAuthSettings,
+    JwtSettings,
+    OAuthStateSettings,
+)
 from backend.features.auth.presentation.cookies import AuthCookies
 from backend.features.auth.presentation.oauth_state_cookies import (
     GoogleOAuthStateCookies,
     SpotifyLoginOAuthStateCookies,
 )
-from backend.features.oauth_connections.infrastructure.spotify_auth_settings import (
+from backend.features.oauth_connections.infrastructure.settings import (
     SpotifyAuthSettings,
 )
 from backend.features.user.domain import UserRepository
@@ -43,18 +46,23 @@ class AuthProvider(Provider):
         return AuthSettings()
 
     @provide(scope=Scope.APP)
+    def provide_jwt_settings(self) -> JwtSettings:
+        return JwtSettings()
+
+    @provide(scope=Scope.APP)
     def provide_auth_cookie_settings(
         self,
         auth_settings: AuthSettings,
+        jwt_settings: JwtSettings,
     ) -> AuthCookieSettings:
         return AuthCookieSettings(
             access_token_name=auth_settings.access_token_cookie_name,
             refresh_token_name=auth_settings.jwt_refresh_token_cookie_name,
             access_token_max_age_seconds=(
-                auth_settings.jwt_access_token_expire_minutes * _SECONDS_PER_MINUTE
+                jwt_settings.jwt_access_token_expire_minutes * _SECONDS_PER_MINUTE
             ),
             refresh_token_max_age_seconds=(
-                auth_settings.jwt_refresh_token_expire_days * _SECONDS_PER_DAY
+                jwt_settings.jwt_refresh_token_expire_days * _SECONDS_PER_DAY
             ),
             same_site_dev=auth_settings.cookie_samesite_dev,
             same_site_prod=auth_settings.cookie_samesite_prod,
@@ -71,9 +79,9 @@ class AuthProvider(Provider):
     @provide(scope=Scope.APP)
     def provide_token_issuer(
         self,
-        auth_settings: AuthSettings,
+        jwt_settings: JwtSettings,
     ) -> TokenIssuer:
-        return JwtTokenIssuer(auth_settings=auth_settings)
+        return JwtTokenIssuer(jwt_settings=jwt_settings)
 
     @provide(scope=Scope.APP)
     def provide_google_oauth_provider(
@@ -115,7 +123,7 @@ class AuthProvider(Provider):
     @provide(scope=Scope.REQUEST)
     def provide_spotify_login_state_cookies(
         self,
-        auth_settings: AuthSettings,
+        jwt_settings: JwtSettings,
         spotify_auth_settings: SpotifyAuthSettings,
         oauth_state_settings: OAuthStateSettings,
         env_config: EnvSettings,
@@ -123,18 +131,18 @@ class AuthProvider(Provider):
         return SpotifyLoginOAuthStateCookies(
             cookie_name=spotify_auth_settings.login_state_cookie_name,
             ttl_seconds=oauth_state_settings.ttl_seconds,
-            signing_secret=auth_settings.jwt_secret.get_secret_value(),
+            signing_secret=jwt_settings.jwt_secret.get_secret_value(),
             frontend_base_url=env_config.frontend_base_url,
             env_config=env_config,
         )
 
     @provide(scope=Scope.REQUEST)
-    def provide_session_refresher(
+    def provide_refresh_session(
         self,
         user_repository: UserRepository,
         token_issuer: TokenIssuer,
-    ) -> SessionRefresher:
-        return SessionRefresher(
+    ) -> RefreshSession:
+        return RefreshSession(
             user_repository=user_repository,
             token_issuer=token_issuer,
         )
@@ -150,7 +158,7 @@ class AuthProvider(Provider):
     @provide(scope=Scope.REQUEST)
     def provide_google_oauth_state_cookies(
         self,
-        auth_settings: AuthSettings,
+        jwt_settings: JwtSettings,
         google_auth_settings: GoogleAuthSettings,
         oauth_state_settings: OAuthStateSettings,
         env_config: EnvSettings,
@@ -158,7 +166,7 @@ class AuthProvider(Provider):
         return GoogleOAuthStateCookies(
             cookie_name=google_auth_settings.state_cookie_name,
             ttl_seconds=oauth_state_settings.ttl_seconds,
-            signing_secret=auth_settings.jwt_secret.get_secret_value(),
+            signing_secret=jwt_settings.jwt_secret.get_secret_value(),
             frontend_base_url=env_config.frontend_base_url,
             env_config=env_config,
         )

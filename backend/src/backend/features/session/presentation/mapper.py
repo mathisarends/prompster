@@ -4,8 +4,6 @@ from backend.features.session.application import (
     ExportedSpotifyPlaylist,
     SessionImageAttachmentReference,
     SessionMessageAttachment,
-)
-from backend.features.session.application.ports import (
     SessionSummary,
 )
 from backend.features.session.domain import (

@@ -8,7 +8,7 @@ from backend.shared.authentication import (
 )
 
 
-class SessionRefresher:
+class RefreshSession:
     def __init__(
         self,
         user_repository: UserRepository,
@@ -17,7 +17,7 @@ class SessionRefresher:
         self._user_repository = user_repository
         self._token_issuer = token_issuer
 
-    async def refresh(self, *, user_id: UUID) -> AuthSession:
+    async def __call__(self, *, user_id: UUID) -> AuthSession:
         user = await self._user_repository.get_by_id(user_id=user_id)
         if user is None:
             raise SessionInvalidError("Invalid user")

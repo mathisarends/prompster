@@ -1,5 +1,5 @@
-from backend.features.oauth_connections.domain.oauth_connection import OAuthConnection
-from backend.features.oauth_connections.domain.oauth_connection_repository import (
+from backend.features.oauth_connections.domain.connection import OAuthConnection
+from backend.features.oauth_connections.domain.repository import (
     OAuthConnectionRepository,
 )
 

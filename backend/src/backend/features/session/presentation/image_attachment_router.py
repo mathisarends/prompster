@@ -4,10 +4,10 @@ from fastapi import File, UploadFile, status
 from fastapi_canon import APIRouter, Inject
 
 from backend.features.session.application import (
-    ImageAttachmentService,
+    MessageAttachmentStore,
     SessionImageAttachmentUpload,
+    StashImage,
 )
-from backend.features.session.application.ports import MessageAttachmentStore
 from backend.features.session.presentation.errors import (
     INVALID_IMAGE_ATTACHMENT_ERROR,
 )
@@ -35,12 +35,12 @@ image_attachment_router = APIRouter(
 )
 async def upload_image_attachment(
     current_user: Inject[AuthenticatedUser],
-    service: Inject[ImageAttachmentService],
+    stash_image: Inject[StashImage],
     attachment_store: Inject[MessageAttachmentStore],
     file: Annotated[UploadFile, File()],
 ) -> UploadedImageAttachmentResponse:
     content = await file.read()
-    image = await service.stash_image(
+    image = await stash_image(
         user_id=current_user.id,
         image=SessionImageAttachmentUpload(
             file_name=file.filename or "attachment",

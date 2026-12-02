@@ -9,13 +9,13 @@ from backend.features.spotify.application import (
     SpotifySearch,
     SpotifySearchGateway,
 )
-from backend.features.spotify.infrastructure.spotify_playlist_creator import (
-    SpotifyifyPlaylistCreator,
-)
-from backend.features.spotify.infrastructure.spotify_search import SpotifyifySearch
-from backend.features.spotify.infrastructure.spotify_search_cache import (
+from backend.features.spotify.infrastructure.cache import (
     SpotifySearchCache,
 )
+from backend.features.spotify.infrastructure.playlist import (
+    SpotifyifyPlaylistCreator,
+)
+from backend.features.spotify.infrastructure.search import SpotifyifySearch
 
 
 class SpotifyProvider(Provider):

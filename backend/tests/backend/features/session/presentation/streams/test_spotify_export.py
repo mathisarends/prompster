@@ -9,7 +9,7 @@ from spotifyify import RetryEvent
 
 from backend.features.session.application import (
     ExportedSpotifyPlaylist,
-    SessionSpotifyPlaylistExporter,
+    SpotifyExport,
 )
 from backend.features.session.domain import SessionPlaylistEmptyError
 from backend.features.session.presentation.streams.spotify_export import (
@@ -32,7 +32,7 @@ def make_retry() -> RetryEvent:
 
 @pytest.mark.parametrize("stage,execute_await_count", [("prepare", 0), ("execute", 1)])
 def test_export_failures_propagate_to_the_stream(stage, execute_await_count):
-    exporter = Mock(spec=SessionSpotifyPlaylistExporter)
+    exporter = Mock(spec=SpotifyExport)
     getattr(exporter, stage).side_effect = SessionPlaylistEmptyError("empty")
 
     async def collect():
@@ -50,7 +50,7 @@ def test_export_failures_propagate_to_the_stream(stage, execute_await_count):
 
 def test_export_stream_delivers_retries_and_final_playlist():
     session_id, user_id = UUID(int=3), UUID(int=4)
-    exporter = Mock(spec=SessionSpotifyPlaylistExporter)
+    exporter = Mock(spec=SpotifyExport)
     plan = object()
     exporter.prepare.return_value = plan
 
@@ -89,7 +89,7 @@ def test_export_stream_delivers_retries_and_final_playlist():
 
 
 def test_closing_export_stream_cancels_and_awaits_execution():
-    exporter = Mock(spec=SessionSpotifyPlaylistExporter)
+    exporter = Mock(spec=SpotifyExport)
     closed = False
 
     async def execute(_):

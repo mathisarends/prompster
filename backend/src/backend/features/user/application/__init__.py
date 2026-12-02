@@ -1,4 +1,4 @@
-from backend.features.user.application.user_service import (
+from backend.features.user.application.service import (
     UserDeleteInformation,
     UserService,
 )

@@ -1,6 +1,12 @@
+from backend.features.oauth_connections.application.access_token import (
+    GetSpotifyAccessToken,
+)
 from backend.features.oauth_connections.application.errors import (
     SpotifyConnectionNotFoundError,
     SpotifyTokenRevokedError,
+)
+from backend.features.oauth_connections.application.login import (
+    SpotifyAccountLoginProvider,
 )
 from backend.features.oauth_connections.application.ports import SpotifyOAuthProvider
 from backend.features.oauth_connections.application.schemas import (
@@ -8,14 +14,8 @@ from backend.features.oauth_connections.application.schemas import (
     SpotifyTokens,
     SpotifyUserProfile,
 )
-from backend.features.oauth_connections.application.spotify_login_provider import (
-    SpotifyAccountLoginProvider,
-)
-from backend.features.oauth_connections.application.spotify_oauth_connection_service import (
+from backend.features.oauth_connections.application.service import (
     SpotifyOAuthConnectionService,
-)
-from backend.features.oauth_connections.application.spotify_token_service import (
-    SpotifyTokenService,
 )
 
 __all__ = [
@@ -25,7 +25,7 @@ __all__ = [
     "SpotifyOAuthConnectionService",
     "SpotifyOAuthProvider",
     "SpotifyTokenRevokedError",
-    "SpotifyTokenService",
+    "GetSpotifyAccessToken",
     "SpotifyTokens",
     "SpotifyUserProfile",
 ]

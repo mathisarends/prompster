@@ -4,8 +4,8 @@ from fastapi_canon import APIRouter, Inject
 from fastapi_canon.integrations.websockets import RpcChannel
 
 from backend.features.session.application import (
-    SessionConversationService,
-    SessionSpotifyPlaylistExporter,
+    Conversation,
+    SpotifyExport,
 )
 from backend.features.session.presentation.errors import (
     INVALID_IMAGE_ATTACHMENT_ERROR,
@@ -49,7 +49,7 @@ session_channel = RpcChannel(
 async def send_message(
     params: SendMessageParams,
     current_user: Inject[AuthenticatedUser],
-    conversations: Inject[SessionConversationService],
+    conversations: Inject[Conversation],
 ) -> AsyncIterator[SessionStreamEvent]:
     """Send a message and stream the resulting session updates."""
     events = conversations.send_message(
@@ -70,7 +70,7 @@ async def send_message(
 async def complete_onboarding(
     params: CompleteOnboardingParams,
     current_user: Inject[AuthenticatedUser],
-    conversations: Inject[SessionConversationService],
+    conversations: Inject[Conversation],
 ) -> AsyncIterator[SessionStreamEvent]:
     """Complete onboarding and stream the resulting session updates."""
     events = conversations.complete_onboarding(
@@ -92,7 +92,7 @@ async def complete_onboarding(
 async def export_spotify(
     params: ExportSpotifyParams,
     current_user: Inject[AuthenticatedUser],
-    exporter: Inject[SessionSpotifyPlaylistExporter],
+    exporter: Inject[SpotifyExport],
 ) -> AsyncIterator[SpotifyExportEvent]:
     """Export the session playlist with retry updates and the final playlist."""
     events = spotify_export_events(

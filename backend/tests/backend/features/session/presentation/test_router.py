@@ -9,18 +9,16 @@ from fastapi import UploadFile
 from starlette.datastructures import Headers
 
 from backend.features.session.application import (
-    ImageAttachmentService,
-    SessionConversationService,
+    Conversation,
+    MessageAttachmentStore,
+    ResolveImageUrls,
     SessionEvent,
     SessionImageAttachmentReference,
     SessionImageAttachmentUpload,
-    SessionImageUrlResolver,
     SessionMessageAttachment,
     SessionService,
     StashedImageAttachment,
-)
-from backend.features.session.application.ports import (
-    MessageAttachmentStore,
+    StashImage,
     StoredAttachment,
 )
 from backend.features.session.domain import (
@@ -211,7 +209,7 @@ class _ImageAttachmentServiceStub:
         self.received_user_id: UUID | None = None
         self.received_upload: SessionImageAttachmentUpload | None = None
 
-    async def stash_image(
+    async def __call__(
         self,
         *,
         user_id: UUID,
@@ -266,9 +264,7 @@ class TestGetSessionByIdRoute:
                 session_id=session_id,
                 current_user=_signed_in(user_id),
                 service=cast(SessionService, service),
-                image_url_resolver=SessionImageUrlResolver(
-                    _MessageAttachmentStoreStub()
-                ),
+                resolve_image_urls=ResolveImageUrls(_MessageAttachmentStoreStub()),
             )
         )
 
@@ -311,7 +307,7 @@ class TestGetSessionByIdRoute:
                 session_id=session_id,
                 current_user=_signed_in(user_id),
                 service=cast(SessionService, service),
-                image_url_resolver=SessionImageUrlResolver(attachment_store),
+                resolve_image_urls=ResolveImageUrls(attachment_store),
             )
         )
 
@@ -334,9 +330,7 @@ class TestCreateSessionRoute:
             create_session(
                 current_user=_signed_in(user_id),
                 service=cast(SessionService, service),
-                image_url_resolver=SessionImageUrlResolver(
-                    _MessageAttachmentStoreStub()
-                ),
+                resolve_image_urls=ResolveImageUrls(_MessageAttachmentStoreStub()),
             )
         )
 
@@ -370,9 +364,7 @@ class TestRestoreUserCurationEventRoute:
                 event_id=event.id,
                 current_user=_signed_in(user_id),
                 service=cast(SessionService, service),
-                image_url_resolver=SessionImageUrlResolver(
-                    _MessageAttachmentStoreStub()
-                ),
+                resolve_image_urls=ResolveImageUrls(_MessageAttachmentStoreStub()),
             )
         )
 
@@ -394,7 +386,7 @@ class TestStopMessageRoute:
             stop_message(
                 session_id=session_id,
                 current_user=_signed_in(user_id),
-                service=cast(SessionConversationService, service),
+                service=cast(Conversation, service),
             )
         )
 
@@ -416,7 +408,7 @@ class TestUploadImageAttachmentRoute:
         response = asyncio.run(
             upload_image_attachment(
                 current_user=_signed_in(user_id),
-                service=cast(ImageAttachmentService, service),
+                stash_image=cast(StashImage, service),
                 attachment_store=cast(
                     MessageAttachmentStore, _MessageAttachmentStoreStub()
                 ),
@@ -449,10 +441,8 @@ class TestSubmitOnboardingAnswerRoute:
                     question_id=question_id,
                     answer="Freunde",
                 ),
-                service=cast(SessionConversationService, service),
-                image_url_resolver=SessionImageUrlResolver(
-                    _MessageAttachmentStoreStub()
-                ),
+                service=cast(Conversation, service),
+                resolve_image_urls=ResolveImageUrls(_MessageAttachmentStoreStub()),
             )
         )
 

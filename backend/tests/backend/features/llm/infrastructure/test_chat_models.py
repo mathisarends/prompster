@@ -21,7 +21,7 @@ from backend.features.llm.domain import (
     ReasoningEffort,
 )
 from backend.features.llm.infrastructure.chat_models import LLMChatModels
-from backend.features.llm.infrastructure.credentials import LLMCredentials
+from backend.features.llm.infrastructure.settings import LLMCredentials
 
 _CHAT_MODELS_MODULE = "backend.features.llm.infrastructure.chat_models"
 

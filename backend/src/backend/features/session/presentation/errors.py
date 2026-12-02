@@ -23,9 +23,9 @@ from backend.features.session.domain import (
     UserCurationEventNotFoundError,
 )
 from backend.features.spotify.domain import (
-    InvalidSpotifyTrackUriError,
-    SpotifyTrackNotFoundError,
-    SpotifyTrackYearMissingError,
+    InvalidTrackUriError,
+    TrackNotFoundError,
+    TrackYearMissingError,
 )
 
 SESSION_NOT_FOUND_ERROR = Error(
@@ -131,18 +131,18 @@ USER_CURATION_EVENT_MISSING_TRACK_YEAR_ERROR = Error(
     title="Curation event track year missing",
 )
 INVALID_SPOTIFY_TRACK_URI_ERROR = Error(
-    InvalidSpotifyTrackUriError,
+    InvalidTrackUriError,
     status=status.HTTP_400_BAD_REQUEST,
     code="invalid_spotify_track_uri",
     title="Invalid Spotify track URI",
 )
 SPOTIFY_TRACK_NOT_FOUND_ERROR = Error(
-    SpotifyTrackNotFoundError,
+    TrackNotFoundError,
     status=status.HTTP_404_NOT_FOUND,
     code="spotify_track_not_found",
 )
 SPOTIFY_TRACK_YEAR_MISSING_ERROR = Error(
-    SpotifyTrackYearMissingError,
+    TrackYearMissingError,
     status=status.HTTP_409_CONFLICT,
     code="spotify_track_year_missing",
     title="Spotify track release year missing",

@@ -165,7 +165,7 @@ rules:
   layout/redundant-module-name: off
   # Flags harmless reads of settings and SDK namespaces.
   complexity/excess-attribute-depth: off
-  # Named methods describe the domain better than __call__.
+  # Use __call__ for single-operation use cases and named methods for port contracts.
   idioms/prefer-callable-instance: off
   # Would force restating docstrings on self-explanatory methods.
   idioms/missing-interface-docstring: off

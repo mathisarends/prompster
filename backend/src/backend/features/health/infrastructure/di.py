@@ -2,7 +2,7 @@ from dishka import Provider, Scope, provide
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.features.health.application import ReadinessCheck
-from backend.features.health.infrastructure.database_readiness_check import (
+from backend.features.health.infrastructure.readiness import (
     DatabaseReadinessCheck,
 )
 

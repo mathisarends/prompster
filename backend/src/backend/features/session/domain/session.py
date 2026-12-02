@@ -5,26 +5,6 @@ from datetime import UTC, datetime
 from typing import Self
 from uuid import UUID, uuid4
 
-from backend.features.session.domain.entities import (
-    ArtistReference,
-    AssistantMessage,
-    CompletedCall,
-    FailedCall,
-    ImageAttachment,
-    OnboardingQuestion,
-    OnboardingQuestionSelectionMode,
-    PendingCall,
-    Playlist,
-    PlaylistReference,
-    PlaylistTrack,
-    SessionEntry,
-    ToolCallSequence,
-    ToolResultItem,
-    UserCurationEvent,
-    UserCurationEventType,
-    UserMessage,
-    UserMessageAttachment,
-)
 from backend.features.session.domain.errors import (
     ArtistReferenceNotFoundError,
     InvalidSessionPhaseTransitionError,
@@ -39,12 +19,42 @@ from backend.features.session.domain.errors import (
     UserCurationEventMissingTrackYearError,
     UserCurationEventNotFoundError,
 )
+from backend.features.session.domain.messages import (
+    AssistantMessage,
+    ImageAttachment,
+    UserCurationEvent,
+    UserCurationEventType,
+    UserMessage,
+    UserMessageAttachment,
+)
+from backend.features.session.domain.onboarding import (
+    OnboardingQuestion,
+    OnboardingQuestionSelectionMode,
+)
+from backend.features.session.domain.playlist import (
+    Playlist,
+    PlaylistTrack,
+)
+from backend.features.session.domain.references import (
+    ArtistReference,
+    PlaylistReference,
+)
+from backend.features.session.domain.tool_calls import (
+    CompletedCall,
+    FailedCall,
+    PendingCall,
+    ToolCallSequence,
+    ToolResultItem,
+)
 from backend.features.session.domain.views import Phase
 from backend.shared.ddd import Aggregate
 
 MAX_PLAYLIST_TRACKS = 50
 DECIDE_FOR_ME_OPTION = "Entscheide für mich"
 _PLAYLIST_FINGERPRINT_VERSION = 2
+
+
+type SessionEntry = UserMessage | AssistantMessage | ToolCallSequence
 
 
 class Session(Aggregate):
