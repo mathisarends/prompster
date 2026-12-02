@@ -10,6 +10,7 @@ resolution-markers = [
 members = [
     "agent",
     "backend",
+    "deck-pdf",
     "prompster",
 ]
 
@@ -138,13 +139,13 @@ dependencies = [
     { name = "alembic" },
     { name = "asyncpg" },
     { name = "cryptography" },
+    { name = "deck-pdf" },
     { name = "dishka" },
     { name = "fastapi" },
     { name = "fastapi-canon", extra = ["migrations", "postgres", "websockets"] },
     { name = "harnessed", extra = ["openai"] },
     { name = "httpx" },
     { name = "obstore" },
-    { name = "pillow" },
     { name = "pydantic", version = "2.13.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
     { name = "pydantic", version = "2.14.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
     { name = "pydantic-ai-slim", extra = ["openai"] },
@@ -152,11 +153,9 @@ dependencies = [
     { name = "pyjwt" },
     { name = "python-multipart" },
     { name = "pyyaml" },
-    { name = "qrcode", extra = ["pil"] },
     { name = "spotifyify" },
     { name = "sqlmodel" },
     { name = "tokenary" },
-    { name = "typst" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -174,24 +173,22 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.18.4" },
     { name = "asyncpg", specifier = ">=0.30.0" },
     { name = "cryptography", specifier = ">=45.0.7" },
+    { name = "deck-pdf", editable = "libs/deck_pdf" },
     { name = "dishka", specifier = ">=1.10.1" },
     { name = "fastapi", specifier = ">=0.165.0" },
     { name = "fastapi-canon", extras = ["websockets", "postgres", "migrations"], specifier = "==0.31.0" },
     { name = "harnessed", extras = ["openai"], git = "https://github.com/mathisarends/harnessed.git?rev=65d772032aad3e1f4318abd98d12366f323e8aca" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "obstore", specifier = ">=0.11.1" },
-    { name = "pillow", specifier = ">=12.2.0" },
     { name = "pydantic", specifier = ">=2.13.4" },
     { name = "pydantic-ai-slim", extras = ["openai"], specifier = ">=2.71.0" },
     { name = "pydantic-settings", specifier = ">=2.14.1" },
     { name = "pyjwt", specifier = ">=2.10.1" },
     { name = "python-multipart", specifier = ">=0.0.20" },
     { name = "pyyaml", specifier = ">=6.0.3" },
-    { name = "qrcode", extras = ["pil"], specifier = ">=8.2" },
     { name = "spotifyify", specifier = "==0.9.0" },
     { name = "sqlmodel", specifier = ">=0.0.38" },
     { name = "tokenary", specifier = ">=0.1.1" },
-    { name = "typst", specifier = ">=0.14.9" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.35.0" },
 ]
 
@@ -481,6 +478,33 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/b8/23/6e6f32143ab5d8b36ca848a502c4bcd477ae75b9e1677e3530d669062578/cryptography-48.0.0-cp39-abi3-win32.whl", hash = "sha256:77a2ccbbe917f6710e05ba9adaa25fb5075620bf3ea6fb751997875aff4ae4bd", size = 3279117, upload-time = "2026-05-04T22:59:12.019Z" },
     { url = "https://files.pythonhosted.org/packages/9d/9a/0fea98a70cf1749d41d738836f6349d97945f7c89433a259a6c2642eefeb/cryptography-48.0.0-cp39-abi3-win_amd64.whl", hash = "sha256:16cd65b9330583e4619939b3a3843eec1e6e789744bb01e7c7e2e62e33c239c8", size = 3792100, upload-time = "2026-05-04T22:59:14.884Z" },
 ]
+
+[[package]]
+name = "deck-pdf"
+version = "0.1.0"
+source = { editable = "libs/deck_pdf" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pillow" },
+    { name = "qrcode", extra = ["pil"] },
+    { name = "typst" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "pillow", specifier = ">=12.2.0" },
+    { name = "qrcode", extras = ["pil"], specifier = ">=8.2" },
+    { name = "typst", specifier = ">=0.14.9" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=9.0.3" }]
 
 [[package]]
 name = "dishka"

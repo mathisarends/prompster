@@ -12,8 +12,10 @@ RUN pip install uv
 
 COPY pyproject.toml uv.lock* ./
 COPY libs/agent/pyproject.toml libs/agent/README.md* libs/agent/
+COPY libs/deck_pdf/pyproject.toml libs/deck_pdf/README.md* libs/deck_pdf/
 COPY backend/pyproject.toml backend/README.md* backend/
 COPY libs/agent/src libs/agent/src
+COPY libs/deck_pdf/src libs/deck_pdf/src
 COPY backend/src backend/src
 
 RUN --mount=type=cache,target=/root/.cache/uv \
@@ -30,6 +32,7 @@ WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv
 
 COPY libs/agent/src ./libs/agent/src
+COPY libs/deck_pdf/src ./libs/deck_pdf/src
 COPY backend/src ./backend/src
 COPY backend/pyproject.toml ./backend/pyproject.toml
 COPY backend/migrations ./backend/migrations
@@ -41,4 +44,4 @@ ENV PYTHONPATH=/app/backend/src \
 EXPOSE 8000
 
 CMD ["sh", "-c", "uvicorn backend.main:app --host 0.0.0.0 --port 8000 \
-    $([ \"$RELOAD\" = 'true' ] && echo '--reload --reload-dir /app/backend/src --reload-dir /app/libs/agent/src')"]
+    $([ \"$RELOAD\" = 'true' ] && echo '--reload --reload-dir /app/backend/src --reload-dir /app/libs/agent/src --reload-dir /app/libs/deck_pdf/src')"]

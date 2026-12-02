@@ -1,8 +1,8 @@
 /**
  * Design rules shared by every music card. A card's colours come from one hue
  * and saturation taken from its album cover, and its medium from the release
- * year. The printable deck applies the same rules in the backend's
- * pdf_generator (cover_palette.py and deck.typ), so screen and print match.
+ * year. The printable deck applies the same rules in
+ * libs/deck_pdf (cover_palette.py and deck.typ), so screen and print match.
  */
 export type CoverPalette = { hue: number; saturation: number };
 

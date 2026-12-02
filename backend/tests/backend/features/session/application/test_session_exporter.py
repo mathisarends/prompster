@@ -127,7 +127,7 @@ class TestSessionPlaylistExporter:
         assert len(generator.received_tracks) == 1
         assert generator.received_tracks[0].title == "Insomnia"
         assert generator.received_tracks[0].artist_names == "Faithless"
-        assert generator.received_tracks[0].release_year == "1995"
+        assert generator.received_tracks[0].release_year == 1995
         assert (
             generator.received_tracks[0].spotify_url
             == "https://open.spotify.com/track/7uv632EkfwYhXoqf8rhYrg"

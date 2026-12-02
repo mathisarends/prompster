@@ -1,9 +1,7 @@
 import pytest
 from PIL import Image
 
-from backend.features.session.infrastructure.pdf_generator.cover_palette import (
-    CoverPalette,
-)
+from deck_pdf.cover_palette import CoverPalette
 
 
 class TestCoverPaletteFromImage:

@@ -29,6 +29,7 @@ services:
     volumes:
       - ./backend/src:/app/backend/src
       - ./libs/agent/src:/app/libs/agent/src
+      - ./libs/deck_pdf/src:/app/libs/deck_pdf/src
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:

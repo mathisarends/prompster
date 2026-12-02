@@ -81,6 +81,9 @@ jobs:
       - name: Run agent tests
         run: uv run --package agent pytest libs/agent/tests/ -v
 
+      - name: Run deck-pdf tests
+        run: uv run --package deck-pdf pytest libs/deck_pdf/tests/ -v
+
       - name: Check composition
         run: uv run --package backend fastapi-canon check composition --app backend.main:app --fail-on warning
 

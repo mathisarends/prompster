@@ -99,11 +99,10 @@ class SessionPlaylistExporter:
         return session
 
     def _to_deck_track(self, track: PlaylistTrack) -> PlaylistDeckTrack:
-        year = str(track.year) if track.year is not None else ""
         return PlaylistDeckTrack(
             title=track.title,
             artist_names=track.artist,
-            release_year=year,
+            release_year=track.year,
             spotify_url=_build_spotify_url(track),
             cover_url=track.cover_url,
         )

@@ -5,10 +5,7 @@ import httpx
 import pytest
 from PIL import Image
 
-from backend.features.session.infrastructure.pdf_generator.cover_art import (
-    CoverArt,
-    SpotifyCoverArtLoader,
-)
+from deck_pdf.cover_art import SPOTIFY_COVER_HOSTS, CoverArt, HttpCoverArtLoader
 
 _COVER_URL = "https://i.scdn.co/image/ab67616d0000b273cover"
 
@@ -32,11 +29,11 @@ class _CoverServer:
 
 def _load(server: _CoverServer, urls: list[str | None]) -> list[CoverArt | None]:
     transport = httpx.MockTransport(server)
-    loader = SpotifyCoverArtLoader(transport)
+    loader = HttpCoverArtLoader(SPOTIFY_COVER_HOSTS, transport)
     return asyncio.run(loader.load(urls))
 
 
-class TestSpotifyCoverArtLoader:
+class TestHttpCoverArtLoader:
     def test_load_returns_print_sized_jpeg_with_palette(self) -> None:
         response = httpx.Response(200, content=_jpeg((30, 60, 220)))
         server = _CoverServer(response)
@@ -79,7 +76,7 @@ class TestSpotifyCoverArtLoader:
             "https://169.254.169.254/latest/meta-data",
         ],
     )
-    def test_load_never_requests_urls_outside_spotify(self, url: str) -> None:
+    def test_load_never_requests_urls_outside_allowed_hosts(self, url: str) -> None:
         response = httpx.Response(200, content=_jpeg((220, 30, 30)))
         server = _CoverServer(response)
 
@@ -104,3 +101,15 @@ class TestSpotifyCoverArtLoader:
         covers = _load(server, [_COVER_URL])
 
         assert covers == [None]
+
+
+class TestCoverArtFromImageBytes:
+    def test_small_cover_keeps_its_size(self) -> None:
+        cover = CoverArt.from_image_bytes(_jpeg((220, 30, 30), edge=64))
+
+        assert cover is not None
+        with Image.open(io.BytesIO(cover.jpeg)) as image:
+            assert image.size == (64, 64)
+
+    def test_non_image_bytes_give_no_cover(self) -> None:
+        assert CoverArt.from_image_bytes(b"not an image") is None

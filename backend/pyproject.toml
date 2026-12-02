@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "agent",
+    "deck-pdf",
     "dishka>=1.10.1",
     "fastapi>=0.165.0",
     "httpx>=0.28.1",
@@ -24,9 +25,6 @@ dependencies = [
     "harnessed[openai] @ git+https://github.com/mathisarends/harnessed.git@65d772032aad3e1f4318abd98d12366f323e8aca",
     "pydantic-ai-slim[openai]>=2.71.0",
     "spotifyify==0.9.0",
-    "typst>=0.14.9",
-    "qrcode[pil]>=8.2",
-    "pillow>=12.2.0",
     "tokenary>=0.1.1",
     "python-multipart>=0.0.20",
     "fastapi-canon[websockets,postgres,migrations]==0.31.0",
@@ -72,3 +70,4 @@ skip_covered = true
 
 [tool.uv.sources]
 agent = { workspace = true }
+deck-pdf = { workspace = true }

@@ -1,3 +1,4 @@
+from deck_pdf import SPOTIFY_COVER_HOSTS, DeckRenderer, HttpCoverArtLoader
 from dishka import Provider, Scope, provide
 from pydantic_ai.models import Model
 from spotifyify import SpotifyClient
@@ -34,9 +35,8 @@ from backend.features.session.infrastructure.agent_input import AgentInputBuilde
 from backend.features.session.infrastructure.message_attachment_store import (
     StorageMessageAttachmentStore,
 )
-from backend.features.session.infrastructure.pdf_generator import (
-    SpotifyCoverArtLoader,
-    TypstPlaylistDeckGenerator,
+from backend.features.session.infrastructure.playlist_deck_generator import (
+    PdfPlaylistDeckGenerator,
 )
 from backend.features.session.infrastructure.playlist_metadata_generator import (
     LLMPlaylistMetadataGenerator,
@@ -193,8 +193,9 @@ class SessionProvider(Provider):
 
     @provide(scope=Scope.APP)
     def provide_playlist_deck_generator(self) -> PlaylistDeckGenerator:
-        cover_art_loader = SpotifyCoverArtLoader()
-        return TypstPlaylistDeckGenerator(cover_art_loader=cover_art_loader)
+        cover_art_loader = HttpCoverArtLoader(SPOTIFY_COVER_HOSTS)
+        renderer = DeckRenderer(cover_art_loader)
+        return PdfPlaylistDeckGenerator(renderer=renderer)
 
     @provide(scope=Scope.APP)
     def provide_playlist_metadata_generator(

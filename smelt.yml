@@ -1,5 +1,5 @@
 # Shared policy for the uv workspace. Member architectures live in
-# backend/smelt.yml and libs/agent/smelt.yml.
+# backend/smelt.yml, libs/agent/smelt.yml and libs/deck_pdf/smelt.yml.
 #
 # Smelt is pinned in .pre-commit-config.yaml and .github/workflows/backend-ci.yml.
 # Smelt runs in an isolated tool environment to keep lint dependencies outside
@@ -21,12 +21,13 @@ architecture:
   import_graph:
     cycles: [features, layers, siblings, modules]
   members:
-    backend: {may_depend_on: [libs/agent]}
+    backend: {may_depend_on: [libs/agent, libs/deck_pdf]}
     libs/agent: {may_depend_on: []}
+    libs/deck_pdf: {may_depend_on: []}
 
 ignore:
   - rule: imports/prefer-package-import
-    paths: [backend/tests/**, libs/agent/tests/**]
+    paths: [backend/tests/**, libs/agent/tests/**, libs/deck_pdf/tests/**]
     reason: Tests import the module they verify directly, matching the mirrored layout.
 
 style:

@@ -1,0 +1,20 @@
+architecture:
+  layers:
+    model:
+      modules: [deck_pdf.card, deck_pdf.cover_palette]
+      may_depend_on: []
+    covers:
+      modules: [deck_pdf.cover_art]
+      may_depend_on: [model]
+    rendering:
+      modules: [deck_pdf.renderer]
+      may_depend_on: [model, covers]
+  packages:
+    deck-pdf-api:
+      match: deck_pdf
+      public: ['.']
+      min_importers_to_export: 3
+      test_access: mirrored
+rules:
+  architecture/missing-facade-export: error
+debt: .smelt/debt.json

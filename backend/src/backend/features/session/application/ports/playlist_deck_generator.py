@@ -6,7 +6,7 @@ from dataclasses import dataclass
 class PlaylistDeckTrack:
     title: str
     artist_names: str
-    release_year: str
+    release_year: int | None
     spotify_url: str
     cover_url: str | None = None
 

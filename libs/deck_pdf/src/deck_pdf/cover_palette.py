@@ -18,7 +18,7 @@ _FALLBACK_HUE_STEP_DEGREES = 47
 class CoverPalette:
     """One hue and saturation; deck.typ derives every card colour from them.
 
-    The frontend runs the same extraction in cover-palette.ts, so a card looks
+    The frontend runs the same extraction in card-design.ts, so a card looks
     the same on screen and in print.
     """
 
