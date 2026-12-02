@@ -5,7 +5,7 @@ from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from backend.platform.database import AgentCheckpointRow
+from backend.features.session.infrastructure.orm import AgentCheckpointRow
 
 
 class SqlAgentCheckpointStore:

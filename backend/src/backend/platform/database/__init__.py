@@ -1,43 +1,4 @@
-from backend.platform.database.orm import (
-    ActiveRunRow,
-    AgentCheckpointRow,
-    ArtistReferenceRow,
-    AssistantMessageRow,
-    AuthIdentityRow,
-    CurationEventRow,
-    ImageAttachmentRow,
-    MessageAttachmentRow,
-    OAuthConnectionRow,
-    OnboardingQuestionRow,
-    PlaylistReferenceRow,
-    PlaylistRow,
-    PlaylistTrackRow,
-    SessionRow,
-    ToolCallRow,
-    ToolCallSequenceRow,
-    UserMessageRow,
-    UserRow,
-)
+from backend.platform.database.orm import EntityRow
 from backend.platform.database.repository import Repository
 
-__all__ = [
-    "ActiveRunRow",
-    "AgentCheckpointRow",
-    "ArtistReferenceRow",
-    "AssistantMessageRow",
-    "AuthIdentityRow",
-    "CurationEventRow",
-    "ImageAttachmentRow",
-    "MessageAttachmentRow",
-    "OAuthConnectionRow",
-    "OnboardingQuestionRow",
-    "PlaylistReferenceRow",
-    "PlaylistRow",
-    "PlaylistTrackRow",
-    "Repository",
-    "SessionRow",
-    "ToolCallRow",
-    "ToolCallSequenceRow",
-    "UserMessageRow",
-    "UserRow",
-]
+__all__ = ["EntityRow", "Repository"]

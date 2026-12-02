@@ -7,15 +7,11 @@ from backend.features.user.presentation.schemas import (
     UserDeleteInformationResponse,
     UserMeResponse,
 )
-from backend.presentation import (
-    AUTHENTICATED,
-    AuthenticatedUser,
-)
+from backend.shared.authentication import AuthenticatedUser
 
 user_router = APIRouter(
     prefix="/users",
     tags=["users"],
-    policy=AUTHENTICATED,
 )
 
 

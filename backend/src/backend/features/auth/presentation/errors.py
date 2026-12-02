@@ -2,7 +2,9 @@ from fastapi import status
 from fastapi_canon import Error
 
 from backend.features.auth.domain import InvalidCredentialsError
-from backend.presentation import AUTHENTICATION_REQUIRED_ERROR
+from backend.features.auth.presentation.authentication import (
+    AUTHENTICATION_REQUIRED_ERROR,
+)
 from backend.shared.authentication import (
     SessionExpiredError,
     SessionInvalidError,

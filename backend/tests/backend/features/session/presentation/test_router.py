@@ -41,7 +41,7 @@ from backend.features.session.presentation.schemas import (
     SubmitOnboardingAnswerRequest,
     UserCurationEventTypeResponse,
 )
-from backend.presentation import AuthenticatedUser
+from backend.shared.authentication import AuthenticatedUser
 
 _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)
 

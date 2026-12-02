@@ -8,6 +8,10 @@ from backend.features.auth.application import (
     RefreshSession,
     SpotifyOAuthFlow,
 )
+from backend.features.auth.presentation.authentication import (
+    AUTHENTICATION_REQUIRED_ERROR,
+    RefreshingUser,
+)
 from backend.features.auth.presentation.cookies import AuthCookies
 from backend.features.auth.presentation.errors import (
     SESSION_EXPIRED_ERROR,
@@ -18,7 +22,6 @@ from backend.features.auth.presentation.oauth_state_cookies import (
     GoogleOAuthStateCookies,
     SpotifyLoginOAuthStateCookies,
 )
-from backend.presentation import AUTHENTICATION_REQUIRED_ERROR, RefreshingUser
 
 auth_router = APIRouter(
     prefix="/auth",

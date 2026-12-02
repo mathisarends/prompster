@@ -7,15 +7,15 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from fastapi_canon import APIRouter, Composition, Feature, Inject
 
-from backend.presentation import (
+from backend.features.auth.presentation.authentication import (
     AUTHENTICATED,
     AUTHENTICATION_REQUIRED_ERROR,
     AuthCookieSettings,
-    AuthenticatedUser,
     AuthenticationProvider,
     RefreshingUser,
 )
 from backend.shared.authentication import (
+    AuthenticatedUser,
     SessionExpiredError,
     TokenIssuer,
     TokenPayload,

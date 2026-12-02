@@ -26,7 +26,7 @@ from backend.features.session.domain import (
     UserMessageAttachment,
     UserMessageAttachmentKind,
 )
-from backend.platform.database import (
+from backend.features.session.infrastructure.orm import (
     ArtistReferenceRow,
     AssistantMessageRow,
     CurationEventRow,

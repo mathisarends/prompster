@@ -2,8 +2,8 @@ from fastapi_canon import Feature
 from fastapi_canon.integrations.database import Tables
 
 from backend.features.oauth_connections.infrastructure import OAuthConnectionsProvider
+from backend.features.oauth_connections.infrastructure.orm import OAuthConnectionRow
 from backend.features.oauth_connections.presentation import spotify_oauth_router
-from backend.platform.database import OAuthConnectionRow
 
 feature = Feature(
     name="oauth_connections",

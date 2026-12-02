@@ -64,6 +64,8 @@ architecture:
     default: deny
     allow:
       - {from: oauth_connections.presentation, to: auth.presentation}
+      - {from: session.presentation, to: auth.presentation}
+      - {from: spotify.presentation, to: auth.presentation}
       - {from: session.presentation, to: spotify.application}
       - {from: session.presentation, to: spotify.domain}
       - {from: auth.application, to: user.domain}

@@ -8,15 +8,15 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session as OrmSession
 from sqlmodel import SQLModel
 
-from backend.features.session.infrastructure.summary import (
-    SqlSummaryQuery,
-)
-from backend.platform.database import (
+from backend.features.session.infrastructure.orm import (
     PlaylistRow,
     PlaylistTrackRow,
     SessionRow,
-    UserRow,
 )
+from backend.features.session.infrastructure.summary import (
+    SqlSummaryQuery,
+)
+from backend.features.user.infrastructure.orm import UserRow
 
 _NOW = datetime(2026, 11, 24, 12, 0, tzinfo=UTC)
 _OWNER_ID = UUID(int=1)

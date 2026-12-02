@@ -19,6 +19,7 @@ from backend.features.auth.infrastructure.settings import (
     JwtSettings,
     OAuthStateSettings,
 )
+from backend.features.auth.presentation.authentication import AuthCookieSettings
 from backend.features.auth.presentation.cookies import AuthCookies
 from backend.features.auth.presentation.oauth_state_cookies import (
     GoogleOAuthStateCookies,
@@ -29,7 +30,6 @@ from backend.features.oauth_connections.infrastructure.settings import (
 )
 from backend.features.user.domain import UserRepository
 from backend.features.user.infrastructure.repository import SqlUserRepository
-from backend.presentation import AuthCookieSettings
 from backend.shared.authentication import TokenIssuer
 
 _SECONDS_PER_MINUTE: Final = 60

@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import File, UploadFile, status
 from fastapi_canon import APIRouter, Inject
 
+from backend.features.auth.presentation.authentication import AUTHENTICATED
 from backend.features.session.application import (
     ImageUpload,
     MessageAttachmentStore,
@@ -14,10 +15,7 @@ from backend.features.session.presentation.errors import (
 from backend.features.session.presentation.schemas import (
     UploadedImageAttachmentResponse,
 )
-from backend.presentation import (
-    AUTHENTICATED,
-    AuthenticatedUser,
-)
+from backend.shared.authentication import AuthenticatedUser
 
 image_attachment_router = APIRouter(
     prefix="/image-attachments",

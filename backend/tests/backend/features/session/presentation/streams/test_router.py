@@ -16,6 +16,10 @@ from fastapi_canon.integrations.websockets.testing import (
 )
 
 from backend.env import EnvSettings
+from backend.features.auth.presentation.authentication import (
+    AuthCookieSettings,
+    AuthenticationProvider,
+)
 from backend.features.session.application import (
     AssistantMessageChunk,
     Conversation,
@@ -37,7 +41,6 @@ from backend.features.session.presentation.streams.events import (
     SessionSnapshotPayload,
     SessionStreamEvent,
 )
-from backend.presentation import AuthCookieSettings, AuthenticationProvider
 from backend.shared.authentication import (
     SessionExpiredError,
     TokenIssuer,

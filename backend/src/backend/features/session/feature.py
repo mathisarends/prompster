@@ -2,14 +2,7 @@ from fastapi_canon import Feature
 from fastapi_canon.integrations.database import Tables
 
 from backend.features.session.infrastructure.di import SessionProvider
-from backend.features.session.presentation import (
-    SESSION_ERRORS,
-    image_attachment_router,
-    router,
-    session_rpc_router,
-    session_schema_router,
-)
-from backend.platform.database import (
+from backend.features.session.infrastructure.orm import (
     ActiveRunRow,
     AgentCheckpointRow,
     ArtistReferenceRow,
@@ -25,6 +18,13 @@ from backend.platform.database import (
     ToolCallRow,
     ToolCallSequenceRow,
     UserMessageRow,
+)
+from backend.features.session.presentation import (
+    SESSION_ERRORS,
+    image_attachment_router,
+    router,
+    session_rpc_router,
+    session_schema_router,
 )
 
 feature = Feature(

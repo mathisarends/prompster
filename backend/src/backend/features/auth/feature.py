@@ -2,7 +2,7 @@ from fastapi_canon import Feature
 
 from backend.features.auth.infrastructure.di import AuthProvider
 from backend.features.auth.presentation import AUTH_ERRORS, auth_router
-from backend.presentation import AuthenticationProvider
+from backend.features.auth.presentation.authentication import AuthenticationProvider
 
 feature = Feature(
     name="auth",

@@ -3,6 +3,7 @@ from collections.abc import AsyncIterator
 from fastapi_canon import APIRouter, Inject
 from fastapi_canon.integrations.websockets import RpcChannel
 
+from backend.features.auth.presentation.authentication import AUTHENTICATED_WEBSOCKET
 from backend.features.session.application import (
     Conversation,
     SpotifyExport,
@@ -32,7 +33,7 @@ from backend.features.session.presentation.streams.spotify_export import (
     spotify_export_events,
 )
 from backend.features.session.presentation.streams.stream import session_events
-from backend.presentation import AUTHENTICATED_WEBSOCKET, AuthenticatedUser
+from backend.shared.authentication import AuthenticatedUser
 
 session_channel = RpcChannel(
     namespace="session",

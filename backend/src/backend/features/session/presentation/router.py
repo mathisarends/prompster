@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import Query, Response, status
 from fastapi_canon import APIRouter, CanonResponse, Inject
 
+from backend.features.auth.presentation.authentication import AUTHENTICATED
 from backend.features.session.application import (
     Conversation,
     ExportPlaylistPdf,
@@ -38,10 +39,7 @@ from backend.features.session.presentation.schemas import (
     SubmitOnboardingAnswerRequest,
 )
 from backend.features.spotify.application import SpotifySearch
-from backend.presentation import (
-    AUTHENTICATED,
-    AuthenticatedUser,
-)
+from backend.shared.authentication import AuthenticatedUser
 
 router = APIRouter(
     prefix="/sessions",

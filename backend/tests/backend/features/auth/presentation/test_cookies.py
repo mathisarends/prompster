@@ -4,9 +4,9 @@ import pytest
 from fastapi import Request, Response
 
 from backend.env import EnvSettings
+from backend.features.auth.presentation.authentication import AuthCookieSettings
 from backend.features.auth.presentation.cookies import AuthCookies
 from backend.features.auth.presentation.oauth_state_cookies import OAuthStateCookies
-from backend.presentation import AuthCookieSettings
 from backend.shared.authentication import AuthSession
 
 _COOKIE_SETTINGS = AuthCookieSettings(

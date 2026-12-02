@@ -16,8 +16,7 @@ from backend.features.session.domain import (
     UserMessageAttachment,
     UserMessageAttachmentKind,
 )
-from backend.features.session.infrastructure.orm_mapper import OrmMapper
-from backend.platform.database import (
+from backend.features.session.infrastructure.orm import (
     ArtistReferenceRow,
     CurationEventRow,
     ImageAttachmentRow,
@@ -27,6 +26,7 @@ from backend.platform.database import (
     SessionRow,
     UserMessageRow,
 )
+from backend.features.session.infrastructure.orm_mapper import OrmMapper
 
 _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)
 

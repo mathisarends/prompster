@@ -4,8 +4,11 @@ from unittest.mock import Mock
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.features.user.domain import AuthIdentity, AuthProvider, User
+from backend.features.user.infrastructure.orm import (
+    AuthIdentityRow,
+    UserRow,
+)
 from backend.features.user.infrastructure.repository import SqlUserRepository
-from backend.platform.database import AuthIdentityRow, UserRow
 
 
 def test_create_with_auth_identity_flushes_user_before_identity_insert() -> None:

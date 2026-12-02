@@ -1,7 +1,7 @@
 from typing import NamedTuple
 from uuid import UUID
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import Boolean, String, Uuid, and_, column, func, select, table
 from sqlalchemy.engine import Row
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,26 +12,33 @@ from backend.features.user.domain import (
     User,
     UserRepository,
 )
-from backend.platform.database import (
+from backend.features.user.infrastructure.orm import (
     AuthIdentityRow,
-    OAuthConnectionRow,
-    Repository,
-    SessionRow,
     UserRow,
 )
+from backend.platform.database import Repository
 from backend.shared.oauth_provider import OAuthProvider
+
+_OAUTH_CONNECTIONS = table(
+    "oauth_connections",
+    column("id", Uuid()),
+    column("user_id", Uuid()),
+    column("provider", String()),
+    column("is_premium", Boolean()),
+)
+_SESSIONS = table("sessions", column("id", Uuid()), column("owner_id", Uuid()))
 
 
 def _select_user_with_spotify_connection():
     return select(
         UserRow,
-        OAuthConnectionRow.id,
-        OAuthConnectionRow.is_premium,
+        _OAUTH_CONNECTIONS.c.id,
+        _OAUTH_CONNECTIONS.c.is_premium,
     ).outerjoin(
-        OAuthConnectionRow,
+        _OAUTH_CONNECTIONS,
         and_(
-            OAuthConnectionRow.user_id == UserRow.id,
-            OAuthConnectionRow.provider == OAuthProvider.SPOTIFY,
+            _OAUTH_CONNECTIONS.c.user_id == UserRow.id,
+            _OAUTH_CONNECTIONS.c.provider == OAuthProvider.SPOTIFY,
         ),
     )
 
@@ -68,7 +75,7 @@ class SqlUserRepository(Repository[UserRow, User], UserRepository):
         return await super().delete_by_id(user_id)
 
     async def count_sessions_for_user(self, *, user_id: UUID) -> int:
-        stmt = select(func.count(SessionRow.id)).where(SessionRow.owner_id == user_id)
+        stmt = select(func.count(_SESSIONS.c.id)).where(_SESSIONS.c.owner_id == user_id)
         count = await self.session.scalar(stmt)
         return int(count or 0)
 

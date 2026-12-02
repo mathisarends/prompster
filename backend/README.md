@@ -48,7 +48,7 @@ The channel is declared with `fastapi-canon`'s `RpcChannel` (`namespace="session
 | `session.complete_onboarding` | `CompleteOnboardingParams` | `SessionStreamEvent` |
 | `session.export_spotify` | `ExportSpotifyParams` | `SpotifyExportEvent` |
 
-`AUTHENTICATED_WEBSOCKET` (`backend.presentation`) admits the handshake: it
+`AUTHENTICATED_WEBSOCKET` (`backend.features.auth.presentation.authentication`) admits the handshake: it
 checks the `Origin` against the allowed frontend origins (CORS does not cover
 WebSockets), reads the access cookie and closes the socket with
 `credentials_expired` when that cookie expires. Refused handshakes answer 401 or

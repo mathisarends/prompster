@@ -10,7 +10,7 @@ from backend.features.user.presentation.router import (
     get_delete_information,
     get_me,
 )
-from backend.presentation import AuthenticatedUser
+from backend.shared.authentication import AuthenticatedUser
 
 
 def _signed_in(user_id: UUID) -> AuthenticatedUser:

@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 from typing import Literal
@@ -15,6 +16,14 @@ class SessionExpiredError(Exception):
 
 class SessionInvalidError(Exception):
     pass
+
+
+@dataclass(frozen=True, slots=True)
+class AuthenticatedUser:
+    """The user behind a request's access cookie and when that cookie expires."""
+
+    id: UUID
+    expires_at: datetime
 
 
 class AuthSession(BaseModel):

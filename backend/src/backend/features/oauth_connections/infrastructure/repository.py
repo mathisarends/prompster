@@ -10,7 +10,8 @@ from backend.features.oauth_connections.domain import (
 from backend.features.oauth_connections.infrastructure.cipher import (
     OAuthTokenCipher,
 )
-from backend.platform.database import OAuthConnectionRow, Repository
+from backend.features.oauth_connections.infrastructure.orm import OAuthConnectionRow
+from backend.platform.database import Repository
 from backend.shared.oauth_provider import OAuthProvider
 
 

@@ -5,7 +5,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from backend.features.session.application import RunStore
-from backend.platform.database import ActiveRunRow
+from backend.features.session.infrastructure.orm import ActiveRunRow
 
 
 class SqlRunStore(RunStore):
