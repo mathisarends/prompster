@@ -20,13 +20,16 @@ from backend.features.llm.domain import (
     ModelPresentation,
 )
 from backend.features.session.application import (
+    ActiveRun,
+    ActiveRuns,
     Conversation,
     MessageAttachmentStore,
+    RunCommand,
     Runner,
     RunnerAssistantMessage,
+    RunnerAssistantMessageChunk,
     RunnerCancelled,
     RunnerEvent,
-    RunStore,
     StoredAttachment,
     TitleGenerator,
 )
@@ -41,10 +44,7 @@ from backend.features.session.infrastructure.agent_input import BuildAgentInput
 from backend.features.session.infrastructure.checkpoints import (
     SqlAgentCheckpointStore,
 )
-from backend.features.session.infrastructure.runner import (
-    AgentRunner,
-    AgentRuntimeRegistry,
-)
+from backend.features.session.infrastructure.runner import AgentRunner
 
 _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)
 
@@ -74,6 +74,7 @@ class _EmptyRunner(Runner):
         self,
         *,
         session: Session,
+        run: ActiveRun,
         model_id: str | None = None,
     ) -> AsyncIterator[RunnerEvent]:
         if False:
@@ -90,6 +91,7 @@ class _CancelledRunner(Runner):
         self,
         *,
         session: Session,
+        run: ActiveRun,
         model_id: str | None = None,
     ) -> AsyncIterator[RunnerEvent]:
         yield RunnerCancelled()
@@ -213,6 +215,7 @@ class TestSendMessageConsumesCurationEvents:
         service = Conversation(
             session_repository=repository,
             runner=_EmptyRunner(),
+            active_runs=ActiveRuns(),
             message_attachment_store=_MessageAttachmentStoreStub(),
             title_generator=_TitleGeneratorStub(),
         )
@@ -251,6 +254,7 @@ class TestSendMessageConsumesCurationEvents:
         service = Conversation(
             session_repository=repository,
             runner=_CancelledRunner(),
+            active_runs=ActiveRuns(),
             message_attachment_store=_MessageAttachmentStoreStub(),
             title_generator=_TitleGeneratorStub(),
         )
@@ -281,23 +285,6 @@ class _MemoryCheckpointStore(SqlAgentCheckpointStore):
             assert self.checkpoint is not None
             state = self.checkpoint.state
         self.checkpoint = AgentCheckpoint(state=state, execution=commit.execution)
-
-
-class _MemoryActiveRuns(RunStore):
-    def __init__(self) -> None:
-        self.runs: dict[UUID, UUID] = {}
-
-    async def register(self, *, session_id: UUID, run_id: UUID) -> None:
-        self.runs[session_id] = run_id
-
-    async def complete(self, *, session_id: UUID, run_id: UUID) -> None:
-        self.runs.pop(session_id, None)
-
-    async def request_stop(self, *, session_id: UUID) -> bool:
-        return False
-
-    async def is_stop_requested(self, *, session_id: UUID, run_id: UUID) -> bool:
-        return False
 
 
 class _SpotifyHttp:
@@ -335,16 +322,25 @@ def _runner(llm: FunctionModel, checkpoints: SqlAgentCheckpointStore) -> AgentRu
         spotify=cast(SpotifyClient, SimpleNamespace(http=_SpotifyHttp())),
         input_builder=BuildAgentInput(_MessageAttachmentStoreStub()),
         checkpoints=checkpoints,
-        active_runs=_MemoryActiveRuns(),
-        runtime_registry=AgentRuntimeRegistry(),
         llm_registry=LLMRegistry(
             LLMConfig(version=1, default_model_id="scripted", models=(model,))
         ),
     )
 
 
+def _endless_model() -> FunctionModel:
+    async def stream(
+        _messages: list[ModelMessage], _info: AgentInfo
+    ) -> AsyncIterator[str]:
+        yield "Moment"
+        await asyncio.Event().wait()
+
+    return FunctionModel(stream_function=stream, model_name="scripted")
+
+
 async def _run(runner: AgentRunner, session: Session) -> list[object]:
-    return [event async for event in runner.run(session=session)]
+    run = ActiveRun(session.id)
+    return [event async for event in runner.run(session=session, run=run)]
 
 
 class TestAgentRunner:
@@ -365,9 +361,28 @@ class TestAgentRunner:
         assert checkpoints.checkpoint is not None
         assert prompts[1] == ["Hallo", "Weiter"]
 
-    def test_controls_without_a_running_agent_do_nothing(self) -> None:
-        registry = AgentRuntimeRegistry()
+    def test_stop_command_cancels_the_running_turn(self) -> None:
+        events = asyncio.run(_send_after_first_chunk(RunCommand.STOP))
 
-        assert registry.pause(session_id=UUID(int=21)) is False
-        assert registry.resume(session_id=UUID(int=21)) is False
-        assert registry.abort(session_id=UUID(int=21)) is False
+        assert events[-1] == RunnerCancelled()
+
+    def test_stop_does_not_wait_for_a_pending_pause(self) -> None:
+        # The pause waits for a step that never ends; the stop still lands.
+        events = asyncio.run(_send_after_first_chunk(RunCommand.PAUSE, RunCommand.STOP))
+
+        assert events[-1] == RunnerCancelled()
+
+
+async def _send_after_first_chunk(*commands: RunCommand) -> list[RunnerEvent]:
+    session = Session.create(title="Deck", owner_id=UUID(int=21))
+    session.add_user_message("Hallo")
+    runner = _runner(_endless_model(), _MemoryCheckpointStore())
+    run = ActiveRun(session.id)
+    events: list[RunnerEvent] = []
+    async with asyncio.timeout(5):
+        async for event in runner.run(session=session, run=run):
+            events.append(event)
+            if isinstance(event, RunnerAssistantMessageChunk):
+                for command in commands:
+                    run.send(command)
+    return events

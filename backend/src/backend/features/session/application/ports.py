@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.features.session.application.runs import ActiveRun
 from backend.features.session.domain import (
     OnboardingQuestionSelectionMode,
     PendingCall,
@@ -155,24 +156,6 @@ class PlaylistMetadataGenerator(ABC):
         """Generates a meaningful playlist name and description from the tracks."""
 
 
-class RunStore(ABC):
-    @abstractmethod
-    async def register(self, *, session_id: UUID, run_id: UUID) -> None:
-        """Registers the currently active run for a session."""
-
-    @abstractmethod
-    async def complete(self, *, session_id: UUID, run_id: UUID) -> None:
-        """Removes the active run if it still matches the given run id."""
-
-    @abstractmethod
-    async def request_stop(self, *, session_id: UUID) -> bool:
-        """Persists a stop request for the active session run."""
-
-    @abstractmethod
-    async def is_stop_requested(self, *, session_id: UUID, run_id: UUID) -> bool:
-        """Returns whether the active run has a persisted stop request."""
-
-
 class _RunnerEvent(BaseModel):
     # ``frozen`` keeps the value-object semantics of the previous frozen
     # dataclasses; ``arbitrary_types_allowed`` lets the events carry plain
@@ -294,18 +277,10 @@ class Runner(ABC):
         self,
         *,
         session: Session,
+        run: ActiveRun,
         model_id: str | None = None,
     ) -> AsyncGenerator[RunnerEvent]:
-        """Runs the agent with the session context and yields runner events."""
+        """Runs one agent turn and yields its events.
 
-    async def stop(self, *, session_id: UUID) -> bool:
-        """Requests a running session execution to stop."""
-        return False
-
-    async def pause(self, *, session_id: UUID) -> bool:
-        """Pauses a running session execution after its current step."""
-        return False
-
-    async def resume(self, *, session_id: UUID) -> bool:
-        """Resumes a paused session execution."""
-        return False
+        Applies every command sent to ``run`` while the turn streams.
+        """

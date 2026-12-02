@@ -34,7 +34,6 @@ from backend.features.session.presentation.router import (
     create_session,
     get_session_by_id,
     restore_session_user_curation_event,
-    stop_message,
     submit_onboarding_answer,
 )
 from backend.features.session.presentation.schemas import (
@@ -108,11 +107,6 @@ class _SessionConversationServiceStub:
         self.received_model_id = model_id
         if False:
             yield
-
-    async def stop_message(self, *, session_id: UUID, user_id: UUID) -> bool:
-        self.received_session_id = session_id
-        self.received_user_id = user_id
-        return True
 
     async def submit_onboarding_answer(
         self,
@@ -372,25 +366,6 @@ class TestRestoreUserCurationEventRoute:
         assert response.unconsumed_user_curation_events == []
         assert response.playlist is not None
         assert all(t.id != track.id for t in response.playlist.tracks)
-
-
-class TestStopMessageRoute:
-    def test_stops_running_message_stream(self) -> None:
-        session_id = UUID(int=11)
-        user_id = UUID(int=12)
-        service = _SessionConversationServiceStub()
-
-        response = asyncio.run(
-            stop_message(
-                session_id=session_id,
-                current_user=_signed_in(user_id),
-                service=cast(Conversation, service),
-            )
-        )
-
-        assert response.status_code == 204
-        assert service.received_session_id == session_id
-        assert service.received_user_id == user_id
 
 
 class TestUploadImageAttachmentRoute:

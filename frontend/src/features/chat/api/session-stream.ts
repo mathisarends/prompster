@@ -1,6 +1,7 @@
 import { msg } from "@lit/localize";
 import type { RpcStream, SendMessageParams, Session } from "@/api/session-rpc";
 import {
+  callStreamingSocket,
   openSessionStream,
   streamFailure,
   type SessionStreamEvent,
@@ -42,3 +43,14 @@ export const streamCompleteOnboarding = (
   { signal, onEvent, modelId }: StreamSessionOptions,
 ): Promise<void> =>
   consume((session) => session.completeOnboarding({ sessionId, modelId }, { signal }), onEvent);
+
+/** Stops the running turn now; its stream ends with the cancellation. */
+export const stopRun = (sessionId: string): Promise<void> =>
+  callStreamingSocket((session) => session.stopRun({ sessionId }));
+
+/** Pauses the running turn after its current step; the stream reports the pause. */
+export const pauseRun = (sessionId: string): Promise<void> =>
+  callStreamingSocket((session) => session.pauseRun({ sessionId }));
+
+export const resumeRun = (sessionId: string): Promise<void> =>
+  callStreamingSocket((session) => session.resumeRun({ sessionId }));

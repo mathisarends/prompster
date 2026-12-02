@@ -4,9 +4,6 @@ import { queryClient } from "@api/query-client";
 import {
   createSession,
   getSessionQuery,
-  pauseMessage,
-  resumeMessage,
-  stopMessage,
   submitOnboardingAnswer,
   type SessionResponse,
   type SubmitOnboardingAnswerRequest,
@@ -16,6 +13,9 @@ import { emit, errorMessage } from "@shared/events";
 import { Feed } from "@shared/feed";
 import { chatReducer, createInitialChatState, type ChatAction } from "./state/chat-reducer";
 import {
+  pauseRun,
+  resumeRun,
+  stopRun,
   streamCompleteOnboarding,
   streamSendMessage,
   type SessionStreamEvent,
@@ -250,7 +250,7 @@ export class ChatController implements ReactiveController {
       return;
     }
     try {
-      await (this.state.runStatus === "paused" ? resumeMessage : pauseMessage)(this.id);
+      await (this.state.runStatus === "paused" ? resumeRun : pauseRun)(this.id);
     } catch (error) {
       this.error = errorMessage(error);
       this.host.requestUpdate();
@@ -265,7 +265,7 @@ export class ChatController implements ReactiveController {
     const abort = this.abort;
     try {
       if (this.id && this.state.isStreaming) {
-        await stopMessage(this.id);
+        await stopRun(this.id);
       }
       this.stopTimer = window.setTimeout(() => abort?.abort(), 1500);
     } catch (error) {

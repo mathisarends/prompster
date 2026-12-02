@@ -3,7 +3,6 @@ from fastapi_canon.integrations.database import Tables
 
 from backend.features.session.infrastructure.di import SessionProvider
 from backend.features.session.infrastructure.orm import (
-    ActiveRunRow,
     AgentCheckpointRow,
     ArtistReferenceRow,
     AssistantMessageRow,
@@ -40,7 +39,6 @@ feature = Feature(
     integrations=[
         Tables(
             SessionRow,
-            ActiveRunRow,
             AgentCheckpointRow,
             UserMessageRow,
             MessageAttachmentRow,

@@ -240,6 +240,10 @@ class ExportSpotifyParams(Schema):
     session_id: UUID
 
 
+class SessionRunParams(Schema):
+    session_id: UUID
+
+
 class SendMessageParams(Schema):
     session_id: UUID
     content: str = Field(min_length=1, max_length=4000)

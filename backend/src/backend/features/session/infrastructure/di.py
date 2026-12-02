@@ -8,6 +8,7 @@ from backend.features.llm.application import ChatModels
 from backend.features.llm.domain import LLMRegistry
 from backend.features.oauth_connections.application import GetSpotifyAccessToken
 from backend.features.session.application import (
+    ActiveRuns,
     Conversation,
     ExportPlaylistPdf,
     MessageAttachmentStore,
@@ -15,7 +16,6 @@ from backend.features.session.application import (
     PlaylistMetadataGenerator,
     ResolveImageUrls,
     Runner,
-    RunStore,
     Sessions,
     SpotifyExport,
     StashImage,
@@ -23,9 +23,6 @@ from backend.features.session.application import (
     TitleGenerator,
 )
 from backend.features.session.domain import SessionRepository
-from backend.features.session.infrastructure.active_run_store import (
-    SqlRunStore,
-)
 from backend.features.session.infrastructure.agent_input import BuildAgentInput
 from backend.features.session.infrastructure.attachments import (
     StorageMessageAttachmentStore,
@@ -40,10 +37,7 @@ from backend.features.session.infrastructure.metadata import (
     LLMPlaylistMetadataGenerator,
 )
 from backend.features.session.infrastructure.repository import SqlSessionRepository
-from backend.features.session.infrastructure.runner import (
-    AgentRunner,
-    AgentRuntimeRegistry,
-)
+from backend.features.session.infrastructure.runner import AgentRunner
 from backend.features.session.infrastructure.summary import (
     SqlSummaryQuery,
 )
@@ -85,15 +79,8 @@ class SessionProvider(Provider):
         return SqlAgentCheckpointStore(session_factory=session_factory)
 
     @provide(scope=Scope.APP)
-    def provide_active_session_run_store(
-        self,
-        session_factory: async_sessionmaker[AsyncSession],
-    ) -> RunStore:
-        return SqlRunStore(session_factory=session_factory)
-
-    @provide(scope=Scope.APP)
-    def provide_agent_runtime_registry(self) -> AgentRuntimeRegistry:
-        return AgentRuntimeRegistry()
+    def provide_active_runs(self) -> ActiveRuns:
+        return ActiveRuns()
 
     @provide(scope=Scope.APP)
     def provide_session_runner(
@@ -104,8 +91,6 @@ class SessionProvider(Provider):
         input_builder: BuildAgentInput,
         checkpoints: SqlAgentCheckpointStore,
         *,
-        active_runs: RunStore,
-        runtime_registry: AgentRuntimeRegistry,
         llm_registry: LLMRegistry,
     ) -> Runner:
         return AgentRunner(
@@ -114,8 +99,6 @@ class SessionProvider(Provider):
             spotify=spotify,
             input_builder=input_builder,
             checkpoints=checkpoints,
-            active_runs=active_runs,
-            runtime_registry=runtime_registry,
             llm_registry=llm_registry,
         )
 
@@ -166,12 +149,14 @@ class SessionProvider(Provider):
         self,
         session_repository: SessionRepository,
         runner: Runner,
+        active_runs: ActiveRuns,
         message_attachment_store: MessageAttachmentStore,
         title_generator: TitleGenerator,
     ) -> Conversation:
         return Conversation(
             session_repository=session_repository,
             runner=runner,
+            active_runs=active_runs,
             message_attachment_store=message_attachment_store,
             title_generator=title_generator,
         )

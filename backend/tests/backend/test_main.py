@@ -43,9 +43,7 @@ def test_compiles_canonical_success_response_contracts() -> None:
     assert pdf_responses["403"]["content"]["application/problem+json"]
     assert pdf_responses["400"]["content"]["application/problem+json"]
 
-    empty = paths["/api/v1/sessions/{session_id}/messages/stop"]["post"]["responses"][
-        "204"
-    ]
+    empty = paths["/api/v1/sessions/{session_id}"]["delete"]["responses"]["204"]
     assert "content" not in empty
 
     redirect = paths["/api/v1/auth/google/login"]["get"]["responses"]["307"]

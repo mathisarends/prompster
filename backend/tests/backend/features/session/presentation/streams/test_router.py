@@ -21,11 +21,14 @@ from backend.features.auth.presentation.authentication import (
     AuthenticationProvider,
 )
 from backend.features.session.application import (
+    ActiveRuns,
     AssistantMessageChunk,
     Conversation,
     MessageAttachmentStore,
+    RunCommand,
     Runner,
     RunnerAssistantMessageChunk,
+    RunnerCancelled,
     SpotifyExport,
     TitleGenerator,
 )
@@ -64,6 +67,10 @@ class _ConversationStub:
     async def send_message(self, **kwargs) -> AsyncIterator:
         self.received = kwargs
         yield AssistantMessageChunk(message_id=UUID(int=5), chunk="Hallo")
+
+    async def control_run(self, **kwargs) -> bool:
+        self.received = kwargs
+        return True
 
 
 def _tokens(expires_at: datetime | None = None) -> TokenIssuer:
@@ -296,6 +303,7 @@ def test_cancelling_the_stream_closes_runner_and_awaits_title_task() -> None:
             lambda: Conversation(
                 session_repository=repository,
                 runner=runner,
+                active_runs=ActiveRuns(),
                 message_attachment_store=Mock(spec=MessageAttachmentStore),
                 title_generator=title_generator,
             )
@@ -430,3 +438,85 @@ def test_the_socket_closes_when_the_access_cookie_expires() -> None:
 
     assert close is not None
     assert close[1] == "credentials_expired"
+
+
+@pytest.mark.parametrize(
+    ("method", "command"),
+    [
+        ("session.stop_run", RunCommand.STOP),
+        ("session.pause_run", RunCommand.PAUSE),
+        ("session.resume_run", RunCommand.RESUME),
+    ],
+)
+def test_run_controls_send_their_command_for_the_authenticated_user(
+    method: str, command: RunCommand
+) -> None:
+    service = _ConversationStub()
+    app = _app(_conversation(lambda: service))
+
+    async def call() -> Any:
+        async with (
+            app.router.lifespan_context(app),
+            RpcTestClient(app, _PATH, headers=_HEADERS) as rpc,
+        ):
+            return await rpc.request(method, {"sessionId": str(_SESSION_ID)})
+
+    result = asyncio.run(call())
+
+    assert result is None
+    assert service.received == {
+        "session_id": _SESSION_ID,
+        "user_id": _USER_ID,
+        "command": command,
+    }
+
+
+def test_stop_run_reaches_the_turn_streaming_on_the_same_socket() -> None:
+    session = Session.create(title="Deck", owner_id=_USER_ID)
+    repository = Mock(spec=SessionRepository)
+    repository.get_by_id.return_value = session
+    repository.save.return_value = session
+    runner = Mock(spec=Runner)
+    received: list[RunCommand] = []
+
+    async def runner_events(*, run, **kwargs):
+        yield RunnerAssistantMessageChunk(chunk="Moment")
+        async for command in run.commands():
+            received.append(command)
+            break
+        yield RunnerCancelled()
+
+    runner.run.side_effect = runner_events
+    active_runs = ActiveRuns()
+    app = _app(
+        _conversation(
+            lambda: Conversation(
+                session_repository=repository,
+                runner=runner,
+                active_runs=active_runs,
+                message_attachment_store=Mock(spec=MessageAttachmentStore),
+                title_generator=Mock(spec=TitleGenerator),
+            )
+        )
+    )
+
+    async def stop_while_streaming() -> list[dict[str, Any]]:
+        async with (
+            app.router.lifespan_context(app),
+            RpcTestClient(app, _PATH, headers=_HEADERS) as rpc,
+        ):
+            await rpc.request(
+                "session.send_message.open",
+                {"sessionId": str(session.id), "content": "Hallo"},
+            )
+            frames = [(await rpc.next_notification(timeout_seconds=5))[1]]
+            await rpc.request("session.stop_run", {"sessionId": str(session.id)})
+            while "complete" not in frames[-1]:
+                frames.append((await rpc.next_notification(timeout_seconds=5))[1])
+            return frames
+
+    frames = asyncio.run(stop_while_streaming())
+
+    assert received == [RunCommand.STOP]
+    assert frames[-2]["payload"]["type"] == "message.assistant_cancelled"
+    assert frames[-1]["complete"] is True

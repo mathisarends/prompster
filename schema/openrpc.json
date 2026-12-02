@@ -898,6 +898,60 @@
         "type": "object",
         "x-canon-problem": true
       },
+      "SessionPause_runRequest": {
+        "additionalProperties": false,
+        "description": "Pause the running turn once its current step ends.",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "jsonrpc": {
+            "const": "2.0",
+            "type": "string"
+          },
+          "meta": {
+            "additionalProperties": {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            "maxProperties": 3,
+            "propertyNames": {
+              "enum": [
+                "traceparent",
+                "tracestate",
+                "baggage"
+              ]
+            },
+            "type": "object",
+            "x-rpc-max-bytes": 4096
+          },
+          "method": {
+            "const": "session.pause_run",
+            "type": "string"
+          },
+          "params": {
+            "$ref": "#/components/schemas/SessionRunParams"
+          }
+        },
+        "required": [
+          "jsonrpc",
+          "method",
+          "params"
+        ],
+        "title": "SessionPause_runRequest",
+        "type": "object"
+      },
       "SessionPlaylistEmptyProblem": {
         "additionalProperties": true,
         "description": "RFC 9457 Problem Details with a stable application code.",
@@ -963,6 +1017,107 @@
         "title": "SessionPlaylistMissingSpotifyTracksProblem",
         "type": "object",
         "x-canon-problem": true
+      },
+      "SessionResume_runRequest": {
+        "additionalProperties": false,
+        "description": "Resume a paused turn.",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "jsonrpc": {
+            "const": "2.0",
+            "type": "string"
+          },
+          "meta": {
+            "additionalProperties": {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            "maxProperties": 3,
+            "propertyNames": {
+              "enum": [
+                "traceparent",
+                "tracestate",
+                "baggage"
+              ]
+            },
+            "type": "object",
+            "x-rpc-max-bytes": 4096
+          },
+          "method": {
+            "const": "session.resume_run",
+            "type": "string"
+          },
+          "params": {
+            "$ref": "#/components/schemas/SessionRunParams"
+          }
+        },
+        "required": [
+          "jsonrpc",
+          "method",
+          "params"
+        ],
+        "title": "SessionResume_runRequest",
+        "type": "object"
+      },
+      "SessionRunInProgressProblem": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "session_run_in_progress",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/session_run_in_progress",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "SessionRunInProgressProblem",
+        "type": "object",
+        "x-canon-problem": true
+      },
+      "SessionRunParams": {
+        "properties": {
+          "sessionId": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId"
+        ],
+        "title": "SessionRunParams",
+        "type": "object"
       },
       "SessionSnapshotEvent": {
         "properties": {
@@ -1042,6 +1197,60 @@
           "entries"
         ],
         "title": "SessionSnapshotPayload",
+        "type": "object"
+      },
+      "SessionStop_runRequest": {
+        "additionalProperties": false,
+        "description": "Stop the running turn now, cancelling its current step.",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "jsonrpc": {
+            "const": "2.0",
+            "type": "string"
+          },
+          "meta": {
+            "additionalProperties": {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            "maxProperties": 3,
+            "propertyNames": {
+              "enum": [
+                "traceparent",
+                "tracestate",
+                "baggage"
+              ]
+            },
+            "type": "object",
+            "x-rpc-max-bytes": 4096
+          },
+          "method": {
+            "const": "session.stop_run",
+            "type": "string"
+          },
+          "params": {
+            "$ref": "#/components/schemas/SessionRunParams"
+          }
+        },
+        "required": [
+          "jsonrpc",
+          "method",
+          "params"
+        ],
+        "title": "SessionStop_runRequest",
         "type": "object"
       },
       "SpotifyExportCompletedEvent": {
@@ -1742,7 +1951,231 @@
     "title": "Prompster API",
     "version": "1.0.0"
   },
-  "methods": [],
+  "methods": [
+    {
+      "errors": [
+        {
+          "code": -32000,
+          "message": "Session not found",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionNotFoundProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found",
+          "x-rpckit-code": "session_not_found"
+        },
+        {
+          "code": -32000,
+          "message": "Session access denied",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionAccessDeniedProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
+          "x-rpckit-code": "session_access_denied"
+        },
+        {
+          "code": -32000,
+          "message": "Session is already running",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionRunInProgressProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_in_progress",
+          "x-rpckit-code": "session_run_in_progress"
+        }
+      ],
+      "name": "session.stop_run",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "sessionId",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "servers": [
+        {
+          "name": "session_rpc",
+          "summary": "Session message streams.",
+          "url": "{baseUrl}/api/v1/sessions/rpc",
+          "variables": {
+            "baseUrl": {
+              "default": "{baseUrl}"
+            }
+          },
+          "x-rpckit-transport": {
+            "frameType": "text",
+            "messageEncoding": "json",
+            "type": "websocket"
+          }
+        }
+      ],
+      "summary": "Stop the running turn now, cancelling its current step.",
+      "x-rpc-idempotent": true,
+      "x-rpc-params-schema": {
+        "$ref": "#/components/schemas/SessionRunParams"
+      },
+      "x-rpc-request-schema": {
+        "$ref": "#/components/schemas/SessionStop_runRequest"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32000,
+          "message": "Session not found",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionNotFoundProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found",
+          "x-rpckit-code": "session_not_found"
+        },
+        {
+          "code": -32000,
+          "message": "Session access denied",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionAccessDeniedProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
+          "x-rpckit-code": "session_access_denied"
+        },
+        {
+          "code": -32000,
+          "message": "Session is already running",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionRunInProgressProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_in_progress",
+          "x-rpckit-code": "session_run_in_progress"
+        }
+      ],
+      "name": "session.pause_run",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "sessionId",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "servers": [
+        {
+          "name": "session_rpc",
+          "summary": "Session message streams.",
+          "url": "{baseUrl}/api/v1/sessions/rpc",
+          "variables": {
+            "baseUrl": {
+              "default": "{baseUrl}"
+            }
+          },
+          "x-rpckit-transport": {
+            "frameType": "text",
+            "messageEncoding": "json",
+            "type": "websocket"
+          }
+        }
+      ],
+      "summary": "Pause the running turn once its current step ends.",
+      "x-rpc-params-schema": {
+        "$ref": "#/components/schemas/SessionRunParams"
+      },
+      "x-rpc-request-schema": {
+        "$ref": "#/components/schemas/SessionPause_runRequest"
+      }
+    },
+    {
+      "errors": [
+        {
+          "code": -32000,
+          "message": "Session not found",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionNotFoundProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found",
+          "x-rpckit-code": "session_not_found"
+        },
+        {
+          "code": -32000,
+          "message": "Session access denied",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionAccessDeniedProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
+          "x-rpckit-code": "session_access_denied"
+        },
+        {
+          "code": -32000,
+          "message": "Session is already running",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionRunInProgressProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_in_progress",
+          "x-rpckit-code": "session_run_in_progress"
+        }
+      ],
+      "name": "session.resume_run",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "sessionId",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "servers": [
+        {
+          "name": "session_rpc",
+          "summary": "Session message streams.",
+          "url": "{baseUrl}/api/v1/sessions/rpc",
+          "variables": {
+            "baseUrl": {
+              "default": "{baseUrl}"
+            }
+          },
+          "x-rpckit-transport": {
+            "frameType": "text",
+            "messageEncoding": "json",
+            "type": "websocket"
+          }
+        }
+      ],
+      "summary": "Resume a paused turn.",
+      "x-rpc-params-schema": {
+        "$ref": "#/components/schemas/SessionRunParams"
+      },
+      "x-rpc-request-schema": {
+        "$ref": "#/components/schemas/SessionResume_runRequest"
+      }
+    }
+  ],
   "openrpc": "1.4.1",
   "servers": [
     {
@@ -1827,6 +2260,15 @@
           },
           "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
           "x-rpckit-code": "session_access_denied"
+        },
+        {
+          "code": -32000,
+          "message": "Session is already running",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionRunInProgressProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_in_progress",
+          "x-rpckit-code": "session_run_in_progress"
         },
         {
           "code": -32000,
@@ -1987,6 +2429,15 @@
         },
         {
           "code": -32000,
+          "message": "Session is already running",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionRunInProgressProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_in_progress",
+          "x-rpckit-code": "session_run_in_progress"
+        },
+        {
+          "code": -32000,
           "message": "Invalid session phase transition",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/InvalidSessionPhaseTransitionProblem"
@@ -2132,6 +2583,15 @@
           },
           "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
           "x-rpckit-code": "session_access_denied"
+        },
+        {
+          "code": -32000,
+          "message": "Session is already running",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionRunInProgressProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_in_progress",
+          "x-rpckit-code": "session_run_in_progress"
         },
         {
           "code": -32000,

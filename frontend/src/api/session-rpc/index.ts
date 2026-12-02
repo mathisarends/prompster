@@ -29,7 +29,7 @@ export type {
   RpcTransport,
 } from "./core.js";
 export * from "./errors.js";
-export { notifications } from "./routes.js";
+export { routes, notifications } from "./routes.js";
 export { endpoints, servers } from "./endpoints.js";
 export type { Endpoint, ServerName } from "./endpoints.js";
 export { WebSocketTransport } from "./transport.js";

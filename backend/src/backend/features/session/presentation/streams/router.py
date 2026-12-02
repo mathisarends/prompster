@@ -6,6 +6,7 @@ from fastapi_canon.integrations.websockets import RpcChannel
 from backend.features.auth.presentation.authentication import AUTHENTICATED_WEBSOCKET
 from backend.features.session.application import (
     Conversation,
+    RunCommand,
     SpotifyExport,
 )
 from backend.features.session.presentation.errors import (
@@ -17,6 +18,7 @@ from backend.features.session.presentation.errors import (
     SESSION_NOT_FOUND_ERROR,
     SESSION_PLAYLIST_EMPTY_ERROR,
     SESSION_PLAYLIST_MISSING_SPOTIFY_TRACKS_ERROR,
+    SESSION_RUN_IN_PROGRESS_ERROR,
 )
 from backend.features.session.presentation.mapper import (
     to_session_image_attachment_references,
@@ -26,6 +28,7 @@ from backend.features.session.presentation.schemas import (
     CompleteOnboardingParams,
     ExportSpotifyParams,
     SendMessageParams,
+    SessionRunParams,
 )
 from backend.features.session.presentation.streams.events import SessionStreamEvent
 from backend.features.session.presentation.streams.spotify_export import (
@@ -35,9 +38,15 @@ from backend.features.session.presentation.streams.spotify_export import (
 from backend.features.session.presentation.streams.stream import session_events
 from backend.shared.authentication import AuthenticatedUser
 
+# Canon turns each declaration into its own RPC error type, so an error that
+# several streams raise is declared once here instead of on each stream.
 session_channel = RpcChannel(
     namespace="session",
-    raises=(SESSION_NOT_FOUND_ERROR, SESSION_ACCESS_DENIED_ERROR),
+    raises=(
+        SESSION_NOT_FOUND_ERROR,
+        SESSION_ACCESS_DENIED_ERROR,
+        SESSION_RUN_IN_PROGRESS_ERROR,
+    ),
 )
 
 
@@ -101,6 +110,53 @@ async def export_spotify(
     )
     async for event in events:
         yield event
+
+
+# A turn lives as long as the stream that started it, so these reach it only
+# over the socket that streams it. Each is a no-op when the session runs no
+# turn; the stream reports what the command changed.
+
+
+@session_channel.method(idempotent=True)
+async def stop_run(
+    params: SessionRunParams,
+    current_user: Inject[AuthenticatedUser],
+    conversations: Inject[Conversation],
+) -> None:
+    """Stop the running turn now, cancelling its current step."""
+    await conversations.control_run(
+        session_id=params.session_id,
+        user_id=current_user.id,
+        command=RunCommand.STOP,
+    )
+
+
+@session_channel.method
+async def pause_run(
+    params: SessionRunParams,
+    current_user: Inject[AuthenticatedUser],
+    conversations: Inject[Conversation],
+) -> None:
+    """Pause the running turn once its current step ends."""
+    await conversations.control_run(
+        session_id=params.session_id,
+        user_id=current_user.id,
+        command=RunCommand.PAUSE,
+    )
+
+
+@session_channel.method
+async def resume_run(
+    params: SessionRunParams,
+    current_user: Inject[AuthenticatedUser],
+    conversations: Inject[Conversation],
+) -> None:
+    """Resume a paused turn."""
+    await conversations.control_run(
+        session_id=params.session_id,
+        user_id=current_user.id,
+        command=RunCommand.RESUME,
+    )
 
 
 # One authenticated socket per client multiplexes every session stream; each

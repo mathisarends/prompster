@@ -57,6 +57,11 @@ from backend.features.session.application.ports import (
     RunnerToolCallStarted,
     TitleGenerator,
 )
+from backend.features.session.application.runs import (
+    ActiveRun,
+    ActiveRuns,
+    RunCommand,
+)
 from backend.features.session.domain import (
     AssistantMessage,
     ImageAttachment,
@@ -106,11 +111,13 @@ class Conversation:
         self,
         session_repository: SessionRepository,
         runner: Runner,
+        active_runs: ActiveRuns,
         message_attachment_store: MessageAttachmentStore,
         title_generator: TitleGenerator,
     ) -> None:
         self._session_repository = session_repository
         self._runner = runner
+        self._active_runs = active_runs
         self._message_attachment_store = message_attachment_store
         self._title_generator = title_generator
 
@@ -125,33 +132,36 @@ class Conversation:
         model_id: str | None = None,
     ) -> AsyncGenerator[Event]:
         session = await self._get_authorized(session_id=session_id, user_id=user_id)
-        referenced_images = await self._promote_image_attachment_references(
-            user_id=user_id,
-            session_id=session.id,
-            image_attachments=image_attachments
-            if image_attachments is not None
-            else [],
-        )
-        session.add_user_message(
-            content=content,
-            attachments=self._to_user_message_attachments(
-                attachments if attachments is not None else []
-            ),
-            image_attachments=referenced_images,
-        )
-        title_task = self._maybe_start_title_generation(
-            session=session,
-            prompt=content,
-        )
-        async with aclosing(
-            self._persist_and_resume_agent(
-                session=session,
-                title_task=title_task,
-                model_id=model_id,
+        # Claimed before the message is stored, so a refused turn leaves no trace.
+        with self._active_runs.claim(session_id=session.id) as run:
+            referenced_images = await self._promote_image_attachment_references(
+                user_id=user_id,
+                session_id=session.id,
+                image_attachments=image_attachments
+                if image_attachments is not None
+                else [],
             )
-        ) as events:
-            async for event in events:
-                yield event
+            session.add_user_message(
+                content=content,
+                attachments=self._to_user_message_attachments(
+                    attachments if attachments is not None else []
+                ),
+                image_attachments=referenced_images,
+            )
+            title_task = self._maybe_start_title_generation(
+                session=session,
+                prompt=content,
+            )
+            async with aclosing(
+                self._persist_and_resume_agent(
+                    session=session,
+                    run=run,
+                    title_task=title_task,
+                    model_id=model_id,
+                )
+            ) as events:
+                async for event in events:
+                    yield event
 
     async def submit_onboarding_answer(
         self,
@@ -178,35 +188,34 @@ class Conversation:
         model_id: str | None = None,
     ) -> AsyncGenerator[Event]:
         session = await self._get_authorized(session_id=session_id, user_id=user_id)
-        session.advance_to_building_phase()
-        await self._persist_session(session=session)
-        yield Snapshot(session=session)
+        with self._active_runs.claim(session_id=session.id) as run:
+            session.advance_to_building_phase()
+            await self._persist_session(session=session)
+            yield Snapshot(session=session)
 
-        async with aclosing(
-            self._run_agent_and_consume_user_curation_events(
-                session=session,
-                model_id=model_id,
-            )
-        ) as events:
-            async for event in events:
-                yield event
+            async with aclosing(
+                self._run_agent_and_consume_user_curation_events(
+                    session=session,
+                    run=run,
+                    model_id=model_id,
+                )
+            ) as events:
+                async for event in events:
+                    yield event
 
-    async def stop_message(
+    async def control_run(
         self,
         *,
         session_id: UUID,
         user_id: UUID,
+        command: RunCommand,
     ) -> bool:
-        await self._get_authorized(session_id=session_id, user_id=user_id)
-        return await self._runner.stop(session_id=session_id)
+        """Hands ``command`` to the session's running turn; False when none runs.
 
-    async def pause_message(self, *, session_id: UUID, user_id: UUID) -> bool:
+        The stream of the turn reports what the command changed.
+        """
         await self._get_authorized(session_id=session_id, user_id=user_id)
-        return await self._runner.pause(session_id=session_id)
-
-    async def resume_message(self, *, session_id: UUID, user_id: UUID) -> bool:
-        await self._get_authorized(session_id=session_id, user_id=user_id)
-        return await self._runner.resume(session_id=session_id)
+        return self._active_runs.send(session_id=session_id, command=command)
 
     def _maybe_start_title_generation(
         self,
@@ -225,6 +234,7 @@ class Conversation:
         self,
         *,
         session: Session,
+        run: ActiveRun,
         title_task: asyncio.Task[str] | None = None,
         model_id: str | None = None,
     ) -> AsyncGenerator[Event]:
@@ -233,6 +243,7 @@ class Conversation:
             async with aclosing(
                 self._run_agent_and_consume_user_curation_events(
                     session=session,
+                    run=run,
                     model_id=model_id,
                 )
             ) as events:
@@ -467,13 +478,14 @@ class Conversation:
         self,
         *,
         session: Session,
+        run: ActiveRun,
         model_id: str | None = None,
         on_cancelled: Callable[[], None] | None = None,
     ) -> AsyncGenerator[Event]:
         state = _AgentRunState()
 
         async with aclosing(
-            self._runner.run(session=session, model_id=model_id)
+            self._runner.run(session=session, run=run, model_id=model_id)
         ) as events:
             async for event in events:
                 if not isinstance(event, RunnerAssistantMessageChunk):
@@ -971,6 +983,7 @@ class Conversation:
         self,
         *,
         session: Session,
+        run: ActiveRun,
         model_id: str | None = None,
     ) -> AsyncGenerator[Event]:
         cancelled = False
@@ -982,6 +995,7 @@ class Conversation:
         async with aclosing(
             self._run_agent(
                 session=session,
+                run=run,
                 model_id=model_id,
                 on_cancelled=_mark_cancelled,
             )

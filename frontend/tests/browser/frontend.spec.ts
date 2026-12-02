@@ -169,17 +169,18 @@ test("onboarding answers are persisted before the completion stream", async ({ p
   });
 });
 
-test("stopping a live stream calls the backend and releases the composer", async ({ page }) => {
-  await mockApi(page, true, true);
+test("stopping a live stream stops its run over the socket and releases the composer", async ({
+  page,
+}) => {
+  const fixture = await mockApi(page, true, true);
   await page.goto("/chat/deck-1");
   await page.getByRole("textbox", { name: "Nachricht", exact: true }).fill("Noch mehr Disco");
   await page.getByRole("button", { name: "Nachricht senden", exact: true }).click();
   await expect(page.getByRole("button", { name: "Antwort stoppen" })).toBeVisible();
-  const stopRequest = page.waitForRequest(
-    (request) => request.url().endsWith("/messages/stop") && request.method() === "POST",
-  );
   await page.getByRole("button", { name: "Antwort stoppen" }).click();
-  await stopRequest;
+  await expect
+    .poll(() => fixture.rpcCalls)
+    .toContainEqual({ method: "session.stop_run", params: { sessionId: "deck-1" } });
   await expect(page.getByRole("button", { name: "Nachricht senden", exact: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Nachricht", exact: true })).toBeEnabled();
 });

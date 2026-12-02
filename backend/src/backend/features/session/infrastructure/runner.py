@@ -1,20 +1,20 @@
 import asyncio
-from collections.abc import AsyncGenerator, Awaitable, Callable
-from contextlib import aclosing
-from uuid import UUID, uuid4
+import logging
+from collections.abc import AsyncGenerator
+from contextlib import aclosing, asynccontextmanager
 
 from agent import Agent, AgentCommit, Deck, DeckTrack, Spotify
 from agent import Phase as AgentPhase
-from harnessed.events import TextDeltaEvent
 from pydantic_ai.models import Model
 from spotifyify import SpotifyClient
 
 from backend.features.llm.application import ChatModels
 from backend.features.llm.domain import LLMRegistry
 from backend.features.session.application import (
+    ActiveRun,
+    RunCommand,
     Runner,
     RunnerEvent,
-    RunStore,
 )
 from backend.features.session.domain import MAX_PLAYLIST_TRACKS, Playlist, Session
 from backend.features.session.infrastructure.agent_events import (
@@ -25,44 +25,7 @@ from backend.features.session.infrastructure.checkpoints import (
     SqlAgentCheckpointStore,
 )
 
-
-class AgentRuntimeRegistry:
-    """The agents running in this process, so requests can control their turn.
-
-    A pause waits for the current step to end, so it runs in the background;
-    the stream reports when the turn is paused.
-    """
-
-    def __init__(self) -> None:
-        self._agents: dict[UUID, Agent] = {}
-        self._controls: set[asyncio.Task[None]] = set()
-
-    def register(self, *, session_id: UUID, agent: Agent) -> None:
-        self._agents[session_id] = agent
-
-    def complete(self, *, session_id: UUID, agent: Agent) -> None:
-        if self._agents.get(session_id) is agent:
-            del self._agents[session_id]
-
-    def abort(self, *, session_id: UUID) -> bool:
-        return self._control(session_id, Agent.abort)
-
-    def pause(self, *, session_id: UUID) -> bool:
-        return self._control(session_id, Agent.pause)
-
-    def resume(self, *, session_id: UUID) -> bool:
-        return self._control(session_id, Agent.resume)
-
-    def _control(
-        self, session_id: UUID, action: Callable[[Agent], Awaitable[None]]
-    ) -> bool:
-        agent = self._agents.get(session_id)
-        if agent is None:
-            return False
-        task = asyncio.create_task(action(agent))
-        self._controls.add(task)
-        task.add_done_callback(self._controls.discard)
-        return True
+logger = logging.getLogger(__name__)
 
 
 class AgentRunner(Runner):
@@ -75,8 +38,6 @@ class AgentRunner(Runner):
         spotify: SpotifyClient,
         input_builder: BuildAgentInput,
         checkpoints: SqlAgentCheckpointStore,
-        active_runs: RunStore,
-        runtime_registry: AgentRuntimeRegistry,
         llm_registry: LLMRegistry,
     ) -> None:
         self._llm = llm
@@ -84,14 +45,13 @@ class AgentRunner(Runner):
         self._spotify = spotify
         self._input_builder = input_builder
         self._checkpoints = checkpoints
-        self._active_runs = active_runs
-        self._runtime_registry = runtime_registry
         self._llm_registry = llm_registry
 
     async def run(
         self,
         *,
         session: Session,
+        run: ActiveRun,
         model_id: str | None = None,
     ) -> AsyncGenerator[RunnerEvent]:
         agent_input = await self._input_builder(session=session)
@@ -99,51 +59,16 @@ class AgentRunner(Runner):
             session=session, model_id=model_id, transcript=agent_input.transcript
         )
         mapper = AgentRunEventMapper()
-        run_id = uuid4()
-        async with agent:
-            await self._active_runs.register(session_id=session.id, run_id=run_id)
-            self._runtime_registry.register(session_id=session.id, agent=agent)
-            try:
-                stream = agent.stream(
-                    agent_input.text,
-                    images=agent_input.images,
-                    curation_events=agent_input.curation_events,
-                )
-                aborting = False
-                async with aclosing(stream) as events:
-                    async for event in events:
-                        for runner_event in mapper.map(event):
-                            yield runner_event
-                        if not aborting and not isinstance(event, TextDeltaEvent):
-                            aborting = await self._abort_if_stop_requested(
-                                agent=agent, session_id=session.id, run_id=run_id
-                            )
-            finally:
-                self._runtime_registry.complete(session_id=session.id, agent=agent)
-                await self._active_runs.complete(session_id=session.id, run_id=run_id)
-
-    async def stop(self, *, session_id: UUID) -> bool:
-        aborted = self._runtime_registry.abort(session_id=session_id)
-        persisted = await self._active_runs.request_stop(session_id=session_id)
-        return aborted or persisted
-
-    async def pause(self, *, session_id: UUID) -> bool:
-        return self._runtime_registry.pause(session_id=session_id)
-
-    async def resume(self, *, session_id: UUID) -> bool:
-        return self._runtime_registry.resume(session_id=session_id)
-
-    async def _abort_if_stop_requested(
-        self, *, agent: Agent, session_id: UUID, run_id: UUID
-    ) -> bool:
-        # Another process may own the stop request; the turn result then
-        # reports the cancellation like a local stop.
-        if not await self._active_runs.is_stop_requested(
-            session_id=session_id, run_id=run_id
-        ):
-            return False
-        await agent.abort()
-        return True
+        async with agent, _steered_by(run, agent):
+            stream = agent.stream(
+                agent_input.text,
+                images=agent_input.images,
+                curation_events=agent_input.curation_events,
+            )
+            async with aclosing(stream) as events:
+                async for event in events:
+                    for runner_event in mapper.map(event):
+                        yield runner_event
 
     async def _create_agent(
         self,
@@ -175,6 +100,51 @@ class AgentRunner(Runner):
             session_id=str(session.id),
             transcript=transcript,
         )
+
+
+@asynccontextmanager
+async def _steered_by(run: ActiveRun, agent: Agent) -> AsyncGenerator[None]:
+    """Applies the commands sent to ``run`` to ``agent`` until the turn ends.
+
+    Every command gets its own task: a pause waits for the current step to end,
+    and a stop sent meanwhile must not queue behind it. The tasks end with the
+    turn, before the agent closes.
+    """
+    applying: set[asyncio.Task[None]] = set()
+
+    def settle(task: asyncio.Task[None]) -> None:
+        applying.discard(task)
+        if not task.cancelled() and (error := task.exception()) is not None:
+            logger.warning(
+                "Could not apply a command to the run of session %s",
+                run.session_id,
+                exc_info=error,
+            )
+
+    async def receive() -> None:
+        async for command in run.commands():
+            task = asyncio.create_task(_apply(command, agent))
+            applying.add(task)
+            task.add_done_callback(settle)
+
+    receiver = asyncio.create_task(receive())
+    try:
+        yield
+    finally:
+        tasks = (receiver, *applying)
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
+async def _apply(command: RunCommand, agent: Agent) -> None:
+    match command:
+        case RunCommand.STOP:
+            await agent.abort()
+        case RunCommand.PAUSE:
+            await agent.pause()
+        case RunCommand.RESUME:
+            await agent.resume()
 
 
 def _to_deck(playlist: Playlist | None) -> Deck | None:

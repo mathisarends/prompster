@@ -6,6 +6,8 @@ from uuid import UUID
 import pytest
 
 from backend.features.session.application import (
+    ActiveRun,
+    ActiveRuns,
     AssistantMessageCancelled,
     AssistantMessageCompleted,
     AssistantMessageStarted,
@@ -18,6 +20,8 @@ from backend.features.session.application import (
     PlaylistTrackRemoved,
     PlaylistTrackReplaced,
     ResolveImageUrls,
+    RunCommand,
+    RunInProgressError,
     Runner,
     RunnerAssistantMessage,
     RunnerAssistantMessageChunk,
@@ -246,7 +250,6 @@ class _SessionRunnerStub(Runner):
     ) -> None:
         self._chunks = chunks or ["Hello", " world"]
         self._events = events
-        self.stopped_session_ids: list[UUID] = []
         self.ran_sessions: list[Session] = []
         self.ran_model_ids: list[str | None] = []
 
@@ -254,6 +257,7 @@ class _SessionRunnerStub(Runner):
         self,
         *,
         session: Session,
+        run: ActiveRun,
         model_id: str | None = None,
     ) -> AsyncIterator[RunnerEvent]:
         self.ran_sessions.append(session)
@@ -267,9 +271,25 @@ class _SessionRunnerStub(Runner):
             yield RunnerAssistantMessageChunk(chunk=chunk)
         yield RunnerAssistantMessage(content="".join(self._chunks))
 
-    async def stop(self, *, session_id: UUID) -> bool:
-        self.stopped_session_ids.append(session_id)
-        return True
+
+class _CommandReadingRunner(Runner):
+    """Streams one chunk, then ends with the first command sent to its run."""
+
+    def __init__(self) -> None:
+        self.received_commands: list[RunCommand] = []
+
+    async def run(
+        self,
+        *,
+        session: Session,
+        run: ActiveRun,
+        model_id: str | None = None,
+    ) -> AsyncIterator[RunnerEvent]:
+        yield RunnerAssistantMessageChunk(chunk="Moment")
+        async for command in run.commands():
+            self.received_commands.append(command)
+            break
+        yield RunnerCancelled()
 
 
 def _make_management_service(
@@ -289,13 +309,15 @@ def _make_management_service(
 def _make_conversation_service(
     *,
     repository: _SessionRepositoryStub | None = None,
-    runner: _SessionRunnerStub | None = None,
+    runner: Runner | None = None,
+    active_runs: ActiveRuns | None = None,
     message_attachment_store: _MessageAttachmentStoreStub | None = None,
     title_generator: _SessionTitleGeneratorStub | None = None,
 ) -> Conversation:
     return Conversation(
         session_repository=repository or _SessionRepositoryStub(),
         runner=runner or _SessionRunnerStub(),
+        active_runs=active_runs or ActiveRuns(),
         message_attachment_store=message_attachment_store
         or _MessageAttachmentStoreStub(),
         title_generator=title_generator or _SessionTitleGeneratorStub(),
@@ -1029,19 +1051,105 @@ class TestSessionsSendMessage:
         ] == []
         assert len(repository.saved_sessions) == 3
 
-    def test_stop_message_delegates_to_runner(self) -> None:
+    def test_control_run_hands_the_command_to_the_running_turn(self) -> None:
         owner_id = UUID(int=43)
+        session = Session.create(title="Roadtrip", owner_id=owner_id)
+        repository = _SessionRepositoryStub(session_by_id=session)
+        runner = _CommandReadingRunner()
+        service = _make_conversation_service(repository=repository, runner=runner)
+
+        async def stop_while_streaming() -> bool:
+            events = service.send_message(
+                session_id=session.id, user_id=owner_id, content="los"
+            )
+            await anext(events)
+            delivered = await service.control_run(
+                session_id=session.id, user_id=owner_id, command=RunCommand.STOP
+            )
+            async for _ in events:
+                pass
+            return delivered
+
+        delivered = asyncio.run(stop_while_streaming())
+
+        assert delivered is True
+        assert runner.received_commands == [RunCommand.STOP]
+
+    def test_control_run_without_a_running_turn_does_nothing(self) -> None:
+        owner_id = UUID(int=43)
+        session = Session.create(title="Roadtrip", owner_id=owner_id)
+        repository = _SessionRepositoryStub(session_by_id=session)
+        service = _make_conversation_service(repository=repository)
+
+        delivered = asyncio.run(
+            service.control_run(
+                session_id=session.id, user_id=owner_id, command=RunCommand.PAUSE
+            )
+        )
+
+        assert delivered is False
+
+    def test_control_run_rejects_other_users(self) -> None:
+        session = Session.create(title="Roadtrip", owner_id=UUID(int=43))
+        repository = _SessionRepositoryStub(session_by_id=session)
+        active_runs = ActiveRuns()
+        service = _make_conversation_service(
+            repository=repository, active_runs=active_runs
+        )
+
+        async def control_as_stranger() -> None:
+            with active_runs.claim(session_id=session.id):
+                await service.control_run(
+                    session_id=session.id,
+                    user_id=UUID(int=99),
+                    command=RunCommand.STOP,
+                )
+
+        with pytest.raises(SessionAccessDeniedError):
+            asyncio.run(control_as_stranger())
+
+    def test_send_message_refuses_a_second_turn_before_storing_anything(
+        self,
+    ) -> None:
+        owner_id = UUID(int=45)
+        session = Session.create(title="Roadtrip", owner_id=owner_id)
+        repository = _SessionRepositoryStub(session_by_id=session)
+        active_runs = ActiveRuns()
+        service = _make_conversation_service(
+            repository=repository, active_runs=active_runs
+        )
+
+        async def send_while_running() -> None:
+            with active_runs.claim(session_id=session.id):
+                await _collect_events(
+                    service.send_message(
+                        session_id=session.id, user_id=owner_id, content="nochmal"
+                    )
+                )
+
+        with pytest.raises(RunInProgressError):
+            asyncio.run(send_while_running())
+        assert repository.saved_sessions == []
+        assert session.entries == ()
+
+    def test_send_message_releases_the_session_when_the_turn_ends(self) -> None:
+        owner_id = UUID(int=46)
         session = Session.create(title="Roadtrip", owner_id=owner_id)
         repository = _SessionRepositoryStub(session_by_id=session)
         runner = _SessionRunnerStub()
         service = _make_conversation_service(repository=repository, runner=runner)
 
-        stopped = asyncio.run(
-            service.stop_message(session_id=session.id, user_id=owner_id)
-        )
+        async def send_twice() -> None:
+            for content in ("eins", "zwei"):
+                await _collect_events(
+                    service.send_message(
+                        session_id=session.id, user_id=owner_id, content=content
+                    )
+                )
 
-        assert stopped is True
-        assert runner.stopped_session_ids == [session.id]
+        asyncio.run(send_twice())
+
+        assert len(runner.ran_sessions) == 2
 
     def test_submit_onboarding_answer_persists_single_answer(self) -> None:
         owner_id = UUID(int=44)

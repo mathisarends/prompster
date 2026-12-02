@@ -231,6 +231,19 @@ export type SessionPlaylistMissingSpotifyTracksProblem = {
   [key: string]: unknown;
 };
 
+export type SessionRunInProgressProblem = {
+  type: "https://api.prompster.dev/problems/session_run_in_progress";
+  code: "session_run_in_progress";
+  detail?: string;
+  instance?: string;
+  title: string;
+  [key: string]: unknown;
+};
+
+export type SessionRunParams = {
+  sessionId: string;
+};
+
 export type SessionSnapshotEvent = {
   type: "session.snapshot";
   session: SessionSnapshotPayload;

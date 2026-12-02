@@ -64,15 +64,22 @@ from backend.features.session.application.ports import (
     RunnerToolCallRetry,
     RunnerToolCallSequenceStarted,
     RunnerToolCallStarted,
-    RunStore,
     StoredAttachment,
     Summary,
     SummaryQuery,
     TitleGenerator,
 )
+from backend.features.session.application.runs import (
+    ActiveRun,
+    ActiveRuns,
+    RunCommand,
+    RunInProgressError,
+)
 from backend.features.session.application.service import Sessions
 
 __all__ = [
+    "ActiveRun",
+    "ActiveRuns",
     "AssistantMessageCancelled",
     "AssistantMessageChunk",
     "AssistantMessageCompleted",
@@ -98,8 +105,9 @@ __all__ = [
     "PlaylistTrackRemoved",
     "PlaylistTrackReplaced",
     "ResolveImageUrls",
+    "RunCommand",
+    "RunInProgressError",
     "RunStatusChanged",
-    "RunStore",
     "Runner",
     "RunnerAssistantMessage",
     "RunnerAssistantMessageChunk",

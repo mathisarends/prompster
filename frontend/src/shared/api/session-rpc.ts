@@ -63,6 +63,19 @@ export async function openSessionStream<S extends RpcStream<unknown>>(
   }
 }
 
+/**
+ * Calls the socket that streams this tab's turns. A turn lives as long as its
+ * stream and only that socket reaches it, so without one there is nothing to call.
+ */
+export async function callStreamingSocket(
+  call: (session: Session) => Promise<void>,
+): Promise<void> {
+  const open = connection;
+  if (open) {
+    await call((await open).session);
+  }
+}
+
 /** Declared problems keep their message; transport and internal failures get `fallback`. */
 export function streamFailure(error: unknown, fallback: string): Error {
   return error instanceof ProblemError ? error : new Error(fallback, { cause: error });

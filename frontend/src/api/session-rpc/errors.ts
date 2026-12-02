@@ -14,6 +14,7 @@ import type {
   SessionNotFoundProblem,
   SessionPlaylistEmptyProblem,
   SessionPlaylistMissingSpotifyTracksProblem,
+  SessionRunInProgressProblem,
 } from "./models.js";
 
 export class SessionNotFoundError extends ProblemError<SessionNotFoundProblem> {
@@ -21,6 +22,9 @@ export class SessionNotFoundError extends ProblemError<SessionNotFoundProblem> {
 }
 export class SessionAccessDeniedError extends ProblemError<SessionAccessDeniedProblem> {
   static readonly code = "session_access_denied";
+}
+export class SessionRunInProgressError extends ProblemError<SessionRunInProgressProblem> {
+  static readonly code = "session_run_in_progress";
 }
 export class PendingToolCallsError extends ProblemError<PendingToolCallsProblem> {
   static readonly code = "pending_tool_calls";
@@ -47,6 +51,7 @@ const problemTypes: Readonly<
 > = {
   "https://api.prompster.dev/problems/session_not_found": SessionNotFoundError,
   "https://api.prompster.dev/problems/session_access_denied": SessionAccessDeniedError,
+  "https://api.prompster.dev/problems/session_run_in_progress": SessionRunInProgressError,
   "https://api.prompster.dev/problems/pending_tool_calls": PendingToolCallsError,
   "https://api.prompster.dev/problems/invalid_image_attachment": InvalidImageAttachmentError,
   "https://api.prompster.dev/problems/invalid_session_phase_transition": InvalidSessionPhaseTransitionError,

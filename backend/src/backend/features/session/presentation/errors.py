@@ -1,7 +1,10 @@
 from fastapi import status
 from fastapi_canon import Error
 
-from backend.features.session.application import InvalidImageAttachmentError
+from backend.features.session.application import (
+    InvalidImageAttachmentError,
+    RunInProgressError,
+)
 from backend.features.session.domain import (
     ArtistReferenceNotFoundError,
     EmptyPlaylistError,
@@ -107,6 +110,12 @@ PENDING_TOOL_CALLS_ERROR = Error(
     code="pending_tool_calls",
     title="Pending tool calls exist",
 )
+SESSION_RUN_IN_PROGRESS_ERROR = Error(
+    RunInProgressError,
+    status=status.HTTP_409_CONFLICT,
+    code="session_run_in_progress",
+    title="Session is already running",
+)
 _NO_CURRENT_ASSISTANT_MESSAGE_ERROR = Error(
     NoCurrentAssistantMessageError,
     status=status.HTTP_409_CONFLICT,
@@ -164,6 +173,7 @@ SESSION_ERRORS = (
     _TOOL_CALL_ALREADY_RESOLVED_ERROR,
     _NO_PENDING_TOOL_CALL_SEQUENCE_ERROR,
     PENDING_TOOL_CALLS_ERROR,
+    SESSION_RUN_IN_PROGRESS_ERROR,
     _NO_CURRENT_ASSISTANT_MESSAGE_ERROR,
     USER_CURATION_EVENT_NOT_FOUND_ERROR,
     USER_CURATION_EVENT_ALREADY_CONSUMED_ERROR,
