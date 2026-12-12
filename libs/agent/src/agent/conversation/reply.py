@@ -1,9 +1,7 @@
-from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Literal
 
-from harnessed import Plugin, hook, needs
-from harnessed.events import AssistantMessageEvent, TransientEvent
+from harnessed import Plugin, event, hook, needs
+from harnessed.events import Message, TransientEvent
 from harnessed.sessions import SessionContext
 
 
@@ -11,7 +9,7 @@ class ReplyEventKind(StrEnum):
     ASSISTANT_REPLIED = "conversation.assistant.replied"
 
 
-@dataclass(frozen=True, slots=True)
+@event(ReplyEventKind.ASSISTANT_REPLIED)
 class AssistantRepliedEvent(TransientEvent):
     """The complete text of one assistant message, after its text deltas.
 
@@ -22,26 +20,23 @@ class AssistantRepliedEvent(TransientEvent):
     message_id: str
     text: str
     final: bool
-    type: Literal[ReplyEventKind.ASSISTANT_REPLIED] = field(
-        default=ReplyEventKind.ASSISTANT_REPLIED, kw_only=True
-    )
 
 
 class ReplyPlugin(Plugin):
     """Put finished assistant messages on the stream, which carries only deltas."""
 
-    events = (AssistantRepliedEvent,)
+    emits = (AssistantRepliedEvent,)
     session = needs(SessionContext)
 
-    @hook(AssistantMessageEvent)
-    async def publish_reply(self, event: AssistantMessageEvent) -> None:
+    @hook(Message.AssistantEvent)
+    async def publish_reply(self, event: Message.AssistantEvent) -> None:
         message = event.message
-        if event.interrupted or not message.content:
+        if event.interrupted or not (text := message.answer_text):
             return
         await self.session.emit(
             AssistantRepliedEvent(
                 message_id=message.id,
-                text=message.content,
+                text=text,
                 final=not message.tool_calls,
             )
         )

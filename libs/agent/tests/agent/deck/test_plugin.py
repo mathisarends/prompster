@@ -4,7 +4,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 import pytest
 from agent import Agent, Deck, DeckTrack, FoundTrack, Phase
-from harnessed.events import ToolCallFinishedEvent
+from harnessed.events import Tool
 from tests.agent.conftest import TAKE_ON_ME, FakeSpotify
 
 _AFRICA = FoundTrack(
@@ -39,7 +39,7 @@ async def _tool_result(
     )
     async with agent:
         events = [event async for event in agent.stream("Los")]
-    finished = [e for e in events if isinstance(e, ToolCallFinishedEvent)]
+    finished = [e for e in events if isinstance(e, Tool.CallFinishedEvent)]
     return finished[-1].result.text, agent
 
 

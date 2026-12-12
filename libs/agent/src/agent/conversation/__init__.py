@@ -1,4 +1,9 @@
-from agent.conversation.checkpoint import AgentCheckpoint, AgentCommit, CommitSink
+from agent.conversation.checkpoint import (
+    AgentCheckpoint,
+    AgentCommit,
+    CheckpointStore,
+    CommitSink,
+)
 from agent.conversation.input import (
     InputImage,
     UserCurationEventType,
@@ -13,6 +18,7 @@ __all__ = [
     "AgentCheckpoint",
     "AgentCommit",
     "AssistantRepliedEvent",
+    "CheckpointStore",
     "CommitSink",
     "InputImage",
     "ProviderReplayGuard",

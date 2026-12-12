@@ -1,7 +1,7 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
-from typing import Literal
 
+from harnessed import event
 from harnessed.events import TransientEvent
 
 
@@ -29,29 +29,23 @@ class FoundPlaylist:
     cover_url: str | None = None
 
 
-@dataclass(frozen=True, slots=True)
+@event(ResearchEventKind.TRACKS_FOUND)
 class TracksFoundEvent(TransientEvent):
     """A research tool returned these tracks to the model."""
 
     call_id: str
     tracks: tuple[FoundTrack, ...]
-    type: Literal[ResearchEventKind.TRACKS_FOUND] = field(
-        default=ResearchEventKind.TRACKS_FOUND, kw_only=True
-    )
 
 
-@dataclass(frozen=True, slots=True)
+@event(ResearchEventKind.PLAYLISTS_FOUND)
 class PlaylistsFoundEvent(TransientEvent):
     """A playlist search returned these playlists to the model."""
 
     call_id: str
     playlists: tuple[FoundPlaylist, ...]
-    type: Literal[ResearchEventKind.PLAYLISTS_FOUND] = field(
-        default=ResearchEventKind.PLAYLISTS_FOUND, kw_only=True
-    )
 
 
-@dataclass(frozen=True, slots=True)
+@event(ResearchEventKind.SPOTIFY_RETRY)
 class SpotifyRetryEvent(TransientEvent):
     """Spotify throttled a still-running tool call, which retries after a delay."""
 
@@ -61,9 +55,6 @@ class SpotifyRetryEvent(TransientEvent):
     max_attempts: int
     retry_in_seconds: float | None = None
     status_code: int | None = None
-    type: Literal[ResearchEventKind.SPOTIFY_RETRY] = field(
-        default=ResearchEventKind.SPOTIFY_RETRY, kw_only=True
-    )
 
 
 RESEARCH_EVENTS = (TracksFoundEvent, PlaylistsFoundEvent, SpotifyRetryEvent)

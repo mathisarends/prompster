@@ -1,7 +1,6 @@
-from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Literal
 
+from harnessed import event
 from harnessed.events import TransientEvent
 
 
@@ -14,7 +13,7 @@ class OnboardingEventKind(StrEnum):
     QUESTION_ASKED = "onboarding.question.asked"
 
 
-@dataclass(frozen=True, slots=True)
+@event(OnboardingEventKind.QUESTION_ASKED)
 class QuestionAskedEvent(TransientEvent):
     """A question for the user. The last one ends the turn until they answer."""
 
@@ -24,6 +23,3 @@ class QuestionAskedEvent(TransientEvent):
     recommended_option: str | None = None
     selection_mode: SelectionMode = SelectionMode.SINGLE_SELECT
     is_last_question: bool = False
-    type: Literal[OnboardingEventKind.QUESTION_ASKED] = field(
-        default=OnboardingEventKind.QUESTION_ASKED, kw_only=True
-    )

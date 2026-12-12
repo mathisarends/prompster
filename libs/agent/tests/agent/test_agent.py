@@ -20,15 +20,8 @@ from agent import (
     TracksFoundEvent,
 )
 from harnessed import SessionStatus
-from harnessed.events import (
-    CompactionAppliedEvent,
-    CompactionFinishedEvent,
-    CompactionStartedEvent,
-    SessionStatusChangedEvent,
-    TextDeltaEvent,
-    ToolCallFinishedEvent,
-)
-from harnessed.events.completion import TurnResultEvent
+from harnessed.events import Compaction, Session, Text, Tool, Turn, TurnOutcome
+from harnessed.events.stream import TurnResultEvent
 from harnessed.models import StopReason
 from pydantic_ai.exceptions import ModelHTTPError
 from pydantic_ai.messages import ModelRequest, UserPromptPart
@@ -86,7 +79,7 @@ async def test_stream_yields_deltas_then_the_reply_then_the_result(
 
     events = await _run(Agent(llm.model), "Sag hallo")
 
-    deltas = [event.text for event in _of(events, TextDeltaEvent) if event.text]
+    deltas = [event.text for event in _of(events, Text.DeltaEvent) if event.text]
     reply = _of(events, AssistantRepliedEvent)
     assert deltas == ["Hallo", " Welt"]
     assert [(r.text, r.final) for r in reply] == [("Hallo Welt", True)]
@@ -104,7 +97,7 @@ async def test_found_tracks_become_addable_and_deck_changes_follow_the_call(
 
     found = _of(events, TracksFoundEvent)
     announced = {e.call.id: e for e in _of(events, ToolCallAnnouncedEvent)}
-    finished = {e.call.id: e for e in _of(events, ToolCallFinishedEvent)}
+    finished = {e.call.id: e for e in _of(events, Tool.CallFinishedEvent)}
     created = _of(events, DeckCreatedEvent)
     assert found[0].tracks == (TAKE_ON_ME,)
     assert announced["call-add"].action_type is ActionType.ADD_DECK_TRACKS
@@ -136,7 +129,7 @@ async def test_ui_labels_never_reach_the_tool(
 
     events = await _run(_build_agent(llm))
 
-    finished = {e.call.id: e for e in _of(events, ToolCallFinishedEvent)}
+    finished = {e.call.id: e for e in _of(events, Tool.CallFinishedEvent)}
     announced = {e.call.id: e for e in _of(events, ToolCallAnnouncedEvent)}
     assert finished["call-add"].result.text.startswith("Added 1 track(s)")
     assert announced["call-add"].batch_label == "Deck bauen"
@@ -151,7 +144,7 @@ async def test_unknown_uris_go_back_to_the_model(
 
     events = await _run(agent)
 
-    finished = _of(events, ToolCallFinishedEvent)[0]
+    finished = _of(events, Tool.CallFinishedEvent)[0]
     assert "Unknown Spotify track URI" in finished.result.text
     assert agent.deck is None
     assert len(llm.requests) == 2
@@ -275,6 +268,8 @@ async def test_only_the_last_onboarding_question_ends_the_turn(
     assert asked.is_last_question is is_last
     assert not _of(events, ToolCallAnnouncedEvent)
     assert len(llm.requests) == requests
+    ended = _of(_result(events).result.events, Turn.EndedEvent)
+    assert ended[0].reason is TurnOutcome.COMPLETED
 
 
 @pytest.mark.asyncio
@@ -298,6 +293,33 @@ async def test_commits_reopen_the_agent_with_its_history_and_catalog(
     assert _user_prompts(second.requests[0])[0] == "Suche a-ha"
     assert _of(events, DeckCreatedEvent)
     assert any(commit.state is None for commit in commits)
+    assert commits[-1].execution["journal"] == []
+
+
+@pytest.mark.asyncio
+async def test_every_saved_commit_reopens_including_during_a_tool_call() -> None:
+    commits: list[AgentCommit] = []
+
+    async def save(commit: AgentCommit) -> None:
+        commits.append(commit)
+        _checkpoint(commits).restore()
+
+    await _run(_build_agent(ScriptedLlm([_SEARCH, "Found."]), on_commit=save))
+    interrupted = _checkpoint(commits[:-1])
+    assert interrupted.execution and interrupted.execution["journal"]
+    commits.pop()
+    spotify = FakeSpotify()
+    agent = _build_agent(
+        ScriptedLlm(["Continued."]),
+        checkpoint=interrupted,
+        on_commit=save,
+        spotify=spotify,
+    )
+    events = await _run(agent, "Continue")
+
+    assert _result(events).result.text == "Continued."
+    assert spotify.searches == []
+    assert commits[-1].execution["journal"] == []
 
 
 @pytest.mark.asyncio
@@ -332,7 +354,7 @@ async def test_pause_holds_the_turn_until_resume() -> None:
                 pausing = asyncio.create_task(agent.pause())
                 gate.set()
                 await asyncio.wait_for(pausing, timeout=5)
-            if isinstance(event, SessionStatusChangedEvent):
+            if isinstance(event, Session.StatusChangedEvent):
                 statuses.append(event.status)
                 if event.status is SessionStatus.PAUSED:
                     assert len(llm.requests) == 1
@@ -389,7 +411,7 @@ async def test_paused_checkpoint_reopens_ready_for_the_next_message() -> None:
                 gate.set()
                 await asyncio.wait_for(pausing, timeout=5)
             if (
-                isinstance(event, SessionStatusChangedEvent)
+                isinstance(event, Session.StatusChangedEvent)
                 and event.status is SessionStatus.PAUSED
             ):
                 break
@@ -434,9 +456,9 @@ async def test_context_overflow_compacts_and_retries(
         _build_agent(llm, checkpoint=_checkpoint(commits), session_id="s1"), "Weiter"
     )
 
-    started = _of(events, CompactionStartedEvent)
-    applied = _of(events, CompactionAppliedEvent)
-    finished = _of(events, CompactionFinishedEvent)
+    started = _of(events, Compaction.StartedEvent)
+    applied = _of(events, Compaction.AppliedEvent)
+    finished = _of(events, Compaction.FinishedEvent)
     assert started and applied and finished
     assert applied[0].after_tokens < applied[0].before_tokens
     assert _result(events).result.text == "Weiter gehts"

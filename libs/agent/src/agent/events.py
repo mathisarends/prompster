@@ -1,14 +1,7 @@
 from typing import get_args, get_origin
 
-from harnessed.events import (
-    CompactionAppliedEvent,
-    CompactionFinishedEvent,
-    CompactionStartedEvent,
-    SessionStatusChangedEvent,
-    TextDeltaEvent,
-    ToolCallFinishedEvent,
-)
-from harnessed.events.completion import TurnResultEvent
+from harnessed.events import Compaction, Session, Text, Tool
+from harnessed.events.stream import TurnResultEvent
 
 from agent.activity import ToolCallAnnouncedEvent
 from agent.conversation import AssistantRepliedEvent
@@ -23,11 +16,11 @@ from agent.research import PlaylistsFoundEvent, SpotifyRetryEvent, TracksFoundEv
 
 type AgentEvent = (
     # Text: deltas while the model writes, then the finished message.
-    TextDeltaEvent
+    Text.DeltaEvent
     | AssistantRepliedEvent
     # Tools: announced with UI labels, then finished with their result.
     | ToolCallAnnouncedEvent
-    | ToolCallFinishedEvent
+    | Tool.CallFinishedEvent
     # Capabilities, emitted by their plugins.
     | TracksFoundEvent
     | PlaylistsFoundEvent
@@ -38,11 +31,11 @@ type AgentEvent = (
     | DeckTracksReplacedEvent
     | QuestionAskedEvent
     # Context compaction, from harnessed's built-in compactor.
-    | CompactionStartedEvent
-    | CompactionAppliedEvent
-    | CompactionFinishedEvent
+    | Compaction.StartedEvent
+    | Compaction.AppliedEvent
+    | Compaction.FinishedEvent
     # Run control: running, paused and idle, then how the turn ended.
-    | SessionStatusChangedEvent
+    | Session.StatusChangedEvent
     | TurnResultEvent[None]
 )
 """Everything ``Agent.stream`` yields, all of it straight from the harnessed stream."""

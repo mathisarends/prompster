@@ -1,8 +1,8 @@
 from typing import Annotated, TypedDict
 from uuid import UUID, uuid4
 
-from harnessed import Inject, Plugin, SystemPrompt, ToolContext, hook, needs, tool
-from harnessed.events import AssistantMessageEvent
+from harnessed import Inject, Plugin, ToolContext, hook, needs, tool
+from harnessed.events import Message
 from harnessed.hooks import Next, PrepareRequest
 from harnessed.models import ModelRequest, UserMessage
 from harnessed.sessions import SessionContext, SessionValue
@@ -59,7 +59,7 @@ class DeckPlugin(Plugin):
     and URIs from earlier runs stay addable, also after compaction.
     """
 
-    events = DECK_EVENTS
+    emits = DECK_EVENTS
     session = needs(SessionContext)
     known_tracks = SessionValue(
         dict[str, FoundTrack], key="prompster.deck.known_tracks", default={}
@@ -69,8 +69,8 @@ class DeckPlugin(Plugin):
         super().__init__()
         self._store = store
 
-    def instructions(self) -> SystemPrompt:
-        return SystemPrompt(_INSTRUCTIONS)
+    def instructions(self) -> str:
+        return _INSTRUCTIONS
 
     @hook(PrepareRequest)
     async def append_deck_state(
@@ -92,8 +92,8 @@ class DeckPlugin(Plugin):
 
         await self.known_tracks.update(remember)
 
-    @hook(AssistantMessageEvent)
-    async def settle_deck(self, event: AssistantMessageEvent) -> None:
+    @hook(Message.AssistantEvent)
+    async def settle_deck(self, event: Message.AssistantEvent) -> None:
         # The final reply ends the tool loop: the deck the user sees must be
         # consistent, whatever the model did on the way.
         if event.interrupted or event.message.tool_calls:

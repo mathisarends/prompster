@@ -85,8 +85,8 @@ class SessionRow(EntityRow, table=True):
 class AgentCheckpointRow(SQLModel, table=True):
     """The agent's harnessed session, saved as JSON to reopen it exactly.
 
-    ``state`` is the settled history and changes only when history does;
-    ``execution`` is the open turn on top of it and changes at every commit.
+    ``state`` holds the latest snapshot. ``execution`` holds the journal
+    entries that follow it and changes at every commit.
     """
 
     __tablename__ = "session_agent_checkpoints"

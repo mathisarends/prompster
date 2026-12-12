@@ -37,7 +37,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "harnessed", extras = ["openai"], git = "https://github.com/mathisarends/harnessed.git?rev=65d772032aad3e1f4318abd98d12366f323e8aca" },
+    { name = "harnessed", extras = ["openai"], specifier = "==0.37.0" },
     { name = "pydantic", specifier = ">=2.13.4" },
     { name = "pydantic-ai-slim", extras = ["openai"], specifier = ">=2.71.0" },
     { name = "pydantic-settings", specifier = ">=2.14.1" },
@@ -177,7 +177,7 @@ requires-dist = [
     { name = "dishka", specifier = ">=1.10.1" },
     { name = "fastapi", specifier = ">=0.165.0" },
     { name = "fastapi-canon", extras = ["websockets", "postgres", "migrations"], specifier = "==0.31.0" },
-    { name = "harnessed", extras = ["openai"], git = "https://github.com/mathisarends/harnessed.git?rev=65d772032aad3e1f4318abd98d12366f323e8aca" },
+    { name = "harnessed", extras = ["openai"], specifier = "==0.37.0" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "obstore", specifier = ">=0.11.1" },
     { name = "pydantic", specifier = ">=2.13.4" },
@@ -640,11 +640,15 @@ wheels = [
 
 [[package]]
 name = "harnessed"
-version = "0.26.0"
-source = { git = "https://github.com/mathisarends/harnessed.git?rev=65d772032aad3e1f4318abd98d12366f323e8aca#65d772032aad3e1f4318abd98d12366f323e8aca" }
+version = "0.37.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic", version = "2.13.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
     { name = "pydantic", version = "2.14.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/bf/48/22f0aa968edbf750ed8d7e880e4ddc7c05943507bc6eff5aa902fa4e1a6e/harnessed-0.37.0.tar.gz", hash = "sha256:009d7241da01acd4ecd368b1475dc7cc1ac55df10db2e2f0f74cf94a7ac91986", size = 350781, upload-time = "2026-12-12T17:19:46.506Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/48/c0/adfa6e267bf518af7ec70e879d5ff9b4ae98bf6bba4c5983624ab0eb214a/harnessed-0.37.0-py3-none-any.whl", hash = "sha256:8dcf90c71a2ec42eed3cf96a109a82e50fa221985e3acc464cbad0d046224297", size = 421919, upload-time = "2026-12-12T17:19:44.654Z" },
 ]
 
 [package.optional-dependencies]

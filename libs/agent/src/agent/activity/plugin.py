@@ -1,7 +1,8 @@
 from harnessed import Plugin, hook, needs
-from harnessed.events import AssistantMessageEvent, ToolCallRequestedEvent
-from harnessed.plugins import CallEnvelope, EnvelopePosition, InvalidEnvelope
+from harnessed.events import Message, Tool
+from harnessed.plugins import CallEnvelope
 from harnessed.sessions import SessionContext
+from harnessed.tools import EnvelopePosition, InvalidEnvelope
 
 from agent.activity.events import ToolCallAnnouncedEvent
 from agent.activity.labels import (
@@ -17,21 +18,21 @@ from agent.activity.labels import (
 class ToolActivityPlugin(Plugin):
     """Announce each tool call with the UI labels the model attached to it."""
 
-    events = (ToolCallAnnouncedEvent,)
+    emits = (ToolCallAnnouncedEvent,)
     session = needs(SessionContext)
 
     def __init__(self) -> None:
         super().__init__()
         self._batch_labels: dict[str, str | None] = {}
 
-    @hook(AssistantMessageEvent)
-    def remember_batch(self, event: AssistantMessageEvent) -> None:
+    @hook(Message.AssistantEvent)
+    def remember_batch(self, event: Message.AssistantEvent) -> None:
         calls = event.message.tool_calls
         label = batch_label(calls)
         self._batch_labels.update((call.id, label) for call in calls)
 
-    @hook(ToolCallRequestedEvent)
-    async def announce(self, event: ToolCallRequestedEvent) -> None:
+    @hook(Tool.CallRequestedEvent)
+    async def announce(self, event: Tool.CallRequestedEvent) -> None:
         call = event.call
         await self.session.emit(
             ToolCallAnnouncedEvent(
