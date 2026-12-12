@@ -2,7 +2,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Annotated
 
-from harnessed import Inject, Plugin, SystemPrompt, ToolContext, tool
+from harnessed import Inject, Plugin, ToolContext, tool
 from pydantic import Field
 from spotifyify import RetryEvent
 
@@ -41,14 +41,14 @@ class ResearchPlugin(Plugin):
     tracks so their URIs stay addable, and the application shows previews.
     """
 
-    events = RESEARCH_EVENTS
+    emits = RESEARCH_EVENTS
 
     def __init__(self, spotify: Spotify) -> None:
         super().__init__()
         self._spotify = spotify
 
-    def instructions(self) -> SystemPrompt:
-        return SystemPrompt(_INSTRUCTIONS)
+    def instructions(self) -> str:
+        return _INSTRUCTIONS
 
     @tool(readonly=True, parallel=True)
     async def search_tracks(

@@ -7,7 +7,7 @@ from agent.conversation import (
     render_user_text,
     user_input,
 )
-from harnessed.models import ImagePart, TextPart
+from harnessed.models import ImagePart, InputOrigin, TextPart
 
 _REMOVED_BLOCK = (
     "<user_events>\n"
@@ -29,6 +29,7 @@ def _event(
 
 def test_text_without_events_passes_through() -> None:
     assert render_user_text("hi") == "hi"
+    assert user_input("hi").origin is InputOrigin.USER
 
 
 def test_events_prepend_a_block_to_the_same_message() -> None:
@@ -69,6 +70,7 @@ def test_event_labels_are_escaped() -> None:
 def test_images_follow_the_text_as_data_urls() -> None:
     message = user_input("Schau", images=[InputImage("image/png", b"png")])
 
+    assert message.origin is InputOrigin.USER
     assert message.content == (
         TextPart("Schau"),
         ImagePart("data:image/png;base64,cG5n"),

@@ -5,7 +5,7 @@ from datetime import datetime
 from enum import StrEnum
 from html import escape
 
-from harnessed.models import ImagePart, TextPart, UserMessage
+from harnessed.models import ImagePart, InputOrigin, TextPart, UserMessage
 
 
 class UserCurationEventType(StrEnum):
@@ -65,12 +65,12 @@ def user_input(
 ) -> UserMessage:
     rendered = render_user_text(text, curation_events)
     if not images:
-        return UserMessage(rendered)
+        return UserMessage(rendered, origin=InputOrigin.USER)
     parts = (
         TextPart(rendered or " "),
         *(ImagePart(image.data_url) for image in images),
     )
-    return UserMessage(parts)
+    return UserMessage(parts, origin=InputOrigin.USER)
 
 
 def _render_event(event: UserEvent) -> str:

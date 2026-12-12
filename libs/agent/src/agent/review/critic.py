@@ -4,7 +4,15 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from harnessed import Agent
+from harnessed import (
+    Approvals,
+    Context,
+    Harness,
+    ReActLoop,
+    StepLimit,
+    SystemPrompt,
+    TokenEstimates,
+)
 from harnessed.models import Model
 from pydantic import BaseModel, Field
 
@@ -67,9 +75,14 @@ class DeckCritic:
     """
 
     def __init__(self, model: Model, *, target_size: int = 50) -> None:
-        self._agent = Agent(
-            model=model,
-            instructions=read_prompt(Path(__file__).with_name("critic.md")),
+        self._agent = Harness(
+            model,
+            SystemPrompt(read_prompt(Path(__file__).with_name("critic.md"))),
+            Approvals(),
+            TokenEstimates(),
+            Context(),
+            ReActLoop(),
+            StepLimit(max_steps=3),
         )
         self._target_size = target_size
 

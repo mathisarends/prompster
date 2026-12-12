@@ -22,7 +22,7 @@ dependencies = [
     "alembic>=1.18.4",
     "PyJWT>=2.10.1",
     "cryptography>=45.0.7",
-    "harnessed[openai] @ git+https://github.com/mathisarends/harnessed.git@65d772032aad3e1f4318abd98d12366f323e8aca",
+    "harnessed[openai]==0.37.0",
     "pydantic-ai-slim[openai]>=2.71.0",
     "spotifyify==0.9.0",
     "tokenary>=0.1.1",

@@ -1,8 +1,8 @@
 from typing import Annotated
 
-from harnessed import Inject, Plugin, SystemPrompt, ToolContext, hook, tool
-from harnessed.events import TurnStartedEvent
-from harnessed.hooks import Next, PreStep, StepDecision
+from harnessed import Inject, Plugin, ToolContext, hook, tool
+from harnessed.events import Turn, TurnOutcome
+from harnessed.hooks import BeforeNextStep
 from harnessed.models import ToolResult
 from pydantic import Field
 
@@ -39,14 +39,14 @@ Do not research, suggest a finished track list, or build anything during onboard
 class OnboardingPlugin(Plugin):
     """Ask the user clarifying questions, then end the turn until they answered."""
 
-    events = (QuestionAskedEvent,)
+    emits = (QuestionAskedEvent,)
 
     def __init__(self) -> None:
         super().__init__()
         self._waiting_for_answers = False
 
-    def instructions(self) -> SystemPrompt:
-        return SystemPrompt(_INSTRUCTIONS)
+    def instructions(self) -> str:
+        return _INSTRUCTIONS
 
     @tool
     async def ask_onboarding_question(
@@ -100,16 +100,12 @@ class OnboardingPlugin(Plugin):
         self._waiting_for_answers = True
         return ToolResult(result, break_chain=True)
 
-    @hook(TurnStartedEvent)
-    def start_asking(self, _event: TurnStartedEvent) -> None:
+    @hook(Turn.StartedEvent)
+    def start_asking(self, _event: Turn.StartedEvent) -> None:
         self._waiting_for_answers = False
 
-    @hook(PreStep)
-    async def wait_for_answers(
-        self,
-        _event: PreStep,
-        next_: Next[StepDecision],
-    ) -> StepDecision:
+    @hook(BeforeNextStep)
+    def wait_for_answers(self, _event: BeforeNextStep) -> TurnOutcome | None:
         if self._waiting_for_answers:
-            return StepDecision.reject()
-        return await next_()
+            return TurnOutcome.COMPLETED
+        return None

@@ -1,4 +1,4 @@
-from harnessed import Inject, Plugin, SystemPrompt, ToolContext, needs, tool
+from harnessed import Inject, Plugin, ToolContext, needs, tool
 from harnessed.models import Model
 
 from agent.deck import DeckStore
@@ -21,8 +21,8 @@ class ReviewPlugin(Plugin):
         super().__init__()
         self._store = store
 
-    def instructions(self) -> SystemPrompt:
-        return SystemPrompt(_INSTRUCTIONS)
+    def instructions(self) -> str:
+        return _INSTRUCTIONS
 
     @tool(readonly=True, timeout_seconds=_REVIEW_TIMEOUT_SECONDS)
     async def review_deck(self, *, ctx: Inject[ToolContext]) -> str:

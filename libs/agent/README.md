@@ -32,27 +32,31 @@ async with Agent(
         ...
 ```
 
-`pause()`, `resume()`, `stop()` and `abort()` act on the running turn from any task, so an HTTP request can pause a turn that a websocket is streaming. Status changes arrive on the stream as `SessionStatusChangedEvent`.
+`pause()`, `resume()`, `stop()` and `abort()` act on the running turn from any task, so an HTTP request can pause a turn that a websocket is streaming. Status changes arrive on the stream as `Session.StatusChangedEvent`.
 
 ### events
 
-Plugins emit typed events through harnessed (`ctx.emit` in tools, `SessionContext.emit` in hooks). They reach `session.stream` like harnessed's own events, and `Agent.stream` yields the subset in `AgentEvent`:
+Plugins define typed events with `@event`, register them in `emits` and publish them with `ctx.emit` in tools or `SessionContext.emit` in hooks. They reach `session.stream` like harnessed's own events, and `Agent.stream` yields the subset in `AgentEvent`:
 
 | Event | From |
 | --- | --- |
-| `TextDeltaEvent`, `AssistantRepliedEvent` | harnessed, `ReplyPlugin` |
-| `ToolCallAnnouncedEvent`, `ToolCallFinishedEvent` | `ToolActivityPlugin`, harnessed |
+| `Text.DeltaEvent`, `AssistantRepliedEvent` | harnessed, `ReplyPlugin` |
+| `ToolCallAnnouncedEvent`, `Tool.CallFinishedEvent` | `ToolActivityPlugin`, harnessed |
 | `TracksFoundEvent`, `PlaylistsFoundEvent`, `SpotifyRetryEvent` | `ResearchPlugin` |
 | `DeckCreatedEvent`, `DeckTracksAdded/Removed/ReplacedEvent` | `DeckPlugin` |
 | `QuestionAskedEvent` | `OnboardingPlugin` |
-| `CompactionStarted/Applied/FinishedEvent` | harnessed compaction |
-| `SessionStatusChangedEvent`, `TurnResultEvent` | harnessed run control |
+| `Compaction.StartedEvent/AppliedEvent/FinishedEvent` | harnessed compaction |
+| `Session.StatusChangedEvent`, `TurnResultEvent` | harnessed run control |
 
 Plugins also listen to each other's events: `DeckPlugin` remembers the tracks in every `TracksFoundEvent`, so their URIs stay addable.
 
+The backend skips text deltas marked as progress. The completed reply uses `answer_text` so provider commentary stays out of the chat. Unlabelled replies still work.
+
 ### persistence
 
-Each `AgentCommit` holds harnessed's `SessionExecution` and, when history changed, its `SessionState`, both as JSON. Store them (two JSONB columns) and pass them back as `AgentCheckpoint` to reopen the agent where it stopped. Plugin state such as the deck's track catalog is saved with it as a harnessed `SessionValue`. A checkpoint saved while paused reopens idle, ready for the next message.
+`CheckpointStore` maps Harnessed commits to the existing two JSONB columns. Save each `AgentCommit` atomically. Replace `execution` with the journal since the latest snapshot and replace `state` only when the commit supplies a new snapshot. The snapshot includes the deck's track catalog. A paused checkpoint reopens idle, ready for the next message.
+
+The reader also accepts split checkpoints from the previous 0.26 Git pin. The next write upgrades them. Back up the checkpoint table before deployment and upgrade readers before enabling new writes, since the old application cannot read the new format.
 
 ### context management
 

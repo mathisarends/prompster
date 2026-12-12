@@ -4,26 +4,28 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Self
 
-import harnessed
 from harnessed import (
-    AgentLoop,
+    Approvals,
     Compaction,
     Context,
     FinalStepPolicy,
+    Harness,
     Plugin,
+    ReActLoop,
     SessionStatus,
+    StepLimit,
+    SystemPrompt,
+    TokenEstimates,
 )
 from harnessed import Session as HarnessedSession
 from harnessed.models import ToolCall, UserMessage
 from harnessed.models.pydantic_ai import PydanticAIModel
-from harnessed.prompts import SystemPrompt
-from harnessed.sessions import SessionCommit
 from pydantic_ai.models import Model
 
 from agent.activity import tool_activity
 from agent.conversation import (
     AgentCheckpoint,
-    AgentCommit,
+    CheckpointStore,
     CommitSink,
     InputImage,
     ProviderReplayGuard,
@@ -90,8 +92,10 @@ class Agent:
         self._on_commit = on_commit
         self._session_id = session_id
         self._transcript = transcript
-        self._harness = harnessed.Agent(
-            model=PydanticAIModel(
+        # Compose only the tools available in this phase. Agent's default
+        # SkillTools would advertise an empty catalog to the model.
+        self._harness = Harness(
+            PydanticAIModel(
                 llm,
                 context_window=(
                     max_input_tokens
@@ -99,9 +103,10 @@ class Agent:
                     else _DEFAULT_CONTEXT_WINDOW
                 ),
             ),
-            instructions=SystemPrompt.from_plugins(read_prompt(_INSTRUCTIONS)),
-            plugins=self._plugins(),
-            context=Context(
+            SystemPrompt(read_prompt(_INSTRUCTIONS)),
+            Approvals(),
+            TokenEstimates(),
+            Context(
                 max_tool_output_chars=_MAX_TOOL_OUTPUT_CHARS,
                 compaction=Compaction(
                     at=compaction_threshold,
@@ -109,13 +114,15 @@ class Agent:
                     keep_last_steps=_COMPACTION_KEEP_LAST_STEPS,
                 ),
             ),
-            loop=AgentLoop(
-                max_steps=_MAX_STEPS[phase],
+            ReActLoop(
                 tool_timeout_seconds=_TOOL_TIMEOUT_SECONDS,
                 max_parallel_tools=_MAX_PARALLEL_TOOLS,
-                final_step=FinalStepPolicy.SUMMARIZE,
                 error_formatter=_format_tool_error,
             ),
+            StepLimit(
+                max_steps=_MAX_STEPS[phase], final_step=FinalStepPolicy.SUMMARIZE
+            ),
+            *self._plugins(),
         )
         self._exit_stack = AsyncExitStack()
         self._session: HarnessedSession | None = None
@@ -181,11 +188,22 @@ class Agent:
     async def _open(self) -> None:
         stack = self._exit_stack
         await stack.enter_async_context(self._spotify)
+        store = (
+            CheckpointStore(self._on_commit, self._checkpoint)
+            if self._on_commit is not None
+            else None
+        )
+        # Stored sessions reopen by ID. A standalone conversation state
+        # seeds a new session even when saving is enabled.
+        stored_id = store.session_id if store else None
+        state = (
+            self._checkpoint.restore()
+            if self._checkpoint and stored_id is None
+            else None
+        )
         self._session = session = await stack.enter_async_context(
             self._harness.session(
-                state=self._checkpoint.restore() if self._checkpoint else None,
-                id=self._session_id,
-                on_commit=self._commit if self._on_commit is not None else None,
+                state=state, id=self._session_id or stored_id, store=store
             )
         )
         if session.status is SessionStatus.PAUSED:
@@ -194,10 +212,6 @@ class Agent:
             await session.stop()
         elif self._checkpoint is None and self._transcript:
             await session.append_message(UserMessage(self._transcript))
-
-    async def _commit(self, commit: SessionCommit) -> None:
-        if self._on_commit is not None and commit.session_id == self._live.id:
-            await self._on_commit(AgentCommit.from_session(commit))
 
     def _plugins(self) -> list[Plugin]:
         if self._phase is Phase.ONBOARDING:
