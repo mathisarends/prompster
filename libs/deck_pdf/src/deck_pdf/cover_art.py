@@ -29,7 +29,7 @@ class CoverArt:
     palette: CoverPalette
 
     @classmethod
-    def from_image_bytes(cls, data: bytes) -> "CoverArt | None":
+    def from_image_bytes(cls, data: bytes) -> CoverArt | None:
         """Shrinks any decodable image to print size; None if it is not an image."""
         try:
             with Image.open(io.BytesIO(data)) as source:

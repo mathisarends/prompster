@@ -2,85 +2,25 @@ import asyncio
 from uuid import UUID
 
 import pytest
+from doubles.authentication import FakeTokenIssuer
+from doubles.users import FakeUserRepository
 
 from backend.features.auth.application import (
     RefreshSession,
 )
-from backend.features.user.domain import (
-    AuthIdentity,
-    AuthProvider,
-    User,
-    UserRepository,
-)
+from backend.features.user.domain import User
 from backend.shared.authentication import (
     AuthSession,
     SessionInvalidError,
-    TokenIssuer,
-    TokenPayload,
-    TokenType,
 )
-
-
-class _UserRepositoryStub(UserRepository):
-    def __init__(self, user: User | None) -> None:
-        self._user = user
-        self.received_user_id: UUID | None = None
-
-    async def get_by_id(self, *, user_id: UUID) -> User | None:
-        self.received_user_id = user_id
-        return self._user
-
-    async def delete_by_id(self, *, user_id: UUID) -> bool:
-        return False
-
-    async def count_sessions_for_user(self, *, user_id: UUID) -> int:
-        return 0
-
-    async def get_by_auth_identity(
-        self,
-        *,
-        provider: AuthProvider,
-        subject: str,
-    ) -> User | None:
-        return None
-
-    async def create(self, *, user: User) -> User:
-        return user
-
-    async def update(self, *, user: User) -> User:
-        return user
-
-    async def create_with_auth_identity(
-        self,
-        *,
-        user: User,
-        auth_identity: AuthIdentity,
-    ) -> User:
-        return user
-
-
-class _TokenIssuerStub(TokenIssuer):
-    def __init__(self, session: AuthSession) -> None:
-        self._session = session
-        self.received_user_id: UUID | None = None
-
-    def create_session(self, user_id: UUID) -> AuthSession:
-        self.received_user_id = user_id
-        return self._session
-
-    def validate(
-        self,
-        token: str,
-        expected_type: TokenType = TokenType.ACCESS,
-    ) -> TokenPayload:
-        raise AssertionError("validate is not used in RefreshSession tests")
 
 
 class TestRefreshSession:
     def test_handle_raises_when_user_does_not_exist(self) -> None:
-        repository = _UserRepositoryStub(user=None)
-        issuer = _TokenIssuerStub(AuthSession(access_token="a", refresh_token="r"))
-        handler = RefreshSession(user_repository=repository, token_issuer=issuer)
+        repository = FakeUserRepository()
+        handler = RefreshSession(
+            user_repository=repository, token_issuer=FakeTokenIssuer()
+        )
 
         with pytest.raises(SessionInvalidError, match="Invalid user"):
             asyncio.run(handler(user_id=UUID(int=1)))
@@ -89,13 +29,13 @@ class TestRefreshSession:
         user = User.create(
             name="Mathis",
         )
-        expected_session = AuthSession(access_token="access", refresh_token="refresh")
-        repository = _UserRepositoryStub(user=user)
-        issuer = _TokenIssuerStub(expected_session)
-        handler = RefreshSession(user_repository=repository, token_issuer=issuer)
+        handler = RefreshSession(
+            user_repository=FakeUserRepository(user), token_issuer=FakeTokenIssuer()
+        )
 
         result = asyncio.run(handler(user_id=user.id))
 
-        assert result == expected_session
-        assert repository.received_user_id == user.id
-        assert issuer.received_user_id == user.id
+        assert result == AuthSession(
+            access_token=f"access-{user.id}",
+            refresh_token=f"refresh-{user.id}",
+        )

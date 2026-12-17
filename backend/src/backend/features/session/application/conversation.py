@@ -295,6 +295,7 @@ class Conversation:
             return ()
         except Exception:
             # A failed title generation must not fail the user's message.
+            logger.exception("Session title generation failed")
             raw_title = "New Session"
 
         return await self._apply_title(session=session, raw_title=raw_title)
@@ -317,16 +318,13 @@ class Conversation:
             return "New Session"
         except Exception:
             # A failed title generation must not fail the user's message.
+            logger.exception("Session title generation failed")
             return "New Session"
 
     def _consume_title_task_exception(self, title_task: asyncio.Task[str]) -> None:
-        try:
-            title_task.result()
-        except asyncio.CancelledError:
-            pass
-        except Exception:
-            # Retrieving the error marks it handled; the title is best effort.
-            pass
+        # Retrieving the error marks it handled; the title is best effort.
+        if not title_task.cancelled():
+            title_task.exception()
 
     async def _persist_session(self, *, session: Session) -> Session:
         return await self._session_repository.save(session=session)

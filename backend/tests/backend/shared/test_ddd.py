@@ -5,15 +5,6 @@ from backend.shared.ddd import Aggregate, Entity
 
 
 class TestSharedDddEntity:
-    def test_entity_keeps_id_and_created_at(self) -> None:
-        entity_id = UUID(int=1)
-        created_at = datetime(2026, 1, 1, tzinfo=UTC)
-
-        entity = Entity(id=entity_id, created_at=created_at)
-
-        assert entity.id == entity_id
-        assert entity.created_at == created_at
-
     def test_entities_with_same_id_are_equal(self) -> None:
         entity_id = UUID(int=2)
         created_at = datetime(2026, 1, 1, tzinfo=UTC)

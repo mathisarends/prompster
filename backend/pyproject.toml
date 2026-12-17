@@ -57,6 +57,7 @@ addopts = [
     "--cov-branch",
     "--cov-report=term-missing:skip-covered",
 ]
+pythonpath = ["tests/support"]
 testpaths = ["tests"]
 
 [tool.coverage.run]

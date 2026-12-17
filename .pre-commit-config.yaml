@@ -5,7 +5,7 @@ repos:
       - id: ruff-check
         types_or: [python, pyi]
         files: ^(?:backend|libs/agent|libs/deck_pdf)/(?:src|tests)/
-        args: [--select, 'I,F811']
+        args: [--select, 'I,F811,BLE001']
       - id: ruff-format
         types_or: [python, pyi]
   - repo: local
@@ -15,7 +15,7 @@ repos:
         entry: smelt check --staged --strict-coverage --fail-on warning
         language: python
         language_version: "3.14"
-        additional_dependencies: [smelt-cli==0.22.0]
+        additional_dependencies: [smelt-cli==0.26.0]
         pass_filenames: false
         always_run: true
         require_serial: true

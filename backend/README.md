@@ -29,11 +29,16 @@ The app assembles these registrations without making subpackage imports load the
 Run the workspace policy from the repository root:
 
 ```bash
-uvx --python 3.14 --from smelt-cli==0.20.0 smelt check --strict-coverage --fail-on warning
+uvx --python 3.14 --from smelt-cli==0.26.0 smelt check --strict-coverage --fail-on warning
 ```
 
 The commit hook checks staged changes and CI checks the full workspace.
 The matching agent skill lives in [`.agents/skills/smelt`](../.agents/skills/smelt).
+
+Each SDK has an owner under `architecture.importers` in [`smelt.yml`](../smelt.yml), so
+for example only the spotify feature's infrastructure handles `spotifyify` types.
+Fakes for ports that several test modules need live in
+[`tests/support/doubles`](tests/support/doubles).
 
 ### session streams over WebSocket RPC
 

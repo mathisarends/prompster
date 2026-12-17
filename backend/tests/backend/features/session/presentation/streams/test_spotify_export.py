@@ -1,11 +1,8 @@
 import asyncio
-from datetime import UTC, datetime
 from unittest.mock import AsyncMock, Mock
 from uuid import UUID
 
-import httpx2
 import pytest
-from spotifyify import RetryEvent
 
 from backend.features.session.application import (
     ExportedSpotifyPlaylist,
@@ -15,19 +12,9 @@ from backend.features.session.domain import EmptyPlaylistError
 from backend.features.session.presentation.streams.spotify_export import (
     spotify_export_events,
 )
-from backend.features.spotify.application import report_retry
+from backend.features.spotify.application import SpotifyRetry, report_retry
 
-
-def make_retry() -> RetryEvent:
-    return RetryEvent(
-        method="POST",
-        path="/playlists",
-        response=httpx2.Response(429),
-        retry_number=1,
-        max_retries=3,
-        retry_in_seconds=0.5,
-        retry_at=datetime(2024, 1, 1, tzinfo=UTC),
-    )
+_RETRY = SpotifyRetry(attempt=1, max_attempts=3, retry_in_seconds=0.5)
 
 
 @pytest.mark.parametrize("stage,execute_await_count", [("prepare", 0), ("execute", 1)])
@@ -55,8 +42,8 @@ def test_export_stream_delivers_retries_and_final_playlist():
     exporter.prepare.return_value = plan
 
     async def execute(_):
-        report_retry(make_retry())
-        report_retry(make_retry())
+        report_retry(_RETRY)
+        report_retry(_RETRY)
         return ExportedSpotifyPlaylist(
             id="playlist",
             name="Test",
@@ -81,6 +68,8 @@ def test_export_stream_delivers_retries_and_final_playlist():
         "spotify_export.retry",
         "spotify_export.completed",
     ]
+    assert events[0].attempt == 1
+    assert events[0].max_attempts == 3
     assert events[0].retry_in_seconds == 0.5
     assert events[2].playlist.id == "playlist"
     assert events[2].playlist.track_count == 2
@@ -95,7 +84,7 @@ def test_closing_export_stream_cancels_and_awaits_execution():
     async def execute(_):
         nonlocal closed
         try:
-            report_retry(make_retry())
+            report_retry(_RETRY)
             await asyncio.Event().wait()
         finally:
             closed = True

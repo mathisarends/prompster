@@ -5,14 +5,13 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import Field
-from spotifyify import RetryEvent
 
 from backend.features.session.application import SpotifyExport
 from backend.features.session.presentation.mapper import (
     to_spotify_playlist_export_response,
 )
 from backend.features.session.presentation.schemas import SpotifyPlaylistExportResponse
-from backend.features.spotify.application import retry_sink
+from backend.features.spotify.application import SpotifyRetry, retry_sink
 from backend.presentation import Schema
 
 
@@ -53,7 +52,7 @@ async def spotify_export_events(
     getter: asyncio.Task | None = None
     try:
         plan = await exporter.prepare(session_id=session_id, user_id=user_id)
-        retries: asyncio.Queue[RetryEvent] = asyncio.Queue()
+        retries: asyncio.Queue[SpotifyRetry] = asyncio.Queue()
         with retry_sink(retries.put_nowait):
             execution = asyncio.create_task(exporter.execute(plan))
             while not execution.done():
@@ -81,9 +80,9 @@ async def spotify_export_events(
             await asyncio.gather(execution, return_exceptions=True)
 
 
-def _to_retry_event(event: RetryEvent) -> SpotifyExportRetryEvent:
+def _to_retry_event(retry: SpotifyRetry) -> SpotifyExportRetryEvent:
     return SpotifyExportRetryEvent(
-        attempt=event.retry_number,
-        max_attempts=event.max_retries,
-        retry_in_seconds=event.retry_in_seconds,
+        attempt=retry.attempt,
+        max_attempts=retry.max_attempts,
+        retry_in_seconds=retry.retry_in_seconds,
     )

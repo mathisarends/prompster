@@ -2,6 +2,7 @@ import asyncio
 from uuid import UUID
 
 import pytest
+from doubles.sessions import FakeSessionRepository
 
 from backend.features.session.application import (
     ExportPlaylistPdf,
@@ -12,32 +13,8 @@ from backend.features.session.domain import (
     EmptyPlaylistError,
     Session,
     SessionAccessDeniedError,
-    SessionRepository,
 )
 from backend.shared.storage import ObjectStorage, StorageFile, UploadResponse
-
-
-class _SessionRepositoryStub(SessionRepository):
-    def __init__(self, session: Session) -> None:
-        self._session = session
-        self.saved_session: Session | None = None
-
-    async def get_by_id(self, session_id: UUID) -> Session:
-        assert session_id == self._session.id
-        return self._session
-
-    async def create(self, *, session: Session) -> Session:
-        raise AssertionError("Not used in this test")
-
-    async def save(self, *, session: Session) -> Session:
-        self.saved_session = session
-        return session
-
-    async def update(self, session_id: UUID, title: str | None) -> Session:
-        raise AssertionError("Not used in this test")
-
-    async def delete(self, session_id: UUID) -> None:
-        raise AssertionError("Not used in this test")
 
 
 class _DeckGeneratorStub(PlaylistDeckGenerator):
@@ -109,7 +86,7 @@ class TestSessionPlaylistExporter:
             spotify_uri="spotify:track:7uv632EkfwYhXoqf8rhYrg",
             cover_url="https://i.scdn.co/image/insomnia",
         )
-        repository = _SessionRepositoryStub(session=session)
+        repository = FakeSessionRepository(session)
         generator = _DeckGeneratorStub(pdf_bytes=b"PDF_BYTES")
         storage = _ObjectStorageStub()
         exporter = ExportPlaylistPdf(
@@ -137,7 +114,7 @@ class TestSessionPlaylistExporter:
         assert storage.uploaded_content_type == "application/pdf"
         assert session.playlist_pdf_storage_key == storage.uploaded_path
         assert session.playlist_pdf_fingerprint == session.playlist_fingerprint
-        assert repository.saved_session is session
+        assert repository.saved_sessions == [session]
 
     def test_export_falls_back_to_search_url_when_track_has_no_spotify_uri(
         self,
@@ -150,7 +127,7 @@ class TestSessionPlaylistExporter:
             year=1995,
             cover_url=None,
         )
-        repository = _SessionRepositoryStub(session=session)
+        repository = FakeSessionRepository(session)
         generator = _DeckGeneratorStub(pdf_bytes=b"PDF_BYTES")
         storage = _ObjectStorageStub()
         exporter = ExportPlaylistPdf(
@@ -176,7 +153,7 @@ class TestSessionPlaylistExporter:
                 year=2000 + index,
                 cover_url=None,
             )
-        repository = _SessionRepositoryStub(session=session)
+        repository = FakeSessionRepository(session)
         generator = _DeckGeneratorStub(pdf_bytes=b"PDF_BYTES")
         storage = _ObjectStorageStub()
         exporter = ExportPlaylistPdf(
@@ -193,7 +170,7 @@ class TestSessionPlaylistExporter:
         assert generator.received_tracks is not None
         assert len(generator.received_tracks) == 15
         assert generator.received_page_limit == 2
-        assert repository.saved_session is None
+        assert repository.saved_sessions == []
         assert storage.uploaded_path is None
 
     def test_export_reuses_cached_pdf_when_playlist_fingerprint_matches(self) -> None:
@@ -210,7 +187,7 @@ class TestSessionPlaylistExporter:
             storage_key=storage_key,
             fingerprint=session.playlist_fingerprint or "",
         )
-        repository = _SessionRepositoryStub(session=session)
+        repository = FakeSessionRepository(session)
         generator = _DeckGeneratorStub(pdf_bytes=b"NEW_PDF")
         storage = _ObjectStorageStub()
         storage.files[storage_key] = b"CACHED_PDF"
@@ -224,12 +201,12 @@ class TestSessionPlaylistExporter:
 
         assert result == b"CACHED_PDF"
         assert generator.received_tracks is None
-        assert repository.saved_session is None
+        assert repository.saved_sessions == []
 
     def test_export_raises_when_playlist_empty(self) -> None:
         owner_id = UUID(int=5)
         session = Session.create(title="Roadtrip", owner_id=owner_id)
-        repository = _SessionRepositoryStub(session=session)
+        repository = FakeSessionRepository(session)
         generator = _DeckGeneratorStub()
         storage = _ObjectStorageStub()
         exporter = ExportPlaylistPdf(
@@ -243,7 +220,7 @@ class TestSessionPlaylistExporter:
 
     def test_export_raises_for_unauthorized_user(self) -> None:
         session = Session.create(title="Roadtrip", owner_id=UUID(int=6))
-        repository = _SessionRepositoryStub(session=session)
+        repository = FakeSessionRepository(session)
         generator = _DeckGeneratorStub()
         storage = _ObjectStorageStub()
         exporter = ExportPlaylistPdf(

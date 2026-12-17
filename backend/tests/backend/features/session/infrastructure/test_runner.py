@@ -8,6 +8,7 @@ from uuid import UUID
 import pytest
 from agent import AgentCheckpoint, AgentCommit
 from agent import Phase as AgentPhase
+from doubles.sessions import FakeMessageAttachmentStore, FakeSessionRepository
 from pydantic_ai.messages import ModelMessage, ModelRequest, UserPromptPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from spotifyify import SpotifyClient
@@ -23,20 +24,17 @@ from backend.features.session.application import (
     ActiveRun,
     ActiveRuns,
     Conversation,
-    MessageAttachmentStore,
     RunCommand,
     Runner,
     RunnerAssistantMessage,
     RunnerAssistantMessageChunk,
     RunnerCancelled,
     RunnerEvent,
-    StoredAttachment,
     TitleGenerator,
 )
 from backend.features.session.domain import (
     Phase,
     Session,
-    SessionRepository,
     UserCurationEvent,
     UserCurationEventType,
 )
@@ -47,26 +45,6 @@ from backend.features.session.infrastructure.checkpoints import (
 from backend.features.session.infrastructure.runner import AgentRunner
 
 _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)
-
-
-class _SessionRepositoryStub(SessionRepository):
-    def __init__(self, session: Session) -> None:
-        self.session = session
-        self.save_count = 0
-
-    async def get_by_id(self, session_id):
-        return self.session
-
-    async def save(self, *, session: Session) -> Session:
-        self.save_count += 1
-        self.session = session
-        return session
-
-    async def update(self, session_id, title):
-        return self.session
-
-    async def delete(self, session_id) -> None:
-        return None
 
 
 class _EmptyRunner(Runner):
@@ -97,95 +75,6 @@ class _CancelledRunner(Runner):
         yield RunnerCancelled()
 
 
-class _MessageAttachmentStoreStub(MessageAttachmentStore):
-    async def save_stashed_image_attachment(
-        self,
-        *,
-        user_id,
-        attachment_id,
-        file_name,
-        content_type,
-        content,
-    ) -> StoredAttachment:
-        return StoredAttachment(
-            storage_key=f"users/{user_id}/stash/{attachment_id}.png",
-            content_type=content_type,
-            file_name=file_name,
-            size_bytes=len(content),
-        )
-
-    async def promote_stashed_image_attachment(
-        self,
-        *,
-        user_id,
-        session_id,
-        stash_storage_key: str,
-    ) -> str:
-        file_name = stash_storage_key.rsplit("/", 1)[-1]
-        return f"users/{user_id}/chat/{session_id}/{file_name}"
-
-    async def save_image_attachment(
-        self,
-        *,
-        session_id,
-        message_id,
-        attachment_id,
-        file_name,
-        content_type,
-        content,
-    ) -> StoredAttachment:
-        return StoredAttachment(
-            storage_key=f"sessions/{session_id}/{attachment_id}",
-            content_type=content_type,
-            file_name=file_name,
-            size_bytes=len(content),
-        )
-
-    async def save_uploaded_image_attachment(
-        self,
-        *,
-        session_id,
-        attachment_id,
-        file_name,
-        content_type,
-        content,
-    ) -> StoredAttachment:
-        return StoredAttachment(
-            storage_key=f"sessions/{session_id}/uploads/{attachment_id}.png",
-            content_type=content_type,
-            file_name=file_name,
-            size_bytes=len(content),
-        )
-
-    async def exists(self, *, storage_key: str) -> bool:
-        return True
-
-    async def load_bytes(self, *, storage_key: str) -> bytes:
-        return b""
-
-    async def create_signed_url(
-        self,
-        *,
-        storage_key: str,
-        expires_in_seconds: int,
-    ) -> str:
-        return f"https://example.com/{storage_key}"
-
-    async def delete_session_attachments(self, *, user_id, session_id) -> None:
-        return None
-
-    async def delete_user_attachments(self, *, user_id) -> None:
-        return None
-
-    async def delete_unreferenced_uploaded_image_attachments(
-        self,
-        *,
-        session_id,
-        referenced_storage_keys: set[str],
-    ) -> None:
-        return None
-
-
 class TestAgentPhaseMapping:
     @pytest.mark.parametrize("phase", list(Phase))
     def test_agent_understands_every_persisted_session_phase(
@@ -211,12 +100,12 @@ class TestSendMessageConsumesCurationEvents:
             owner_id=user_id,
             user_curation_events=[event],
         )
-        repository = _SessionRepositoryStub(session=session)
+        repository = FakeSessionRepository(session)
         service = Conversation(
             session_repository=repository,
             runner=_EmptyRunner(),
             active_runs=ActiveRuns(),
-            message_attachment_store=_MessageAttachmentStoreStub(),
+            message_attachment_store=FakeMessageAttachmentStore(),
             title_generator=_TitleGeneratorStub(),
         )
 
@@ -250,12 +139,12 @@ class TestSendMessageConsumesCurationEvents:
             owner_id=user_id,
             user_curation_events=[event],
         )
-        repository = _SessionRepositoryStub(session=session)
+        repository = FakeSessionRepository(session)
         service = Conversation(
             session_repository=repository,
             runner=_CancelledRunner(),
             active_runs=ActiveRuns(),
-            message_attachment_store=_MessageAttachmentStoreStub(),
+            message_attachment_store=FakeMessageAttachmentStore(),
             title_generator=_TitleGeneratorStub(),
         )
 
@@ -320,7 +209,7 @@ def _runner(llm: FunctionModel, checkpoints: SqlAgentCheckpointStore) -> AgentRu
         llm=llm,
         chat_models=cast(ChatModels, None),
         spotify=cast(SpotifyClient, SimpleNamespace(http=_SpotifyHttp())),
-        input_builder=BuildAgentInput(_MessageAttachmentStoreStub()),
+        input_builder=BuildAgentInput(FakeMessageAttachmentStore()),
         checkpoints=checkpoints,
         llm_registry=LLMRegistry(
             LLMConfig(version=1, default_model_id="scripted", models=(model,))

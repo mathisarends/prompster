@@ -1,9 +1,8 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.26.0/smelt.schema.json
 project:
   exclude:
-    - path: migrations/**
-      reason: Alembic revisions are immutable history and run outside the app.
-    - path: src/backend/__init__.py
-      reason: Packaging placeholder for the console script entry point.
+    "migrations/**": Alembic revisions are immutable history and run outside the app.
+    "src/backend/__init__.py": Packaging placeholder for the console script entry point.
 
 architecture:
   features:
@@ -22,74 +21,58 @@ architecture:
     - backend.platform.*.di
   layers:
     domain:
-      path: domain
+      feature_path: domain
       may_depend_on: []
-      third_party:
-        default: deny
-        allow: [pydantic]
+      third_party: {default: deny, allow: [pydantic]}
     application:
-      path: application
+      feature_path: application
       may_depend_on: [domain]
       third_party:
-        default: allow
         deny: [alembic, asyncpg, fastapi, httpx, jwt, obstore, sqlalchemy, sqlmodel, starlette, uvicorn]
     infrastructure:
-      path: infrastructure
-      may_depend_on: [domain, application]
+      feature_path: infrastructure
       modules: [backend.platform]
+      may_depend_on: [domain, application]
     presentation:
-      path: presentation
-      may_depend_on: [application, domain]
+      feature_path: presentation
       modules: [backend.presentation]
+      may_depend_on: [application, domain]
       third_party:
-        default: allow
         deny: [alembic, asyncpg, obstore, sqlalchemy, sqlmodel]
   packages:
-    feature-apis:
-      match: backend.features.*.application
-      min_imports_to_bundle: 2
-      min_importers_to_export: 2
-      test_access: mirrored
-    domain-apis:
-      match: backend.features.*.domain
-      min_imports_to_bundle: 2
-      min_importers_to_export: 2
-      test_access: mirrored
-    feature-shape:
-      match: backend.features.*
+    - match: backend.features.*
       required: [application, domain, infrastructure, presentation]
+    - match: [backend.features.*.application, backend.features.*.domain]
+      min_imports_to_bundle: 2
+      min_importers_to_export: 2
+      test_access: mirrored
   # Only intended dependencies belong here, and the graph must stay acyclic:
   # session -> oauth_connections -> auth -> user.
   cross_feature:
     default: deny
     allow:
-      - {from: oauth_connections.presentation, to: auth.presentation}
-      - {from: session.presentation, to: auth.presentation}
-      - {from: spotify.presentation, to: auth.presentation}
-      - {from: session.presentation, to: spotify.application}
-      - {from: session.presentation, to: spotify.domain}
-      - {from: auth.application, to: user.domain}
-      - {from: oauth_connections.application, to: auth.application}
-      - {from: oauth_connections.application, to: auth.domain}
-      - {from: session.application, to: spotify.application}
-      - {from: session.application, to: oauth_connections.application}
-      - {from: session.application, to: user.domain}
-      - {from: session.infrastructure, to: llm.application}
-      - {from: session.infrastructure, to: llm.domain}
+      auth.application: [user.domain]
+      oauth_connections.application: [auth.application, auth.domain]
+      oauth_connections.presentation: [auth.presentation]
+      session.application: [oauth_connections.application, spotify.application, user.domain]
+      session.infrastructure: [llm.application, llm.domain]
+      session.presentation: [auth.presentation, spotify.application, spotify.domain]
+      spotify.presentation: [auth.presentation]
+
 ignore:
-  - rule: layout/forbidden-private-module
+  - rule: layout/module-name-convention
     paths: [src/backend/_logging.py]
     reason: Keeps the app logging setup distinct from the stdlib logging module.
-style:
-  overrides:
-    presentation-schemas:
-      match: backend.features.*.presentation
+
+overrides:
+  - match: backend.features.*.presentation
+    style:
       bases:
         pydantic.BaseModel: backend.presentation.schema.Schema
-      rules:
-        modeling/prefer-project-base-class: error
+    rules:
+      modeling/prefer-project-base-class: error
+
 rules:
-  architecture/missing-facade-export: error
-  frameworks/fastapi-canon-wire-model-in-router: error
-  frameworks/fastapi-canon-error-in-router: error
+  api/missing-facade-export: error
+  frameworks/fastapi-canon-contract-in-router: error
 debt: .smelt/debt.json

@@ -26,7 +26,7 @@ class CoverPalette:
     saturation: float
 
     @classmethod
-    def from_image(cls, image: Image.Image) -> "CoverPalette":
+    def from_image(cls, image: Image.Image) -> CoverPalette:
         rgb_image = image.convert("RGB")
         sample = rgb_image.resize(
             (_SAMPLE_EDGE_PIXELS, _SAMPLE_EDGE_PIXELS), Image.Resampling.BILINEAR
@@ -51,7 +51,7 @@ class CoverPalette:
         return cls(hue_degrees=dominant.hue_degrees, saturation=saturation)
 
     @classmethod
-    def for_year(cls, year: int) -> "CoverPalette":
+    def for_year(cls, year: int) -> CoverPalette:
         """Stand-in for tracks without a usable cover, stable per release year."""
         hue_degrees = float(year * _FALLBACK_HUE_STEP_DEGREES % 360)
         return cls(hue_degrees=hue_degrees, saturation=_FALLBACK_SATURATION)

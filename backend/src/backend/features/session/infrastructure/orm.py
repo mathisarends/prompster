@@ -45,35 +45,35 @@ class SessionRow(EntityRow, table=True):
     playlist_pdf_fingerprint: str | None = Field(default=None, max_length=64)
     last_activity_at: datetime = Field(sa_type=DateTime(timezone=True))
 
-    user_messages: list["UserMessageRow"] = Relationship(
+    user_messages: list[UserMessageRow] = Relationship(
         back_populates="session",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
-    assistant_messages: list["AssistantMessageRow"] = Relationship(
+    assistant_messages: list[AssistantMessageRow] = Relationship(
         back_populates="session",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
-    user_curation_events: list["CurationEventRow"] = Relationship(
+    user_curation_events: list[CurationEventRow] = Relationship(
         back_populates="session",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
-    playlist_references: list["PlaylistReferenceRow"] = Relationship(
+    playlist_references: list[PlaylistReferenceRow] = Relationship(
         back_populates="session",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
-    artist_references: list["ArtistReferenceRow"] = Relationship(
+    artist_references: list[ArtistReferenceRow] = Relationship(
         back_populates="session",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
-    tool_call_sequences: list["ToolCallSequenceRow"] = Relationship(
+    tool_call_sequences: list[ToolCallSequenceRow] = Relationship(
         back_populates="session",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
-    onboarding_questions: list["OnboardingQuestionRow"] = Relationship(
+    onboarding_questions: list[OnboardingQuestionRow] = Relationship(
         back_populates="session",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
-    playlist: "PlaylistRow" = Relationship(
+    playlist: PlaylistRow = Relationship(
         back_populates="session",
         sa_relationship_kwargs={
             "cascade": "all, delete-orphan",
@@ -121,14 +121,14 @@ class UserMessageRow(EntityRow, table=True):
     content: str = Field(sa_type=Text())
 
     session: SessionRow = Relationship(back_populates="user_messages")
-    attachments: list["MessageAttachmentRow"] = Relationship(
+    attachments: list[MessageAttachmentRow] = Relationship(
         back_populates="user_message",
         sa_relationship_kwargs={
             "cascade": "all, delete-orphan",
             "order_by": "MessageAttachmentRow.position",
         },
     )
-    image_attachments: list["ImageAttachmentRow"] = Relationship(
+    image_attachments: list[ImageAttachmentRow] = Relationship(
         back_populates="user_message",
         sa_relationship_kwargs={
             "cascade": "all, delete-orphan",
@@ -304,7 +304,7 @@ class ToolCallSequenceRow(EntityRow, table=True):
     label: str | None = Field(default=None, sa_type=Text())
 
     session: SessionRow = Relationship(back_populates="tool_call_sequences")
-    calls: list["ToolCallRow"] = Relationship(
+    calls: list[ToolCallRow] = Relationship(
         back_populates="sequence",
         sa_relationship_kwargs={
             "cascade": "all, delete-orphan",
@@ -391,7 +391,7 @@ class PlaylistRow(EntityRow, table=True):
     spotify_playlist_id: str | None = Field(default=None, max_length=64)
 
     session: SessionRow = Relationship(back_populates="playlist")
-    tracks: list["PlaylistTrackRow"] = Relationship(
+    tracks: list[PlaylistTrackRow] = Relationship(
         back_populates="playlist",
         sa_relationship_kwargs={
             "cascade": "all, delete-orphan",

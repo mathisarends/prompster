@@ -3,10 +3,13 @@ import secrets
 from uuid import UUID
 
 import pytest
+from doubles.oauth_connections import (
+    FakeOAuthConnectionRepository,
+    FakeSpotifyOAuthProvider,
+)
 
 from backend.features.oauth_connections.application import (
     SpotifyOAuthConnectionService,
-    SpotifyOAuthProvider,
 )
 from backend.features.oauth_connections.application.schemas import (
     SpotifyAuthorizationRequest,
@@ -14,74 +17,23 @@ from backend.features.oauth_connections.application.schemas import (
     SpotifyTokens,
     SpotifyUserProfile,
 )
-from backend.features.oauth_connections.domain import (
-    OAuthConnection,
-    OAuthConnectionRepository,
-)
 from backend.shared.oauth_provider import OAuthProvider
 
 
-class _OAuthConnectionRepositoryStub(OAuthConnectionRepository):
-    def __init__(self, *, existing: OAuthConnection | None = None) -> None:
-        self._existing = existing
-        self.saved_connection: OAuthConnection | None = None
-
-    async def get(
-        self,
-        *,
-        user_id: UUID,
-        provider: OAuthProvider,
-    ) -> OAuthConnection | None:
-        return self._existing
-
-    async def save(self, *, connection: OAuthConnection) -> OAuthConnection:
-        self.saved_connection = connection
-        self._existing = connection
-        return connection
-
-    async def delete(self, *, user_id: UUID, provider: OAuthProvider) -> bool:
-        return False
-
-    async def exists(self, *, user_id: UUID, provider: OAuthProvider) -> bool:
-        return self._existing is not None
-
-
-class _SpotifyOAuthProviderStub(SpotifyOAuthProvider):
-    def __init__(self) -> None:
-        self.received_state: str | None = None
-        self.received_authorization_code: str | None = None
-        self.received_access_token: str | None = None
-        self.tokens = SpotifyTokens(
+def _make_provider() -> FakeSpotifyOAuthProvider:
+    return FakeSpotifyOAuthProvider(
+        tokens=SpotifyTokens(
             access_token="access-1",
             refresh_token="refresh-1",
             expires_in=3600,
             scope="scope-1",
             token_type="Bearer",
-        )
-
-    def build_authorization_url(self, *, state: str) -> str:
-        self.received_state = state
-        return f"https://accounts.spotify.com/authorize?state={state}"
-
-    async def exchange_code_for_tokens(
-        self, *, authorization_code: str
-    ) -> SpotifyTokens:
-        self.received_authorization_code = authorization_code
-        return self.tokens
-
-    async def fetch_spotify_user_profile(
-        self, *, access_token: str
-    ) -> SpotifyUserProfile:
-        self.received_access_token = access_token
-        return SpotifyUserProfile(
+        ),
+        profile=SpotifyUserProfile(
             spotify_user_id="spotify-user-1",
             is_premium=True,
-        )
-
-    async def refresh_access_token(self, *, refresh_token: str) -> SpotifyTokens:
-        raise AssertionError(
-            "refresh_access_token is not used in connect handler tests"
-        )
+        ),
+    )
 
 
 class TestSpotifyOAuthConnectionService:
@@ -89,8 +41,8 @@ class TestSpotifyOAuthConnectionService:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr(secrets, "token_urlsafe", lambda _: "nonce-1")
-        repository = _OAuthConnectionRepositoryStub()
-        provider = _SpotifyOAuthProviderStub()
+        repository = FakeOAuthConnectionRepository()
+        provider = _make_provider()
         service = SpotifyOAuthConnectionService(
             connection_repository=repository,
             spotify_oauth_provider=provider,
@@ -105,8 +57,8 @@ class TestSpotifyOAuthConnectionService:
         assert result.authorization_url.endswith(f"state={result.state}")
 
     def test_complete_returns_user_mismatch_when_state_user_differs(self) -> None:
-        repository = _OAuthConnectionRepositoryStub()
-        provider = _SpotifyOAuthProviderStub()
+        repository = FakeOAuthConnectionRepository()
+        provider = _make_provider()
         service = SpotifyOAuthConnectionService(
             connection_repository=repository,
             spotify_oauth_provider=provider,
@@ -127,8 +79,8 @@ class TestSpotifyOAuthConnectionService:
         assert result == SpotifyCallbackResult.error(reason="user_mismatch")
 
     def test_complete_saves_connection_and_returns_success(self) -> None:
-        repository = _OAuthConnectionRepositoryStub()
-        provider = _SpotifyOAuthProviderStub()
+        repository = FakeOAuthConnectionRepository()
+        provider = _make_provider()
         service = SpotifyOAuthConnectionService(
             connection_repository=repository,
             spotify_oauth_provider=provider,
@@ -149,9 +101,9 @@ class TestSpotifyOAuthConnectionService:
         assert result == SpotifyCallbackResult.success()
         assert provider.received_authorization_code == "code-1"
         assert provider.received_access_token == "access-1"
-        assert repository.saved_connection is not None
-        assert repository.saved_connection.user_id == user_id
-        assert repository.saved_connection.provider == OAuthProvider.SPOTIFY
-        assert repository.saved_connection.provider_user_id == "spotify-user-1"
-        assert repository.saved_connection.refresh_token == "refresh-1"
-        assert repository.saved_connection.is_premium is True
+        [connection] = repository.saved_connections
+        assert connection.user_id == user_id
+        assert connection.provider == OAuthProvider.SPOTIFY
+        assert connection.provider_user_id == "spotify-user-1"
+        assert connection.refresh_token == "refresh-1"
+        assert connection.is_premium is True
