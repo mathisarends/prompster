@@ -12,6 +12,7 @@ from backend.features.session.application import (
     AssistantMessageCancelled,
     AssistantMessageCompleted,
     AssistantMessageStarted,
+    Event,
     ImageUpload,
     InvalidImageAttachmentError,
     OnboardingQuestionAsked,
@@ -35,6 +36,7 @@ from backend.features.session.application import (
     RunnerQuestionAsked,
     RunnerSuspendedForInput,
     RunnerToolCallCompleted,
+    RunnerToolCallRetry,
     RunnerToolCallStarted,
     Sessions,
     Snapshot,
@@ -45,6 +47,7 @@ from backend.features.session.application import (
     TitleGenerated,
     TitleGenerator,
     ToolCallResolved,
+    ToolCallRetry,
     ToolCallSequenceAdded,
 )
 from backend.features.session.application.conversation import (
@@ -897,6 +900,43 @@ class TestSessionsSendMessage:
         assert len(assistant_messages) == 1
         assert assistant_messages[0].content == "Hi"
         assert len(repository.saved_sessions) == 3
+
+    def test_streams_the_retry_of_a_pending_tool_call_without_persisting_it(
+        self,
+    ) -> None:
+        owner_id = UUID(int=42)
+        session = Session.create(title="Roadtrip", owner_id=owner_id)
+        repository = FakeSessionRepository(session)
+        search = ToolFunction(name="search_tracks", arguments={"query": "ski"})
+        runner = _SessionRunnerStub(
+            events=[
+                RunnerToolCallStarted(call=PendingCall(id="call-1", function=search)),
+                RunnerToolCallRetry(
+                    tool_call_id="call-1",
+                    name="search_tracks",
+                    attempt=1,
+                    max_attempts=3,
+                ),
+                RunnerToolCallCompleted(tool_call_id="call-1", result="ok"),
+            ]
+        )
+        service = _make_conversation_service(repository=repository, runner=runner)
+
+        async def collect_events_with_save_counts() -> list[tuple[Event, int]]:
+            return [
+                (event, len(repository.saved_sessions))
+                async for event in service.send_message(
+                    session_id=session.id, user_id=owner_id, content="weiter"
+                )
+            ]
+
+        recorded = asyncio.run(collect_events_with_save_counts())
+
+        started, retried = recorded[:2]
+        assert isinstance(started[0], ToolCallSequenceAdded)
+        assert isinstance(retried[0], ToolCallRetry)
+        assert retried[0].sequence_id == started[0].sequence.id
+        assert retried[1] == started[1]
 
     def test_removes_pending_tool_call_when_runner_is_cancelled(self) -> None:
         owner_id = UUID(int=42)

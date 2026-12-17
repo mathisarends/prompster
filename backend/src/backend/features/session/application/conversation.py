@@ -696,7 +696,7 @@ class Conversation:
     ) -> tuple[Event, ...]:
         # Transient progress for the still-pending call: surface it live, but
         # never persist or mutate the session — the call resolves separately.
-        pending_sequence = session.pending_tool_call_sequence
+        pending_sequence = session.pending_tool_call_sequence()
         return (
             ToolCallRetry(
                 tool_call_id=event.tool_call_id,
