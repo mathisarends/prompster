@@ -83,12 +83,6 @@ class SessionRow(EntityRow, table=True):
 
 
 class AgentCheckpointRow(SQLModel, table=True):
-    """The agent's harnessed session, saved as JSON to reopen it exactly.
-
-    ``state`` holds the latest snapshot. ``execution`` holds the journal
-    entries that follow it and changes at every commit.
-    """
-
     __tablename__ = "session_agent_checkpoints"
 
     session_id: UUID = Field(

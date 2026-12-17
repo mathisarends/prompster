@@ -35,6 +35,7 @@ from backend.features.session.application.events import (
     ToolCallRetry,
     ToolCallSequenceAdded,
     ToolCallSequenceCompleted,
+    TransientEvent,
 )
 from backend.features.session.application.ports import (
     MessageAttachmentStore,
@@ -76,6 +77,9 @@ from backend.features.session.domain import (
 )
 
 logger = logging.getLogger(__name__)
+
+_FALLBACK_TITLE = "New Session"
+_MAX_TITLE_LENGTH = 120
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,7 +136,6 @@ class Conversation:
         model_id: str | None = None,
     ) -> AsyncGenerator[Event]:
         session = await self._get_authorized(session_id=session_id, user_id=user_id)
-        # Claimed before the message is stored, so a refused turn leaves no trace.
         with self._active_runs.claim(session_id=session.id) as run:
             referenced_images = await self._promote_image_attachment_references(
                 user_id=user_id,
@@ -210,12 +213,8 @@ class Conversation:
         user_id: UUID,
         command: RunCommand,
     ) -> bool:
-        """Hands ``command`` to the session's running turn; False when none runs.
-
-        The stream of the turn reports what the command changed.
-        """
         await self._get_authorized(session_id=session_id, user_id=user_id)
-        return self._active_runs.send(session_id=session_id, command=command)
+        return self._active_runs.send_if_running(session_id=session_id, command=command)
 
     def _maybe_start_title_generation(
         self,
@@ -264,7 +263,7 @@ class Conversation:
                 title_task.cancel()
                 await asyncio.gather(title_task, return_exceptions=True)
             elif title_task is not None and title_task.done():
-                self._consume_title_task_exception(title_task)
+                self._mark_title_error_as_handled(title_task)
 
     async def _emit_title_if_ready(
         self,
@@ -277,7 +276,7 @@ class Conversation:
 
         return await self._apply_title(
             session=session,
-            raw_title=self._title_from_task(title_task),
+            raw_title=self._title_or_fallback(title_task),
         )
 
     async def _flush_title(
@@ -294,9 +293,8 @@ class Conversation:
         except asyncio.CancelledError:
             return ()
         except Exception:
-            # A failed title generation must not fail the user's message.
-            logger.exception("Session title generation failed")
-            raw_title = "New Session"
+            logger.exception("Session title generation failed, using the fallback")
+            raw_title = _FALLBACK_TITLE
 
         return await self._apply_title(session=session, raw_title=raw_title)
 
@@ -306,23 +304,21 @@ class Conversation:
         session: Session,
         raw_title: str,
     ) -> tuple[Event, ...]:
-        title = (raw_title.strip() or "New Session")[:120]
+        title = (raw_title.strip() or _FALLBACK_TITLE)[:_MAX_TITLE_LENGTH]
         session.title = title
         await self._persist_session(session=session)
         return (TitleGenerated(title=title),)
 
-    def _title_from_task(self, title_task: asyncio.Task[str]) -> str:
+    def _title_or_fallback(self, title_task: asyncio.Task[str]) -> str:
         try:
             return title_task.result()
         except asyncio.CancelledError:
-            return "New Session"
+            return _FALLBACK_TITLE
         except Exception:
-            # A failed title generation must not fail the user's message.
-            logger.exception("Session title generation failed")
-            return "New Session"
+            logger.exception("Session title generation failed, using the fallback")
+            return _FALLBACK_TITLE
 
-    def _consume_title_task_exception(self, title_task: asyncio.Task[str]) -> None:
-        # Retrieving the error marks it handled; the title is best effort.
+    def _mark_title_error_as_handled(self, title_task: asyncio.Task[str]) -> None:
         if not title_task.cancelled():
             title_task.exception()
 
@@ -693,9 +689,7 @@ class Conversation:
         *,
         event: RunnerToolCallRetry,
         session: Session,
-    ) -> tuple[Event, ...]:
-        # Transient progress for the still-pending call: surface it live, but
-        # never persist or mutate the session — the call resolves separately.
+    ) -> tuple[TransientEvent, ...]:
         pending_sequence = session.pending_tool_call_sequence()
         return (
             ToolCallRetry(
@@ -850,9 +844,7 @@ class Conversation:
     ) -> tuple[Event, ...]:
         state.cancelled = True
         state.stopped = True
-        # Research tools run in parallel, so several calls can be pending.
-        while session.remove_last_pending_tool_call() is not None:
-            pass
+        self._remove_parallel_pending_tool_calls(session)
 
         message = state.current_assistant_message
         state.current_assistant_message = None
@@ -863,6 +855,10 @@ class Conversation:
             session=session,
             events=(AssistantMessageCancelled(message_id=message.id),),
         )
+
+    def _remove_parallel_pending_tool_calls(self, session: Session) -> None:
+        while session.remove_last_pending_tool_call() is not None:
+            pass
 
     async def _handle_question_asked(
         self,

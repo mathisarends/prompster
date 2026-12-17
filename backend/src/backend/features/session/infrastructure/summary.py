@@ -14,8 +14,9 @@ from backend.features.session.infrastructure.orm import (
     SessionRow,
 )
 
-# A deck shows a 2x2 mosaic like a Spotify playlist, so four covers are enough.
-_MOSAIC_SIZE = 4
+_MOSAIC_ROWS = 2
+_MOSAIC_COLUMNS = 2
+_COVERS_PER_MOSAIC = _MOSAIC_ROWS * _MOSAIC_COLUMNS
 
 
 class SqlSummaryQuery(SummaryQuery):
@@ -73,14 +74,15 @@ class SqlSummaryQuery(SummaryQuery):
             for row in result.all()
         ]
         session_ids = [summary.id for summary in summaries]
-        covers = await self._covers(session_ids)
+        covers = await self._first_distinct_covers(session_ids)
         return [
             replace(summary, cover_urls=tuple(covers.get(summary.id, [])))
             for summary in summaries
         ]
 
-    async def _covers(self, session_ids: list[UUID]) -> dict[UUID, list[str]]:
-        """First distinct track covers per deck, in playlist order."""
+    async def _first_distinct_covers(
+        self, session_ids: list[UUID]
+    ) -> dict[UUID, list[str]]:
         if not session_ids:
             return {}
         stmt = (
@@ -97,6 +99,6 @@ class SqlSummaryQuery(SummaryQuery):
         covers: dict[UUID, list[str]] = {}
         for session_id, cover_url in result.all():
             deck = covers.setdefault(session_id, [])
-            if len(deck) < _MOSAIC_SIZE and cover_url not in deck:
+            if len(deck) < _COVERS_PER_MOSAIC and cover_url not in deck:
                 deck.append(cover_url)
         return covers

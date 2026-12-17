@@ -156,12 +156,13 @@ class PlaylistMetadataGenerator(ABC):
         """Generates a meaningful playlist name and description from the tracks."""
 
 
+_IMMUTABLE_CARRYING_DOMAIN_ENTITIES = ConfigDict(
+    frozen=True, arbitrary_types_allowed=True
+)
+
+
 class _RunnerEvent(BaseModel):
-    # ``frozen`` keeps the value-object semantics of the previous frozen
-    # dataclasses; ``arbitrary_types_allowed`` lets the events carry plain
-    # domain objects (Entity-based ``Playlist``/``PlaylistTrack``) as-is
-    # without pydantic trying to validate or coerce them.
-    model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
+    model_config = _IMMUTABLE_CARRYING_DOMAIN_ENTITIES
 
 
 class RunnerAssistantMessage(_RunnerEvent):

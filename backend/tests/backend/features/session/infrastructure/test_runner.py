@@ -255,8 +255,7 @@ class TestAgentRunner:
 
         assert events[-1] == RunnerCancelled()
 
-    def test_stop_does_not_wait_for_a_pending_pause(self) -> None:
-        # The pause waits for a step that never ends; the stop still lands.
+    def test_stop_lands_while_a_pause_waits_for_an_endless_step(self) -> None:
         events = asyncio.run(_send_after_first_chunk(RunCommand.PAUSE, RunCommand.STOP))
 
         assert events[-1] == RunnerCancelled()

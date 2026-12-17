@@ -125,8 +125,7 @@ class TestSessionSpotifyPlaylistExporter:
             user_repository=user_repository,
             metadata_generator=metadata_generator,
             spotify_playlist_creator=spotify_playlist_creator,
-            # The fake implements the exporter's async token lookup.
-            get_spotify_access_token=token_service,  # type: ignore[arg-type]
+            get_spotify_access_token=token_service,  # type: ignore[arg-type] -- The fake implements the async token lookup.
         )
 
         exported = asyncio.run(exporter.export(session_id=session.id, user_id=owner_id))
@@ -178,8 +177,7 @@ class TestSessionSpotifyPlaylistExporter:
             user_repository=user_repository,
             metadata_generator=_MetadataGeneratorStub(),
             spotify_playlist_creator=spotify_playlist_creator,
-            # The fake implements the exporter's async token lookup.
-            get_spotify_access_token=_TokenServiceStub(),  # type: ignore[arg-type]
+            get_spotify_access_token=_TokenServiceStub(),  # type: ignore[arg-type] -- The fake implements the async token lookup.
         )
 
         exported = asyncio.run(exporter.export(session_id=session.id, user_id=owner_id))

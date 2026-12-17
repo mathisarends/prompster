@@ -29,8 +29,6 @@ logger = logging.getLogger(__name__)
 
 
 class AgentRunner(Runner):
-    """Runs the agent on its stored checkpoint and saves every commit back."""
-
     def __init__(
         self,
         llm: Model,
@@ -56,7 +54,9 @@ class AgentRunner(Runner):
     ) -> AsyncGenerator[RunnerEvent]:
         agent_input = await self._input_builder(session=session)
         agent = await self._create_agent(
-            session=session, model_id=model_id, transcript=agent_input.transcript
+            session=session,
+            model_id=model_id,
+            fallback_transcript=agent_input.fallback_transcript,
         )
         mapper = AgentRunEventMapper()
         async with agent, _steered_by(run, agent):
@@ -75,7 +75,7 @@ class AgentRunner(Runner):
         *,
         session: Session,
         model_id: str | None,
-        transcript: str | None,
+        fallback_transcript: str | None,
     ) -> Agent:
         llm = self._llm
         model_info = self._llm_registry.default_model
@@ -98,22 +98,16 @@ class AgentRunner(Runner):
             checkpoint=checkpoint,
             on_commit=save,
             session_id=str(session.id),
-            transcript=transcript,
+            fallback_transcript=fallback_transcript,
         )
 
 
 @asynccontextmanager
 async def _steered_by(run: ActiveRun, agent: Agent) -> AsyncGenerator[None]:
-    """Applies the commands sent to ``run`` to ``agent`` until the turn ends.
-
-    Every command gets its own task: a pause waits for the current step to end,
-    and a stop sent meanwhile must not queue behind it. The tasks end with the
-    turn, before the agent closes.
-    """
-    applying: set[asyncio.Task[None]] = set()
+    commands_in_progress: set[asyncio.Task[None]] = set()
 
     def settle(task: asyncio.Task[None]) -> None:
-        applying.discard(task)
+        commands_in_progress.discard(task)
         if not task.cancelled() and (error := task.exception()) is not None:
             logger.warning(
                 "Could not apply a command to the run of session %s",
@@ -121,17 +115,17 @@ async def _steered_by(run: ActiveRun, agent: Agent) -> AsyncGenerator[None]:
                 exc_info=error,
             )
 
-    async def receive() -> None:
+    async def apply_without_queueing() -> None:
         async for command in run.commands():
             task = asyncio.create_task(_apply(command, agent))
-            applying.add(task)
+            commands_in_progress.add(task)
             task.add_done_callback(settle)
 
-    receiver = asyncio.create_task(receive())
+    receiver = asyncio.create_task(apply_without_queueing())
     try:
         yield
     finally:
-        tasks = (receiver, *applying)
+        tasks = (receiver, *commands_in_progress)
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
@@ -142,7 +136,7 @@ async def _apply(command: RunCommand, agent: Agent) -> None:
         case RunCommand.STOP:
             await agent.abort()
         case RunCommand.PAUSE:
-            await agent.pause()
+            await agent.pause_after_current_step()
         case RunCommand.RESUME:
             await agent.resume()
 

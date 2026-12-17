@@ -45,7 +45,9 @@ _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)
 
 
 def _signed_in(user_id: UUID) -> AuthenticatedUser:
-    return AuthenticatedUser(id=user_id, expires_at=datetime(2100, 1, 1, tzinfo=UTC))
+    return AuthenticatedUser(
+        id=user_id, access_expires_at=datetime(2100, 1, 1, tzinfo=UTC)
+    )
 
 
 class _SessionServiceStub:

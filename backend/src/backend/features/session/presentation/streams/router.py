@@ -38,19 +38,20 @@ from backend.features.session.presentation.streams.spotify_export import (
 from backend.features.session.presentation.streams.stream import session_events
 from backend.shared.authentication import AuthenticatedUser
 
-# Canon turns each declaration into its own RPC error type, so an error that
-# several streams raise is declared once here instead of on each stream.
+_ERRORS_SHARED_BY_ALL_STREAMS = (
+    SESSION_NOT_FOUND_ERROR,
+    SESSION_ACCESS_DENIED_ERROR,
+    SESSION_RUN_IN_PROGRESS_ERROR,
+)
+
 session_channel = RpcChannel(
     namespace="session",
-    raises=(
-        SESSION_NOT_FOUND_ERROR,
-        SESSION_ACCESS_DENIED_ERROR,
-        SESSION_RUN_IN_PROGRESS_ERROR,
-    ),
+    raises=_ERRORS_SHARED_BY_ALL_STREAMS,
 )
 
 
 @session_channel.stream(
+    summary="Send a message and stream the resulting session updates.",
     raises=(
         PENDING_TOOL_CALLS_ERROR,
         INVALID_IMAGE_ATTACHMENT_ERROR,
@@ -61,7 +62,6 @@ async def send_message(
     current_user: Inject[AuthenticatedUser],
     conversations: Inject[Conversation],
 ) -> AsyncIterator[SessionStreamEvent]:
-    """Send a message and stream the resulting session updates."""
     events = conversations.send_message(
         session_id=params.session_id,
         user_id=current_user.id,
@@ -76,13 +76,15 @@ async def send_message(
         yield event
 
 
-@session_channel.stream(raises=(INVALID_SESSION_PHASE_TRANSITION_ERROR,))
+@session_channel.stream(
+    summary="Complete onboarding and stream the resulting session updates.",
+    raises=(INVALID_SESSION_PHASE_TRANSITION_ERROR,),
+)
 async def complete_onboarding(
     params: CompleteOnboardingParams,
     current_user: Inject[AuthenticatedUser],
     conversations: Inject[Conversation],
 ) -> AsyncIterator[SessionStreamEvent]:
-    """Complete onboarding and stream the resulting session updates."""
     events = conversations.complete_onboarding(
         session_id=params.session_id,
         user_id=current_user.id,
@@ -93,6 +95,7 @@ async def complete_onboarding(
 
 
 @session_channel.stream(
+    summary="Export the session playlist with retry updates and the final playlist.",
     raises=(
         SESSION_PLAYLIST_EMPTY_ERROR,
         SESSION_PLAYLIST_MISSING_SPOTIFY_TRACKS_ERROR,
@@ -104,7 +107,6 @@ async def export_spotify(
     current_user: Inject[AuthenticatedUser],
     exporter: Inject[SpotifyExport],
 ) -> AsyncIterator[SpotifyExportEvent]:
-    """Export the session playlist with retry updates and the final playlist."""
     events = spotify_export_events(
         exporter, session_id=params.session_id, user_id=current_user.id
     )
@@ -112,18 +114,15 @@ async def export_spotify(
         yield event
 
 
-# A turn lives as long as the stream that started it, so these reach it only
-# over the socket that streams it. Each is a no-op when the session runs no
-# turn; the stream reports what the command changed.
-
-
-@session_channel.method(idempotent=True)
+@session_channel.method(
+    summary="Stop the running turn now, cancelling its current step.",
+    idempotent=True,
+)
 async def stop_run(
     params: SessionRunParams,
     current_user: Inject[AuthenticatedUser],
     conversations: Inject[Conversation],
 ) -> None:
-    """Stop the running turn now, cancelling its current step."""
     await conversations.control_run(
         session_id=params.session_id,
         user_id=current_user.id,
@@ -131,13 +130,12 @@ async def stop_run(
     )
 
 
-@session_channel.method
+@session_channel.method(summary="Pause the running turn once its current step ends.")
 async def pause_run(
     params: SessionRunParams,
     current_user: Inject[AuthenticatedUser],
     conversations: Inject[Conversation],
 ) -> None:
-    """Pause the running turn once its current step ends."""
     await conversations.control_run(
         session_id=params.session_id,
         user_id=current_user.id,
@@ -145,13 +143,12 @@ async def pause_run(
     )
 
 
-@session_channel.method
+@session_channel.method(summary="Resume a paused turn.")
 async def resume_run(
     params: SessionRunParams,
     current_user: Inject[AuthenticatedUser],
     conversations: Inject[Conversation],
 ) -> None:
-    """Resume a paused turn."""
     await conversations.control_run(
         session_id=params.session_id,
         user_id=current_user.id,
@@ -159,9 +156,6 @@ async def resume_run(
     )
 
 
-# One authenticated socket per client multiplexes every session stream; each
-# stream names its session in its params. Canon gives every message stream its
-# own dependency scope, so a stream holds one transaction until it ends.
 session_rpc_router = APIRouter(
     prefix="/sessions",
     tags=["session-rpc"],

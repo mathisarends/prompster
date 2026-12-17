@@ -32,7 +32,11 @@ async with Agent(
         ...
 ```
 
-`pause()`, `resume()`, `stop()` and `abort()` act on the running turn from any task, so an HTTP request can pause a turn that a websocket is streaming. Status changes arrive on the stream as `Session.StatusChangedEvent`.
+`pause_after_current_step()`, `resume()`, `stop_after_current_step()` and `abort()` act on the running turn from any task, and `abort()` also cancels a running model request or tool. So an HTTP request can pause a turn that a websocket is streaming. Status changes arrive on the stream as `Session.StatusChangedEvent`.
+
+`Agent` composes its `Harness` itself instead of using harnessed's `Agent`, whose default `SkillTools` would advertise an empty catalog. Each phase mounts only its own plugins. Hooks run in mount order, so the deck settles before the final reply is published.
+
+Sessions from before checkpoints pass `fallback_transcript`, which seeds the history when there is no checkpoint.
 
 ### events
 
@@ -48,7 +52,7 @@ Plugins define typed events with `@event`, register them in `emits` and publish 
 | `Compaction.StartedEvent/AppliedEvent/FinishedEvent` | harnessed compaction |
 | `Session.StatusChangedEvent`, `TurnResultEvent` | harnessed run control |
 
-Plugins also listen to each other's events: `DeckPlugin` remembers the tracks in every `TracksFoundEvent`, so their URIs stay addable.
+Plugins also listen to each other's events: `DeckPlugin` remembers the tracks in every `TracksFoundEvent`, so their URIs stay addable, also in later runs and after compaction.
 
 The backend skips text deltas marked as progress. The completed reply uses `answer_text` so provider commentary stays out of the chat. Unlabelled replies still work.
 
@@ -56,7 +60,11 @@ The backend skips text deltas marked as progress. The completed reply uses `answ
 
 `CheckpointStore` maps Harnessed commits to the existing two JSONB columns. Save each `AgentCommit` atomically. Replace `execution` with the journal since the latest snapshot and replace `state` only when the commit supplies a new snapshot. The snapshot includes the deck's track catalog. A paused checkpoint reopens idle, ready for the next message.
 
-The reader also accepts split checkpoints from the previous 0.26 Git pin. The next write upgrades them. Back up the checkpoint table before deployment and upgrade readers before enabling new writes, since the old application cannot read the new format.
+The reader also accepts split checkpoints from the previous 0.26 Git pin, which stored the conversation separately from the open turn. It checks the checksum of the original state before harnessed upgrades it. The next write upgrades them. Back up the checkpoint table before deployment and upgrade readers before enabling new writes, since the old application cannot read the new format.
+
+### spotify
+
+Agent runs only have an app token. In Spotify's Development Mode search pages hold at most 10 items and `playlists.items()` needs a user token, so playlists are read over the legacy `/playlists/{id}/tracks` route, one page per tool call to keep results small. Research tools run in parallel and share one client. A closed `SpotifyClient` cannot reopen, so `Spotify` closes only a client it created itself.
 
 ### context management
 

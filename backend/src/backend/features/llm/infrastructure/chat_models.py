@@ -29,12 +29,6 @@ _REQUEST_TIMEOUT_SECONDS = 60.0
 
 
 class CodexChatModel(OpenAICodexModel):
-    """Sends a leading system prompt in the ``instructions`` field.
-
-    harnessed passes the system prompt as a message, while the Codex endpoint
-    takes it from ``instructions``.
-    """
-
     async def request(
         self,
         messages: list[ModelMessage],
@@ -65,8 +59,6 @@ class CodexChatModel(OpenAICodexModel):
 
 
 class LLMChatModels(ChatModels):
-    """Available application models are owned by LLMRegistry."""
-
     def __init__(self, credentials: LLMCredentials) -> None:
         self._credentials = credentials
         self._models: dict[str, Model] = {}
@@ -81,7 +73,7 @@ class LLMChatModels(ChatModels):
     async def aclose(self) -> None:
         models = list(self._models.values())
         self._models.clear()
-        await asyncio.gather(*(_close(model) for model in models))
+        await asyncio.gather(*(_close_provider_client(model) for model in models))
 
     def _create(self, model: LLMModelInfo) -> Model:
         settings = _model_settings(model)
@@ -135,7 +127,6 @@ def _with_instructions(message: ModelMessage, instructions: str) -> ModelMessage
     return message
 
 
-async def _close(model: Model) -> None:
-    # Leaving the outermost model context closes the client its provider owns.
+async def _close_provider_client(model: Model) -> None:
     async with model:
         pass

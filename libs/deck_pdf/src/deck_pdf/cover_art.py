@@ -18,7 +18,6 @@ SPOTIFY_COVER_HOSTS = ("scdn.co", "spotifycdn.com")
 _DOWNLOAD_TIMEOUT_SECONDS = 5.0
 _MAX_CONCURRENT_DOWNLOADS = 8
 _MAX_COVER_BYTES = 5 * 1024 * 1024
-# A cover prints about 2.4 cm wide, so 400 px stays above 400 dpi.
 _PRINT_EDGE_PIXELS = 400
 _JPEG_QUALITY = 88
 
@@ -30,7 +29,6 @@ class CoverArt:
 
     @classmethod
     def from_image_bytes(cls, data: bytes) -> CoverArt | None:
-        """Shrinks any decodable image to print size; None if it is not an image."""
         try:
             with Image.open(io.BytesIO(data)) as source:
                 image = source.convert("RGB")
@@ -53,8 +51,6 @@ class CoverArtLoader(ABC):
 
 
 class HttpCoverArtLoader(CoverArtLoader):
-    """Downloads covers over HTTPS, but only from the allowed hosts."""
-
     def __init__(
         self,
         allowed_hosts: Sequence[str],

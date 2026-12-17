@@ -43,8 +43,7 @@ def _provider(connections: _ConnectionService) -> SpotifyAccountLoginProvider:
         spotify_oauth_provider=FakeSpotifyOAuthProvider(
             tokens=_TOKENS, profile=_PROFILE
         ),
-        # The fake implements the connection methods used by login.
-        connection_service=connections,  # type: ignore[arg-type]
+        connection_service=connections,  # type: ignore[arg-type] -- The fake implements the methods used by login.
     )
 
 

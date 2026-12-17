@@ -52,20 +52,13 @@ from backend.features.session.domain import (
     ToolResultItem,
 )
 
-# Enough results to show what a tool found, without persisting unbounded lists.
-_PREVIEW_LIMIT = 10
+_MAX_PERSISTED_PREVIEWS = 10
 
 
 class AgentRunEventMapper:
-    """Translates one run's agent events into ``Runner`` events.
-
-    Create one per run: it collects result previews until their tool call
-    finishes, remembers which calls the UI shows, and tracks the run status.
-    """
-
     def __init__(self) -> None:
-        self._announced: set[str] = set()
-        self._previews: dict[str, list[ToolResultItem]] = {}
+        self._call_ids_shown_in_ui: set[str] = set()
+        self._previews_of_running_calls: dict[str, list[ToolResultItem]] = {}
         self._status = RunStatus.RUNNING
 
     def map(self, event: AgentEvent) -> list[RunnerEvent]:
@@ -83,7 +76,7 @@ class AgentRunEventMapper:
             case Tool.CallFinishedEvent():
                 return self._finish(event)
             case TracksFoundEvent() | PlaylistsFoundEvent():
-                self._previews[event.call_id] = _previews(event)
+                self._previews_of_running_calls[event.call_id] = _previews(event)
                 return []
             case SpotifyRetryEvent():
                 return [_retry(event)]
@@ -109,7 +102,7 @@ class AgentRunEventMapper:
 
     def _announce(self, event: ToolCallAnnouncedEvent) -> list[RunnerEvent]:
         call = event.call
-        self._announced.add(call.id)
+        self._call_ids_shown_in_ui.add(call.id)
         action_type = (
             ToolActionType(event.action_type.value) if event.action_type else None
         )
@@ -120,7 +113,7 @@ class AgentRunEventMapper:
                     id=call.id,
                     function=ToolFunction(
                         name=call.name,
-                        arguments=_plain_json(call.arguments),
+                        arguments=_thaw_frozen_json(call.arguments),
                         status_label=event.status_label,
                         action_type=action_type,
                     ),
@@ -130,11 +123,11 @@ class AgentRunEventMapper:
 
     def _finish(self, event: Tool.CallFinishedEvent) -> list[RunnerEvent]:
         call_id = event.call.id
-        items = self._previews.pop(call_id, [])
-        # Calls the UI never showed, such as onboarding questions, end silently.
-        if call_id not in self._announced:
+        items = self._previews_of_running_calls.pop(call_id, [])
+        shown_in_ui = call_id in self._call_ids_shown_in_ui
+        if not shown_in_ui:
             return []
-        self._announced.discard(call_id)
+        self._call_ids_shown_in_ui.discard(call_id)
         return [
             RunnerToolCallCompleted(
                 tool_call_id=call_id, result=event.result.text, items=items
@@ -193,7 +186,7 @@ def _previews(event: TracksFoundEvent | PlaylistsFoundEvent) -> list[ToolResultI
             ToolResultItem(title=playlist.name, cover_url=playlist.cover_url)
             for playlist in event.playlists
         ]
-    return items[:_PREVIEW_LIMIT]
+    return items[:_MAX_PERSISTED_PREVIEWS]
 
 
 def _retry(event: SpotifyRetryEvent) -> RunnerToolCallRetry:
@@ -270,10 +263,9 @@ def _playlist_track(track: DeckTrack) -> PlaylistTrack:
     )
 
 
-def _plain_json(value: Any) -> Any:
-    """Copy harnessed's frozen tool arguments into plain JSON containers."""
+def _thaw_frozen_json(value: Any) -> Any:
     if isinstance(value, Mapping):
-        return {key: _plain_json(item) for key, item in value.items()}
+        return {key: _thaw_frozen_json(item) for key, item in value.items()}
     if isinstance(value, tuple | list):
-        return [_plain_json(item) for item in value]
+        return [_thaw_frozen_json(item) for item in value]
     return value

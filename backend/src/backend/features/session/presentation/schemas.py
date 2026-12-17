@@ -3,7 +3,7 @@ from enum import StrEnum
 from typing import Annotated, Literal, NamedTuple, Self
 from uuid import UUID
 
-from pydantic import Field, RootModel, model_validator
+from pydantic import ConfigDict, Field, RootModel, model_validator
 
 from backend.features.session.domain import OnboardingQuestionSelectionMode, Phase
 from backend.presentation import Schema
@@ -25,7 +25,11 @@ class EntryKind(StrEnum):
 
 
 class EntryKindSchema(RootModel[EntryKind]):
-    """Schema-only model to expose EntryKind in OpenAPI."""
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Schema-only model to expose EntryKind in OpenAPI."
+        }
+    )
 
 
 class SessionMessageAttachmentKind(StrEnum):

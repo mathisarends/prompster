@@ -11,7 +11,7 @@ from backend.features.session.presentation.mapper import (
     to_spotify_playlist_export_response,
 )
 from backend.features.session.presentation.schemas import SpotifyPlaylistExportResponse
-from backend.features.spotify.application import SpotifyRetry, retry_sink
+from backend.features.spotify.application import SpotifyRetry, forward_retries_to
 from backend.presentation import Schema
 
 
@@ -51,10 +51,10 @@ async def spotify_export_events(
     execution: asyncio.Task | None = None
     getter: asyncio.Task | None = None
     try:
-        plan = await exporter.prepare(session_id=session_id, user_id=user_id)
+        plan = await exporter.validate_and_plan(session_id=session_id, user_id=user_id)
         retries: asyncio.Queue[SpotifyRetry] = asyncio.Queue()
-        with retry_sink(retries.put_nowait):
-            execution = asyncio.create_task(exporter.execute(plan))
+        with forward_retries_to(retries.put_nowait):
+            execution = asyncio.create_task(exporter.write_to_spotify(plan))
             while not execution.done():
                 getter = asyncio.create_task(retries.get())
                 done, _ = await asyncio.wait(

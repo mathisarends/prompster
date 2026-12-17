@@ -13,8 +13,6 @@ Before you wrap up a build or a larger refinement, call `review_deck` once. If i
 
 
 class ReviewPlugin(Plugin):
-    """Let the agent check its deck for artist and era balance."""
-
     model = needs(Model)
 
     def __init__(self, store: DeckStore) -> None:

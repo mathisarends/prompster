@@ -91,8 +91,6 @@ class LLMConfig(BaseModel):
 
 
 class LLMRegistry:
-    """Runtime catalogue of the models users can choose from."""
-
     def __init__(self, config: LLMConfig) -> None:
         self._config = config
         self._models = {model.id: model for model in config.models}

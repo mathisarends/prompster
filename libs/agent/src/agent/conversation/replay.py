@@ -6,12 +6,6 @@ from harnessed.models import AssistantMessage, Message, Model, ModelInfo, ModelR
 
 
 class ProviderReplayGuard(Plugin):
-    """Let a conversation continue on another model.
-
-    Providers sign their responses for replay to the same model. When the user
-    switches models, earlier replies are sent as plain text instead.
-    """
-
     model = needs(Model)
 
     @hook(PrepareRequest)

@@ -21,8 +21,8 @@ from agent.prompts import read_prompt
 
 logger = logging.getLogger(__name__)
 
-# Below this many tracks a coverage review is not meaningful yet.
 _MIN_TRACKS_FOR_REVIEW = 6
+_SORTS_AFTER_EVERY_YEAR = 10_000
 
 
 class DeckCritiqueSuggestion(BaseModel):
@@ -68,12 +68,6 @@ class DeckReview:
 
 
 class DeckCritic:
-    """Review a deck for artist and era concentration.
-
-    Static checks run first. Only a noticeably skewed deck is escalated to a
-    one-shot harnessed agent that answers with a structured ``DeckCritique``.
-    """
-
     def __init__(self, model: Model, *, target_size: int = 50) -> None:
         self._agent = Harness(
             model,
@@ -102,7 +96,7 @@ class DeckCritic:
             )
 
         metrics = _metrics(deck.tracks, self._target_size)
-        concerns = _concerns(metrics)
+        concerns = _concentration_concerns(metrics)
         logger.info(
             "Deck review computed",
             extra={"track_count": metrics.track_count, "concerns": len(concerns)},
@@ -156,8 +150,7 @@ def _metrics(tracks: Sequence[DeckTrack], target: int) -> DeckReviewMetrics:
     )
 
 
-def _concerns(metrics: DeckReviewMetrics) -> list[str]:
-    """Static gate. Only concentration relative to deck size should fire."""
+def _concentration_concerns(metrics: DeckReviewMetrics) -> list[str]:
     concerns: list[str] = []
     track_count = metrics.track_count
     max_per_artist = max(2, round(metrics.target_size * 0.12))
@@ -232,7 +225,7 @@ def _prompt(
             f"Most frequent decade: {metrics.top_decade}s "
             f"({metrics.top_decade_count}x, {metrics.top_decade_share:.0%})"
         )
-    ordered = sorted(tracks, key=_track_sort_key)
+    ordered = sorted(tracks, key=_by_year_then_title_with_undated_last)
     return (
         "User brief / conversation so far (what the user actually wants — use "
         "this to decide whether any concentration is intended):\n"
@@ -287,9 +280,9 @@ def _primary_artist(artist: str) -> str:
     return artist.split(",")[0].strip() or "Unknown artist"
 
 
-def _track_sort_key(track: DeckTrack) -> tuple[int, str]:
-    # Undated tracks sort last; ties broken by title for a stable order.
-    return (track.year if track.year is not None else 10_000, track.title)
+def _by_year_then_title_with_undated_last(track: DeckTrack) -> tuple[int, str]:
+    year = track.year if track.year is not None else _SORTS_AFTER_EVERY_YEAR
+    return (year, track.title)
 
 
 def _render_track_line(track: DeckTrack) -> str:

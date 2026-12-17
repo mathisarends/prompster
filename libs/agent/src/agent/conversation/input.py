@@ -15,12 +15,6 @@ class UserCurationEventType(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class UserEvent:
-    """A deck change the user made by hand, outside the agent's tools.
-
-    It belongs to the user turn that follows it: the agent reads what the user
-    changed since its last reply together with their next message.
-    """
-
     type: UserCurationEventType
     occurred_at: datetime
     track_title: str | None = None
@@ -45,7 +39,6 @@ class InputImage:
 
 
 def render_user_text(text: str, curation_events: Sequence[UserEvent] = ()) -> str:
-    """The user's text, after a ``<user_events>`` block of their deck changes."""
     if not curation_events:
         return text
     lines = [

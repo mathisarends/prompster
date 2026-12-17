@@ -1,5 +1,5 @@
 from datetime import UTC, datetime
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 from uuid import UUID
 
 from dishka import Provider, Scope, provide
@@ -75,13 +75,18 @@ def _tokens() -> Mock:
 
 
 def test_injects_the_user_of_the_access_cookie() -> None:
-    tokens = _tokens()
-    with _client(tokens) as client:
+    with _client(_tokens()) as client:
         response = client.get("/me", headers={"cookie": "access=token"})
 
     assert response.json() == {"id": str(_USER_ID)}
-    # The policy and the route share one resolution per request.
-    tokens.validate.assert_called_once_with("token", expected_type=TokenType.ACCESS)
+
+
+def test_policy_and_route_share_one_token_validation_per_request() -> None:
+    tokens = _tokens()
+    with _client(tokens) as client:
+        client.get("/me", headers={"cookie": "access=token"})
+
+    assert tokens.validate.mock_calls == [call("token", expected_type=TokenType.ACCESS)]
 
 
 def test_policy_guards_routes_without_a_user_parameter() -> None:

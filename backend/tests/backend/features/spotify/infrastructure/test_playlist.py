@@ -8,7 +8,7 @@ from doubles.spotify import FakeAppTokenProvider, make_retry_event
 from spotifyify import SpotifyClient
 from spotifyify.http.retry_policy import HttpMethod
 
-from backend.features.spotify.application import SpotifyRetry, retry_sink
+from backend.features.spotify.application import SpotifyRetry, forward_retries_to
 from backend.features.spotify.infrastructure.playlist import (
     SpotifyifyPlaylistCreator,
 )
@@ -180,7 +180,7 @@ class TestSpotifyifyPlaylistCreator:
         service = _make_playlist_creator()
         retries: list[SpotifyRetry] = []
 
-        with retry_sink(retries.append):
+        with forward_retries_to(retries.append):
             asyncio.run(
                 service.replace_playlist_tracks(
                     access_token="token-123",

@@ -75,7 +75,9 @@ def test_text_deltas_and_replies_map_to_assistant_messages() -> None:
         ),
         *mapper.map(Text.DeltaEvent(message_id="m1", text="Hal")),
         *mapper.map(Text.DeltaEvent(message_id="m1", text="")),
-        *mapper.map(AssistantRepliedEvent(message_id="m1", text="Hallo", final=True)),
+        *mapper.map(
+            AssistantRepliedEvent(message_id="m1", text="Hallo", ends_tool_loop=True)
+        ),
     ]
 
     assert events == [

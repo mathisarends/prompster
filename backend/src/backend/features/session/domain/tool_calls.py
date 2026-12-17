@@ -38,12 +38,6 @@ class ToolFunction:
 
 @dataclass(frozen=True, slots=True)
 class ToolResultItem:
-    """A single result a tool surfaced — preview metadata.
-
-    Track results also carry the artist and Spotify track URI; playlists leave
-    those unset.
-    """
-
     title: str
     cover_url: str | None = None
     artist: str | None = None

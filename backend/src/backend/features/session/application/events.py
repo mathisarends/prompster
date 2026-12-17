@@ -67,13 +67,6 @@ class ToolCallFailed:
 
 @dataclass(frozen=True, slots=True)
 class ToolCallRetry:
-    """A transient retry of a still-pending tool call's upstream request.
-
-    Surfaced live for reassurance; never persisted and does not mutate the
-    session. ``sequence_id`` is best-effort — it is ``None`` if no pending
-    sequence is found (e.g. for skipped onboarding-question tool calls).
-    """
-
     tool_call_id: str
     name: str
     attempt: int
@@ -113,19 +106,12 @@ class PlaylistTrackReplaced:
 
 @dataclass(frozen=True, slots=True)
 class ContextCompacted:
-    """The agent summarized older history to stay inside the context window.
-
-    Transient and informational: never persisted, never mutates the session.
-    """
-
     tokens_before: int
     tokens_after: int
 
 
 @dataclass(frozen=True, slots=True)
 class RunStatusChanged:
-    """The running turn paused, resumed or is compacting its context."""
-
     status: RunStatus
 
 
@@ -161,8 +147,11 @@ class SuspendedForInput:
     is_last_question: bool = False
 
 
+type TransientEvent = ToolCallRetry | ContextCompacted | RunStatusChanged
+
 type Event = (
-    Snapshot
+    TransientEvent
+    | Snapshot
     | AssistantMessageStarted
     | AssistantMessageChunk
     | AssistantMessageCompleted
@@ -170,15 +159,12 @@ type Event = (
     | ToolCallSequenceAdded
     | ToolCallResolved
     | ToolCallFailed
-    | ToolCallRetry
     | ToolCallSequenceCompleted
     | PlaylistSet
     | PlaylistTrackAdded
     | PlaylistTrackRemoved
     | PlaylistTrackReplaced
     | TitleGenerated
-    | ContextCompacted
-    | RunStatusChanged
     | OnboardingQuestionAsked
     | SuspendedForInput
 )

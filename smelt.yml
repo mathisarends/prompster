@@ -68,6 +68,13 @@ architecture:
       reason: The model registry is the only YAML file the app reads.
 
 style:
+  # Names, types and tests carry the meaning. The reasons behind a design live
+  # in the README of each package.
+  comments: forbid
+  docstrings: interfaces
+  # The docstring of a tool is the description the model reads.
+  docstring_readers: [harnessed.tool]
+  module_docstrings: forbid
   imports: absolute
   reexports: all
   ordering:
@@ -113,6 +120,9 @@ rules:
   layout/module-name-convention: error
   layout/file-name-convention: error
   api/reexport-only-module: error
+  layout/forbidden-comment: error
+  layout/forbidden-docstring: error
+  layout/module-docstring-convention: error
   layout/redundant-comment: on
   layout/workspace-layout-convention: on
 
@@ -199,8 +209,6 @@ rules:
   # Rejected on purpose. Each of these would need filler code or mass exceptions.
   # Builtin errors need an error-to-status design first, so they get their own change.
   modeling/prefer-domain-exception: off
-  # Only two modules have docstrings; neither requiring nor forbidding them helps.
-  layout/module-docstring-convention: off
   # Future annotations are already forbidden by typing/forbidden-future-annotations.
   typing/redundant-future-annotations: off
   # Contradicts layout/definition-order, which keeps the public API first.

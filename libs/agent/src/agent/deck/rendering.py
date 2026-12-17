@@ -3,15 +3,10 @@ from collections.abc import Sequence
 from html import escape
 
 from agent.deck.views import Deck, DeckTrack
-from agent.markup import release_label, tag
+from agent.markup import release_label, self_closing_tag
 
 
 def render_deck_state(deck: Deck | None, *, max_tracks: int) -> str:
-    """Render the live deck for the end of a model request.
-
-    It is appended to each request instead of stored in the history, so the
-    model always sees the current deck and the cached prompt prefix stays stable.
-    """
     if deck is None or not deck.tracks:
         return f'<deck_state track_count="0" max_tracks="{max_tracks}" />'
 
@@ -27,7 +22,7 @@ def render_deck_state(deck: Deck | None, *, max_tracks: int) -> str:
         _render_coverage(deck.tracks),
     ]
     lines.extend(
-        tag(
+        self_closing_tag(
             "track",
             [
                 ("id", track.id),
@@ -45,7 +40,7 @@ def _render_coverage(tracks: Sequence[DeckTrack]) -> str:
     decades = Counter((year // 10) * 10 for year in years)
     artists = Counter(track.artist.split(",")[0].strip() for track in tracks)
     top_artist, top_artist_count = artists.most_common(1)[0]
-    return tag(
+    return self_closing_tag(
         "coverage",
         [
             (

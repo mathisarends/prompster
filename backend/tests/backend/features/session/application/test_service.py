@@ -159,9 +159,7 @@ class _SessionRunnerStub(Runner):
         yield RunnerAssistantMessage(content="".join(self._chunks))
 
 
-class _CommandReadingRunner(Runner):
-    """Streams one chunk, then ends with the first command sent to its run."""
-
+class _RunnerCancelledByFirstCommand(Runner):
     def __init__(self) -> None:
         self.received_commands: list[RunCommand] = []
 
@@ -938,17 +936,17 @@ class TestSessionsSendMessage:
         assert retried[0].sequence_id == started[0].sequence.id
         assert retried[1] == started[1]
 
-    def test_removes_pending_tool_call_when_runner_is_cancelled(self) -> None:
+    def test_removes_parallel_pending_tool_calls_when_runner_is_cancelled(
+        self,
+    ) -> None:
         owner_id = UUID(int=42)
         session = Session.create(title="Roadtrip", owner_id=owner_id)
-        pending_call = PendingCall(
-            id="call-1",
-            function=ToolFunction(name="search_tracks", arguments={"query": "ski"}),
-        )
+        search = ToolFunction(name="search_tracks", arguments={"query": "ski"})
         repository = FakeSessionRepository(session)
         runner = _SessionRunnerStub(
             events=[
-                RunnerToolCallStarted(call=pending_call),
+                RunnerToolCallStarted(call=PendingCall(id="call-1", function=search)),
+                RunnerToolCallStarted(call=PendingCall(id="call-2", function=search)),
                 RunnerCancelled(),
             ]
         )
@@ -967,13 +965,13 @@ class TestSessionsSendMessage:
         assert [
             entry for entry in session.entries if isinstance(entry, ToolCallSequence)
         ] == []
-        assert len(repository.saved_sessions) == 3
+        assert len(repository.saved_sessions) == 4
 
     def test_control_run_hands_the_command_to_the_running_turn(self) -> None:
         owner_id = UUID(int=43)
         session = Session.create(title="Roadtrip", owner_id=owner_id)
         repository = FakeSessionRepository(session)
-        runner = _CommandReadingRunner()
+        runner = _RunnerCancelledByFirstCommand()
         service = _make_conversation_service(repository=repository, runner=runner)
 
         async def stop_while_streaming() -> bool:

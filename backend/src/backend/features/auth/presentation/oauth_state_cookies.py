@@ -10,11 +10,6 @@ from backend.env import EnvSettings
 
 
 class OAuthStateCookies:
-    """Signed, short-lived state cookie for an OAuth authorization flow.
-
-    Generic over the cookie name so the same logic serves every provider.
-    """
-
     def __init__(
         self,
         *,
@@ -115,15 +110,8 @@ class OAuthStateCookies:
 
 
 class GoogleOAuthStateCookies(OAuthStateCookies):
-    """OAuth state cookie for the Google login flow.
-
-    Subclass exists purely for DI type discrimination.
-    """
+    pass
 
 
 class SpotifyLoginOAuthStateCookies(OAuthStateCookies):
-    """OAuth state cookie for the Spotify SSO login flow.
-
-    Subclass exists purely for DI type discrimination.
-    Cookie name is distinct from the connect flow to prevent state collisions.
-    """
+    pass

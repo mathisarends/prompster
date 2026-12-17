@@ -29,32 +29,28 @@ class AuthCookieSettings:
 
 @dataclass(frozen=True, slots=True)
 class RefreshingUser:
-    """The user whose refresh cookie asks for a new session."""
-
     id: UUID
 
 
-def authenticate_access(
+def authenticate_by_access_cookie(
     conn: HTTPConnection,
     cookie_settings: AuthCookieSettings,
     token_issuer: TokenIssuer,
 ) -> AuthenticatedUser:
-    """Read the user from the access cookie of a request or socket handshake."""
     payload = _token_payload(
         conn,
         token_issuer,
         cookie_name=cookie_settings.access_token_name,
         expected_type=TokenType.ACCESS,
     )
-    return AuthenticatedUser(id=payload.user_id, expires_at=payload.expires_at)
+    return AuthenticatedUser(id=payload.user_id, access_expires_at=payload.expires_at)
 
 
-def authenticate_refresh(
+def authenticate_by_refresh_cookie(
     conn: HTTPConnection,
     cookie_settings: AuthCookieSettings,
     token_issuer: TokenIssuer,
 ) -> RefreshingUser:
-    """Read the user from the refresh cookie of a request."""
     payload = _token_payload(
         conn,
         token_issuer,

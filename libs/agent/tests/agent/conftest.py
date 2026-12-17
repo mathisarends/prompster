@@ -13,17 +13,17 @@ from pydantic_ai.models.function import (
     FunctionModel,
 )
 
-type ToolCalls = Mapping[str, tuple[str, Mapping[str, Any]]]
-type ScriptStep = str | tuple[str, ...] | ToolCalls | Exception
+type CallId = str
+type ToolName = str
+type ToolArguments = Mapping[str, Any]
+type ToolCalls = Mapping[CallId, tuple[ToolName, ToolArguments]]
+type TextReply = str
+type ChunkedTextReply = tuple[str, ...]
+type RaisedError = Exception
+type ScriptStep = TextReply | ChunkedTextReply | ToolCalls | RaisedError
 
 
 class ScriptedLlm:
-    """A pydantic_ai model that plays back scripted steps without any network.
-
-    A string is one text reply, a tuple is a text reply in chunks, a mapping of
-    ``call_id -> (tool, args)`` is a tool-call step, and an exception is raised.
-    """
-
     def __init__(
         self, steps: Sequence[ScriptStep], *, model_name: str = "scripted"
     ) -> None:
@@ -85,8 +85,6 @@ def scripted_llm() -> Callable[..., ScriptedLlm]:
 
 
 class FakeSpotify(Spotify):
-    """Answers track searches from a fixed catalog, without any network."""
-
     def __init__(self, *tracks: FoundTrack, gate: asyncio.Event | None = None) -> None:
         super().__init__()
         self._tracks = tracks
@@ -105,7 +103,9 @@ class FakeSpotify(Spotify):
         if self._gate is not None:
             await self._gate.wait()
         content = "\n".join(f'<track uri="{track.uri}" />' for track in self._tracks)
-        return TrackResults(content=content or "No tracks found.", tracks=self._tracks)
+        return TrackResults(
+            text_for_model=content or "No tracks found.", tracks=self._tracks
+        )
 
 
 TAKE_ON_ME = FoundTrack(

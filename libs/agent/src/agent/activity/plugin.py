@@ -16,8 +16,6 @@ from agent.activity.labels import (
 
 
 class ToolActivityPlugin(Plugin):
-    """Announce each tool call with the UI labels the model attached to it."""
-
     emits = (ToolCallAnnouncedEvent,)
     session = needs(SessionContext)
 
@@ -45,11 +43,6 @@ class ToolActivityPlugin(Plugin):
 
 
 def tool_activity() -> list[Plugin]:
-    """The label envelopes and the plugin that announces labelled calls.
-
-    harnessed strips the envelopes before a tool runs, and a missing or invalid
-    label never fails a call.
-    """
     return [
         CallEnvelope(
             StatusLabel,

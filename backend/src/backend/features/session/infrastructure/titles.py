@@ -4,6 +4,9 @@ from pydantic_ai.models import Model
 from backend.features.session.application import (
     TitleGenerator,
 )
+from backend.features.session.infrastructure.model_calls import (
+    run_with_shared_client_open,
+)
 
 _INSTRUCTIONS = (
     "Generate a short, concise title (max 5 words) for a session "
@@ -17,7 +20,4 @@ class LLMTitleGenerator(TitleGenerator):
         self._agent = Agent(llm, instructions=_INSTRUCTIONS)
 
     async def generate(self, initial_prompt: str) -> str:
-        # Holding the model context keeps its shared client open during this call.
-        async with self._llm:
-            result = await self._agent.run(initial_prompt)
-        return result.output
+        return await run_with_shared_client_open(self._agent, self._llm, initial_prompt)

@@ -35,8 +35,7 @@ logger = logging.getLogger(__name__)
 
 type _SearchTaskResult = list[Track] | list[Playlist] | list[Artist]
 
-# Spotify's Development Mode rejects search pages larger than 10 items.
-_SEARCH_PAGE_SIZE = 10
+_DEVELOPMENT_MODE_MAX_SEARCH_PAGE_SIZE = 10
 
 
 class SpotifyifySearch(SpotifySearchGateway):
@@ -117,7 +116,7 @@ class SpotifyifySearch(SpotifySearchGateway):
             with self._spotify.retry_hook(_log_spotifyify_retry):
                 track = await self._spotify.tracks.get(normalized_track_id)
         except ValueError:
-            # spotifyify rejects malformed IDs before sending a request.
+            logger.info("Ignoring malformed track ID %r", normalized_track_id)
             return None
         except SpotifyAPIError as error:
             if error.status_code == 404:
@@ -249,7 +248,7 @@ async def _collect_search_results[T](
     results: list[T] = []
     pages = cast(
         AsyncGenerator[T | None],
-        search(query, limit=min(limit, _SEARCH_PAGE_SIZE)),
+        search(query, limit=min(limit, _DEVELOPMENT_MODE_MAX_SEARCH_PAGE_SIZE)),
     )
     async with aclosing(pages) as items:
         async for item in items:

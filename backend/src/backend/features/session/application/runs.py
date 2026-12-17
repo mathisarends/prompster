@@ -16,44 +16,35 @@ class RunInProgressError(Exception):
 
 
 class ActiveRun:
-    """A session's running turn: the inbox its runner takes commands from."""
-
     def __init__(self, session_id: UUID) -> None:
         self.session_id = session_id
-        self._commands: asyncio.Queue[RunCommand] = asyncio.Queue()
+        self._inbox: asyncio.Queue[RunCommand] = asyncio.Queue()
 
     def send(self, command: RunCommand) -> None:
-        self._commands.put_nowait(command)
+        self._inbox.put_nowait(command)
 
     async def commands(self) -> AsyncGenerator[RunCommand]:
         while True:
-            yield await self._commands.get()
+            yield await self._inbox.get()
 
 
 class ActiveRuns:
-    """The turns running in this process, at most one per session.
-
-    A turn lives as long as the socket stream that started it, so commands sent
-    over that socket always reach the process that runs the turn.
-    """
-
     def __init__(self) -> None:
-        self._runs: dict[UUID, ActiveRun] = {}
+        self._run_by_session_id: dict[UUID, ActiveRun] = {}
 
     @contextmanager
     def claim(self, *, session_id: UUID) -> Generator[ActiveRun]:
-        if session_id in self._runs:
+        if session_id in self._run_by_session_id:
             raise RunInProgressError(f"Session {session_id} is already running.")
         run = ActiveRun(session_id)
-        self._runs[session_id] = run
+        self._run_by_session_id[session_id] = run
         try:
             yield run
         finally:
-            del self._runs[session_id]
+            del self._run_by_session_id[session_id]
 
-    def send(self, *, session_id: UUID, command: RunCommand) -> bool:
-        """Hands ``command`` to the session's running turn; False when none runs."""
-        run: ActiveRun | None = self._runs.get(session_id)
+    def send_if_running(self, *, session_id: UUID, command: RunCommand) -> bool:
+        run: ActiveRun | None = self._run_by_session_id.get(session_id)
         if run is None:
             return False
         run.send(command)

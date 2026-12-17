@@ -6,8 +6,6 @@ from backend.shared.ddd import Entity
 
 
 class PlaylistReference(Entity):
-    """A Spotify playlist referenced as source material for a session."""
-
     def __init__(
         self,
         *,
@@ -70,8 +68,6 @@ class PlaylistReference(Entity):
 
 
 class ArtistReference(Entity):
-    """A Spotify artist referenced as source material for a session."""
-
     def __init__(
         self,
         *,

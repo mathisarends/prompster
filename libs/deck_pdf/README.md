@@ -35,6 +35,9 @@ pdf = await renderer.render(
 - `HttpCoverArtLoader(allowed_hosts)`: downloads covers over HTTPS, only from
   the hosts you allow (subdomains included).
 
+`CoverPalette` uses the same colour extraction as the frontend's `card-design.ts`, so
+change both together to keep cards identical on screen and in print.
+
 The Typst template (`deck.typ`) and the bundled fonts (OFL, see `fonts/`) ship
 inside the package.
 

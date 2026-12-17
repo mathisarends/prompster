@@ -37,8 +37,6 @@ Do not research, suggest a finished track list, or build anything during onboard
 
 
 class OnboardingPlugin(Plugin):
-    """Ask the user clarifying questions, then end the turn until they answered."""
-
     emits = (QuestionAskedEvent,)
 
     def __init__(self) -> None:
