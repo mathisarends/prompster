@@ -38,8 +38,7 @@ def _model_info(provider: LLMProvider, model_id: str = "a-model-id") -> LLMModel
 
 
 @pytest.fixture
-def codex_provider(monkeypatch: pytest.MonkeyPatch) -> list[int]:
-    """Replace the provider so tests never read a real Codex login."""
+def created_codex_providers_without_login(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     created: list[int] = []
 
     def create() -> OpenAIProvider:
@@ -65,7 +64,7 @@ def test_openai_provider_uses_the_configured_api_key() -> None:
 
 @pytest.mark.parametrize("api_key", [None, "openai-key"])
 def test_codex_provider_uses_subscription_credentials(
-    codex_provider: list[int],
+    created_codex_providers_without_login: list[int],
     api_key: str | None,
 ) -> None:
     chat_models = LLMChatModels(LLMCredentials(openai_api_key=api_key))
@@ -75,7 +74,7 @@ def test_codex_provider_uses_subscription_credentials(
     assert isinstance(model, OpenAICodexModel)
     assert model.settings is not None
     assert model.settings["openai_reasoning_effort"] == "medium"
-    assert codex_provider == [1]
+    assert created_codex_providers_without_login == [1]
 
 
 def test_codex_sends_the_system_prompt_as_instructions(
@@ -122,7 +121,9 @@ def test_openai_provider_without_api_key_fails() -> None:
         chat_models.get(_model_info(LLMProvider.OPENAI))
 
 
-def test_get_reuses_one_client_per_model(codex_provider: list[int]) -> None:
+def test_get_reuses_one_client_per_model(
+    created_codex_providers_without_login: list[int],
+) -> None:
     chat_models = LLMChatModels(LLMCredentials(openai_api_key=None))
 
     first = chat_models.get(_model_info(LLMProvider.CODEX, "luna"))
@@ -131,7 +132,7 @@ def test_get_reuses_one_client_per_model(codex_provider: list[int]) -> None:
 
     assert first is again
     assert other is not first
-    assert len(codex_provider) == 2
+    assert len(created_codex_providers_without_login) == 2
 
 
 def test_aclose_closes_every_created_client() -> None:

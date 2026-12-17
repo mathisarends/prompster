@@ -15,8 +15,6 @@ class OnboardingEventKind(StrEnum):
 
 @event(OnboardingEventKind.QUESTION_ASKED)
 class QuestionAskedEvent(TransientEvent):
-    """A question for the user. The last one ends the turn until they answer."""
-
     question: str
     options: tuple[str, ...]
     hint: str | None = None

@@ -18,35 +18,28 @@ from spotifyify import (
 from spotifyify.cache_handler import MemoryCacheHandler
 from spotifyify.validation import spotify_id
 
-from agent.markup import release_label, tag
+from agent.markup import release_label, self_closing_tag
 from agent.research.events import FoundPlaylist, FoundTrack
 
 logger = logging.getLogger(__name__)
 
-# Playlists are read one page at a time instead of expanding the whole playlist
-# into a single tool result, which bloats the context for large playlists.
-_PLAYLIST_PAGE_SIZE = 50
-# Spotify's Development Mode rejects search pages larger than 10 items.
-_SEARCH_PAGE_SIZE = 10
+_PLAYLIST_TRACKS_PER_TOOL_RESULT = 50
+_DEVELOPMENT_MODE_MAX_SEARCH_PAGE_SIZE = 10
 
 
 @dataclass(frozen=True, slots=True)
 class TrackResults:
-    """What the model reads, and the tracks it can add from it."""
-
-    content: str
+    text_for_model: str
     tracks: tuple[FoundTrack, ...]
 
 
 @dataclass(frozen=True, slots=True)
 class PlaylistResults:
-    content: str
+    text_for_model: str
     playlists: tuple[FoundPlaylist, ...]
 
 
 class Spotify:
-    """Read-only Spotify research, rendered for the model."""
-
     def __init__(self, client: SpotifyClient | None = None) -> None:
         self._owns_client = client is None
         self._client = (
@@ -67,9 +60,9 @@ class Spotify:
     async def open(self) -> None:
         if self._open:
             return
-        # Research tools run in parallel and may all open the client at once.
         async with self._open_lock:
-            if self._open:
+            opened_by_parallel_tool = self._open
+            if opened_by_parallel_tool:
                 return
             await self._client.http.open()
             self._open = True
@@ -78,14 +71,11 @@ class Spotify:
         if not self._open:
             return
         self._open = False
-        # A closed SpotifyClient cannot reopen, so injected clients stay with
-        # their owner: the backend shares one across all agent runs.
         if self._owns_client:
             await self._client.aclose()
 
     @contextmanager
-    def retrying(self, hook: OnRetryHook) -> Iterator[None]:
-        """Report throttled requests of this task to ``hook`` while they retry."""
+    def reporting_retries_to(self, hook: OnRetryHook) -> Iterator[None]:
         with self._client.retry_hook(hook):
             yield
 
@@ -96,7 +86,7 @@ class Spotify:
         )
         logger.info("Spotify track search %r found %d", query, len(tracks))
         if not tracks:
-            return TrackResults(content="No tracks found.", tracks=())
+            return TrackResults(text_for_model="No tracks found.", tracks=())
         return _track_results(tracks)
 
     async def search_playlists(self, query: str, *, limit: int = 10) -> PlaylistResults:
@@ -106,9 +96,9 @@ class Spotify:
         )
         logger.info("Spotify playlist search %r found %d", query, len(playlists))
         if not playlists:
-            return PlaylistResults(content="No playlists found.", playlists=())
+            return PlaylistResults(text_for_model="No playlists found.", playlists=())
         return PlaylistResults(
-            content="\n".join(_playlist_tag(playlist) for playlist in playlists),
+            text_for_model="\n".join(_playlist_tag(playlist) for playlist in playlists),
             playlists=tuple(_found_playlist(playlist) for playlist in playlists),
         )
 
@@ -118,18 +108,8 @@ class Spotify:
         playlist_id = spotify_id(_normalize_spotify_id(playlist, "playlist"))
         offset = max(0, offset)
         await self.open()
-        # playlists.items() needs a user token in Development Mode. Agent runs
-        # only have an app token, which the legacy route still accepts for
-        # public playlists.
-        page = await self._client.http.get(
-            f"/playlists/{playlist_id}/tracks",
-            params={
-                "limit": _PLAYLIST_PAGE_SIZE,
-                "offset": offset,
-                "additional_types": "track",
-            },
-            require_user=False,
-            response_model=PagingPlaylistTrack,
+        page = await self._public_playlist_page_with_app_token(
+            playlist_id, offset=offset
         )
         tracks = _playlist_items(page.items)
         logger.info(
@@ -140,7 +120,7 @@ class Spotify:
         )
         if not tracks:
             content = "Playlist is empty." if offset == 0 else "No more tracks."
-            return TrackResults(content=content, tracks=())
+            return TrackResults(text_for_model=content, tracks=())
         result = _track_results(tracks)
         footer = _playlist_page_footer(
             offset=offset,
@@ -148,7 +128,23 @@ class Spotify:
             total=page.total,
             has_next=bool(page.next),
         )
-        return TrackResults(content=f"{result.content}\n{footer}", tracks=result.tracks)
+        return TrackResults(
+            text_for_model=f"{result.text_for_model}\n{footer}", tracks=result.tracks
+        )
+
+    async def _public_playlist_page_with_app_token(
+        self, playlist_id: str, *, offset: int
+    ) -> PagingPlaylistTrack:
+        return await self._client.http.get(
+            f"/playlists/{playlist_id}/tracks",
+            params={
+                "limit": _PLAYLIST_TRACKS_PER_TOOL_RESULT,
+                "offset": offset,
+                "additional_types": "track",
+            },
+            require_user=False,
+            response_model=PagingPlaylistTrack,
+        )
 
 
 async def _collect_search_results[T](
@@ -159,7 +155,7 @@ async def _collect_search_results[T](
     results: list[T] = []
     pages = cast(
         AsyncGenerator[T | None],
-        search(query, limit=min(limit, _SEARCH_PAGE_SIZE)),
+        search(query, limit=min(limit, _DEVELOPMENT_MODE_MAX_SEARCH_PAGE_SIZE)),
     )
     async with aclosing(pages) as items:
         async for item in items:
@@ -178,7 +174,7 @@ def _track_results(tracks: list[Track]) -> TrackResults:
         if track is not None
     )
     content = "\n".join(
-        tag(
+        self_closing_tag(
             "track",
             [
                 ("uri", track.uri),
@@ -187,7 +183,7 @@ def _track_results(tracks: list[Track]) -> TrackResults:
         )
         for track in found
     )
-    return TrackResults(content=content, tracks=found)
+    return TrackResults(text_for_model=content, tracks=found)
 
 
 def _found_track(track: Track) -> FoundTrack | None:
@@ -214,7 +210,7 @@ def _found_playlist(playlist: Playlist | SimplifiedPlaylist) -> FoundPlaylist:
 def _playlist_tag(playlist: Playlist | SimplifiedPlaylist) -> str:
     items = playlist.items
     track_count = items.total if items and items.total is not None else 0
-    return tag(
+    return self_closing_tag(
         "playlist",
         [("id", playlist.id), ("label", playlist.name), ("tracks", str(track_count))],
     )

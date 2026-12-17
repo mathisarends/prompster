@@ -7,6 +7,9 @@ from backend.features.session.application import (
     PlaylistMetadataGenerator,
     PlaylistMetadataTrack,
 )
+from backend.features.session.infrastructure.model_calls import (
+    run_with_shared_client_open,
+)
 
 
 class _PlaylistMetadataOutput(BaseModel):
@@ -31,10 +34,9 @@ class LLMPlaylistMetadataGenerator(PlaylistMetadataGenerator):
         )
 
     async def generate(self, tracks: list[PlaylistMetadataTrack]) -> PlaylistMetadata:
-        # Holding the model context keeps its shared client open during this call.
-        async with self._llm:
-            result = await self._agent.run(self._format_tracks(tracks))
-        metadata = result.output
+        metadata = await run_with_shared_client_open(
+            self._agent, self._llm, self._format_tracks(tracks)
+        )
         return PlaylistMetadata(
             name=metadata.name.strip(),
             description=metadata.description.strip(),

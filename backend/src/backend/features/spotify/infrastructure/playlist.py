@@ -4,6 +4,7 @@ from spotifyify import RetryEvent, SpotifyClient
 
 from backend.features.spotify.application import (
     SpotifyPlaylistCreator,
+    SpotifyRetry,
     report_retry,
 )
 
@@ -23,7 +24,7 @@ class SpotifyifyPlaylistCreator(SpotifyPlaylistCreator):
     ) -> str:
         async with self._spotify.request_context(
             access_token=access_token,
-            on_retry=_log_spotifyify_retry,
+            on_retry=_forward_retry,
         ):
             playlist = await self._spotify.playlists.create(
                 name,
@@ -46,7 +47,7 @@ class SpotifyifyPlaylistCreator(SpotifyPlaylistCreator):
     ) -> None:
         async with self._spotify.request_context(
             access_token=access_token,
-            on_retry=_log_spotifyify_retry,
+            on_retry=_forward_retry,
         ):
             await self._spotify.playlists.update(
                 playlist_id,
@@ -63,12 +64,12 @@ class SpotifyifyPlaylistCreator(SpotifyPlaylistCreator):
     ) -> None:
         async with self._spotify.request_context(
             access_token=access_token,
-            on_retry=_log_spotifyify_retry,
+            on_retry=_forward_retry,
         ):
             await self._spotify.playlists.replace(playlist_id, track_uris)
 
 
-def _log_spotifyify_retry(event: RetryEvent) -> None:
+def _forward_retry(event: RetryEvent) -> None:
     logger.warning(
         "Retrying Spotifyify request: method=%s path=%s status_code=%d "
         "retry_in_seconds=%s retry=%d/%d",
@@ -79,4 +80,10 @@ def _log_spotifyify_retry(event: RetryEvent) -> None:
         event.retry_number,
         event.max_retries,
     )
-    report_retry(event)
+    report_retry(
+        SpotifyRetry(
+            attempt=event.retry_number,
+            max_attempts=event.max_retries,
+            retry_in_seconds=event.retry_in_seconds,
+        )
+    )

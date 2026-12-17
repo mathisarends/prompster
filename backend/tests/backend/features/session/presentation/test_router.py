@@ -5,6 +5,7 @@ from io import BytesIO
 from typing import cast
 from uuid import UUID
 
+from doubles.sessions import FakeMessageAttachmentStore
 from fastapi import UploadFile
 from starlette.datastructures import Headers
 
@@ -14,12 +15,10 @@ from backend.features.session.application import (
     ImageReference,
     ImageUpload,
     MessageAttachment,
-    MessageAttachmentStore,
     ResolveImageUrls,
     Sessions,
     StashedImage,
     StashImage,
-    StoredAttachment,
 )
 from backend.features.session.domain import (
     ImageAttachment,
@@ -46,7 +45,9 @@ _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)
 
 
 def _signed_in(user_id: UUID) -> AuthenticatedUser:
-    return AuthenticatedUser(id=user_id, expires_at=datetime(2100, 1, 1, tzinfo=UTC))
+    return AuthenticatedUser(
+        id=user_id, access_expires_at=datetime(2100, 1, 1, tzinfo=UTC)
+    )
 
 
 class _SessionServiceStub:
@@ -144,58 +145,6 @@ class _SessionConversationServiceStub:
             yield
 
 
-class _MessageAttachmentStoreStub(MessageAttachmentStore):
-    def __init__(self) -> None:
-        self.signed_url_requests: list[tuple[str, int]] = []
-
-    async def save_stashed_image_attachment(
-        self,
-        *,
-        user_id,
-        attachment_id,
-        file_name,
-        content_type,
-        content,
-    ) -> StoredAttachment:
-        return StoredAttachment(
-            storage_key=f"users/{user_id}/stash/{attachment_id}.png",
-            content_type=content_type,
-            file_name=file_name,
-            size_bytes=len(content),
-        )
-
-    async def promote_stashed_image_attachment(
-        self,
-        *,
-        user_id,
-        session_id,
-        stash_storage_key: str,
-    ) -> str:
-        file_name = stash_storage_key.rsplit("/", 1)[-1]
-        return f"users/{user_id}/chat/{session_id}/{file_name}"
-
-    async def exists(self, *, storage_key: str) -> bool:
-        return True
-
-    async def load_bytes(self, *, storage_key: str) -> bytes:
-        return b""
-
-    async def create_signed_url(
-        self,
-        *,
-        storage_key: str,
-        expires_in_seconds: int,
-    ) -> str:
-        self.signed_url_requests.append((storage_key, expires_in_seconds))
-        return f"https://example.com/{storage_key}"
-
-    async def delete_session_attachments(self, *, user_id, session_id) -> None:
-        return None
-
-    async def delete_user_attachments(self, *, user_id) -> None:
-        return None
-
-
 class _ImageAttachmentServiceStub:
     def __init__(self) -> None:
         self.received_user_id: UUID | None = None
@@ -256,7 +205,7 @@ class TestGetSessionByIdRoute:
                 session_id=session_id,
                 current_user=_signed_in(user_id),
                 service=cast(Sessions, service),
-                resolve_image_urls=ResolveImageUrls(_MessageAttachmentStoreStub()),
+                resolve_image_urls=ResolveImageUrls(FakeMessageAttachmentStore()),
             )
         )
 
@@ -292,7 +241,7 @@ class TestGetSessionByIdRoute:
             ],
         )
         service = _SessionServiceStub(session=session)
-        attachment_store = _MessageAttachmentStoreStub()
+        attachment_store = FakeMessageAttachmentStore()
 
         response = asyncio.run(
             get_session_by_id(
@@ -322,7 +271,7 @@ class TestCreateSessionRoute:
             create_session(
                 current_user=_signed_in(user_id),
                 service=cast(Sessions, service),
-                resolve_image_urls=ResolveImageUrls(_MessageAttachmentStoreStub()),
+                resolve_image_urls=ResolveImageUrls(FakeMessageAttachmentStore()),
             )
         )
 
@@ -356,7 +305,7 @@ class TestRestoreUserCurationEventRoute:
                 event_id=event.id,
                 current_user=_signed_in(user_id),
                 service=cast(Sessions, service),
-                resolve_image_urls=ResolveImageUrls(_MessageAttachmentStoreStub()),
+                resolve_image_urls=ResolveImageUrls(FakeMessageAttachmentStore()),
             )
         )
 
@@ -382,9 +331,7 @@ class TestUploadImageAttachmentRoute:
             upload_image_attachment(
                 current_user=_signed_in(user_id),
                 stash_image=cast(StashImage, service),
-                attachment_store=cast(
-                    MessageAttachmentStore, _MessageAttachmentStoreStub()
-                ),
+                attachment_store=FakeMessageAttachmentStore(),
                 file=file,
             )
         )
@@ -415,7 +362,7 @@ class TestSubmitOnboardingAnswerRoute:
                     answer="Freunde",
                 ),
                 service=cast(Conversation, service),
-                resolve_image_urls=ResolveImageUrls(_MessageAttachmentStoreStub()),
+                resolve_image_urls=ResolveImageUrls(FakeMessageAttachmentStore()),
             )
         )
 

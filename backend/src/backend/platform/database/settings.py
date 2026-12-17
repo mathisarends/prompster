@@ -1,5 +1,7 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+_LOCAL_DB_URI_FOR_TESTS_AND_CODEGEN = "postgresql+asyncpg://localhost:5432/prompster"
+
 
 class DatabaseSettings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -9,9 +11,7 @@ class DatabaseSettings(BaseSettings):
         populate_by_name=True,
     )
 
-    # Lets the app be imported without configuration, for tests and codegen.
-    # Deployments and Compose set DB_URI. Canon selects asyncpg for postgresql://.
-    db_uri: str = "postgresql+asyncpg://localhost:5432/prompster"
+    db_uri: str = _LOCAL_DB_URI_FOR_TESTS_AND_CODEGEN
     db_pool_size: int = 10
     db_max_overflow: int = 20
     db_pool_pre_ping: bool = True

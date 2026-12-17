@@ -1,4 +1,5 @@
-from typing import get_args, get_origin
+from collections.abc import Iterator
+from typing import TypeAliasType, get_args, get_origin
 
 from harnessed.events import Compaction, Session, Text, Tool
 from harnessed.events.stream import TurnResultEvent
@@ -14,35 +15,37 @@ from agent.deck import (
 from agent.onboarding import QuestionAskedEvent
 from agent.research import PlaylistsFoundEvent, SpotifyRetryEvent, TracksFoundEvent
 
-type AgentEvent = (
-    # Text: deltas while the model writes, then the finished message.
-    Text.DeltaEvent
-    | AssistantRepliedEvent
-    # Tools: announced with UI labels, then finished with their result.
-    | ToolCallAnnouncedEvent
-    | Tool.CallFinishedEvent
-    # Capabilities, emitted by their plugins.
-    | TracksFoundEvent
-    | PlaylistsFoundEvent
-    | SpotifyRetryEvent
-    | DeckCreatedEvent
+type _TextEvent = Text.DeltaEvent | AssistantRepliedEvent
+type _ToolCallEvent = ToolCallAnnouncedEvent | Tool.CallFinishedEvent
+type _ResearchEvent = TracksFoundEvent | PlaylistsFoundEvent | SpotifyRetryEvent
+type _DeckEvent = (
+    DeckCreatedEvent
     | DeckTracksAddedEvent
     | DeckTracksRemovedEvent
     | DeckTracksReplacedEvent
-    | QuestionAskedEvent
-    # Context compaction, from harnessed's built-in compactor.
-    | Compaction.StartedEvent
-    | Compaction.AppliedEvent
-    | Compaction.FinishedEvent
-    # Run control: running, paused and idle, then how the turn ended.
-    | Session.StatusChangedEvent
-    | TurnResultEvent[None]
 )
-"""Everything ``Agent.stream`` yields, all of it straight from the harnessed stream."""
+type _CompactionEvent = (
+    Compaction.StartedEvent | Compaction.AppliedEvent | Compaction.FinishedEvent
+)
+type _RunControlEvent = Session.StatusChangedEvent | TurnResultEvent[None]
+
+type AgentEvent = (
+    _TextEvent
+    | _ToolCallEvent
+    | _ResearchEvent
+    | _DeckEvent
+    | QuestionAskedEvent
+    | _CompactionEvent
+    | _RunControlEvent
+)
 
 
-def _event_types() -> tuple[type, ...]:
-    return tuple(get_origin(item) or item for item in get_args(AgentEvent.__value__))
+def _event_types(union: TypeAliasType) -> Iterator[type]:
+    for member in get_args(union.__value__):
+        if isinstance(member, TypeAliasType):
+            yield from _event_types(member)
+        else:
+            yield get_origin(member) or member
 
 
-AGENT_EVENT_TYPES = _event_types()
+AGENT_EVENT_TYPES = tuple(_event_types(AgentEvent))

@@ -35,12 +35,6 @@ Track URIs from earlier results in this conversation stay addable, also after ol
 
 
 class ResearchPlugin(Plugin):
-    """Read-only Spotify research. Independent searches run in parallel.
-
-    Every result is also emitted as an event: the deck plugin remembers the
-    tracks so their URIs stay addable, and the application shows previews.
-    """
-
     emits = RESEARCH_EVENTS
 
     def __init__(self, spotify: Spotify) -> None:
@@ -61,7 +55,7 @@ class ResearchPlugin(Plugin):
         with self._reporting_retries(ctx):
             result = await self._spotify.search_tracks(query, limit=limit)
         await ctx.emit(TracksFoundEvent(call_id=ctx.call.id, tracks=result.tracks))
-        return result.content
+        return result.text_for_model
 
     @tool(readonly=True, parallel=True)
     async def search_playlists(
@@ -76,7 +70,7 @@ class ResearchPlugin(Plugin):
         await ctx.emit(
             PlaylistsFoundEvent(call_id=ctx.call.id, playlists=result.playlists)
         )
-        return result.content
+        return result.text_for_model
 
     @tool(readonly=True, parallel=True)
     async def get_spotify_playlist_tracks(
@@ -102,11 +96,11 @@ class ResearchPlugin(Plugin):
         Start at offset 0 and request the next offset from the result only if
         you need more tracks. Does not read or change the Hitster deck.
         """
-        del playlist_name  # Only the activity label reads it.
+        del playlist_name
         with self._reporting_retries(ctx):
             result = await self._spotify.get_playlist_tracks(playlist_id, offset=offset)
         await ctx.emit(TracksFoundEvent(call_id=ctx.call.id, tracks=result.tracks))
-        return result.content
+        return result.text_for_model
 
     @contextmanager
     def _reporting_retries(self, ctx: ToolContext) -> Iterator[None]:
@@ -122,5 +116,5 @@ class ResearchPlugin(Plugin):
                 )
             )
 
-        with self._spotify.retrying(report):
+        with self._spotify.reporting_retries_to(report):
             yield

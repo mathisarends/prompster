@@ -47,13 +47,6 @@ def normalize_content_type(content_type: str) -> str:
 
 
 class StashImage:
-    """Handles loose image uploads that are not yet tied to a session.
-
-    Uploads are stored in a per-user stash so screenshots can be attached even
-    before a session exists. They are only moved into a session's chat folder
-    when a message references them (see Conversation).
-    """
-
     def __init__(self, message_attachment_store: MessageAttachmentStore) -> None:
         self._message_attachment_store = message_attachment_store
 
@@ -96,8 +89,6 @@ class StashImage:
 
 
 class ResolveImageUrls:
-    """Resolves the private image references in a session for API delivery."""
-
     def __init__(self, message_attachment_store: MessageAttachmentStore) -> None:
         self._message_attachment_store = message_attachment_store
 

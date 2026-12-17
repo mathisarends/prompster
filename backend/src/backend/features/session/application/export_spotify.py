@@ -38,13 +38,6 @@ class ExportedSpotifyPlaylist:
 
 @dataclass(frozen=True, slots=True)
 class SpotifyExportPlan:
-    """Everything needed to write the playlist to Spotify.
-
-    Produced by :meth:`SpotifyExport.prepare` — which performs
-    all validation up front so domain errors surface as HTTP responses — and
-    consumed by :meth:`execute`, where the (retry-prone) Spotify writes happen.
-    """
-
     session: Session
     access_token: str
     name: str
@@ -71,15 +64,12 @@ class SpotifyExport:
     async def export(
         self, *, session_id: UUID, user_id: UUID
     ) -> ExportedSpotifyPlaylist:
-        plan = await self.prepare(session_id=session_id, user_id=user_id)
-        return await self.execute(plan)
+        plan = await self.validate_and_plan(session_id=session_id, user_id=user_id)
+        return await self.write_to_spotify(plan)
 
-    async def prepare(self, *, session_id: UUID, user_id: UUID) -> SpotifyExportPlan:
-        """Validate the request and build the export plan.
-
-        Runs before any Spotify write so its domain errors propagate as HTTP
-        responses rather than mid-stream error events.
-        """
+    async def validate_and_plan(
+        self, *, session_id: UUID, user_id: UUID
+    ) -> SpotifyExportPlan:
         await self._require_spotify_connection(user_id=user_id)
         session = await self._get_authorized(session_id=session_id, user_id=user_id)
         playlist = session.playlist
@@ -110,8 +100,9 @@ class SpotifyExport:
             existing_playlist_id=playlist.spotify_playlist_id or None,
         )
 
-    async def execute(self, plan: SpotifyExportPlan) -> ExportedSpotifyPlaylist:
-        """Write the prepared plan to Spotify. This is where retries happen."""
+    async def write_to_spotify(
+        self, plan: SpotifyExportPlan
+    ) -> ExportedSpotifyPlaylist:
         if plan.existing_playlist_id:
             playlist_id = await self._update_existing_playlist(
                 playlist_id=plan.existing_playlist_id,

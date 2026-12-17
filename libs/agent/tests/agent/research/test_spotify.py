@@ -96,7 +96,7 @@ async def test_track_results_render_one_tag_per_addable_track() -> None:
     async with _client(lambda request: _track_search(request, total=1)) as client:
         result = await Spotify(client).search_tracks("a-ha", limit=1)
 
-    assert result.content == (
+    assert result.text_for_model == (
         '<track uri="spotify:track:track0" label="a-ha - Track 0 (1985)" />'
     )
     assert result.tracks[0].year == 1985

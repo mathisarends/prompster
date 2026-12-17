@@ -11,20 +11,12 @@ class ReplyEventKind(StrEnum):
 
 @event(ReplyEventKind.ASSISTANT_REPLIED)
 class AssistantRepliedEvent(TransientEvent):
-    """The complete text of one assistant message, after its text deltas.
-
-    ``final`` marks the answer that ends the tool loop; other replies are the
-    model's comments between tool calls.
-    """
-
     message_id: str
     text: str
-    final: bool
+    ends_tool_loop: bool
 
 
 class ReplyPlugin(Plugin):
-    """Put finished assistant messages on the stream, which carries only deltas."""
-
     emits = (AssistantRepliedEvent,)
     session = needs(SessionContext)
 
@@ -37,6 +29,6 @@ class ReplyPlugin(Plugin):
             AssistantRepliedEvent(
                 message_id=message.id,
                 text=text,
-                final=not message.tool_calls,
+                ends_tool_loop=not message.tool_calls,
             )
         )

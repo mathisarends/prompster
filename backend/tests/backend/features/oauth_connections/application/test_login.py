@@ -1,9 +1,10 @@
 import asyncio
 from uuid import UUID
 
+from doubles.oauth_connections import FakeSpotifyOAuthProvider
+
 from backend.features.oauth_connections.application import (
     SpotifyAccountLoginProvider,
-    SpotifyOAuthProvider,
     SpotifyTokens,
     SpotifyUserProfile,
 )
@@ -23,24 +24,6 @@ _PROFILE = SpotifyUserProfile(
 )
 
 
-class _SpotifyProvider(SpotifyOAuthProvider):
-    def build_authorization_url(self, *, state: str) -> str:
-        return f"https://example.invalid/auth?state={state}"
-
-    async def exchange_code_for_tokens(
-        self, *, authorization_code: str
-    ) -> SpotifyTokens:
-        return _TOKENS
-
-    async def fetch_spotify_user_profile(
-        self, *, access_token: str
-    ) -> SpotifyUserProfile:
-        return _PROFILE
-
-    async def refresh_access_token(self, *, refresh_token: str) -> SpotifyTokens:
-        raise AssertionError("Not used")
-
-
 class _ConnectionService:
     def __init__(self) -> None:
         self.upserted: tuple[UUID, SpotifyTokens, SpotifyUserProfile] | None = None
@@ -57,9 +40,10 @@ class _ConnectionService:
 
 def _provider(connections: _ConnectionService) -> SpotifyAccountLoginProvider:
     return SpotifyAccountLoginProvider(
-        spotify_oauth_provider=_SpotifyProvider(),
-        # The fake implements the connection methods used by login.
-        connection_service=connections,  # type: ignore[arg-type]
+        spotify_oauth_provider=FakeSpotifyOAuthProvider(
+            tokens=_TOKENS, profile=_PROFILE
+        ),
+        connection_service=connections,  # type: ignore[arg-type] -- The fake implements the methods used by login.
     )
 
 

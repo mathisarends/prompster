@@ -1,42 +1,42 @@
 from datetime import timedelta
+from functools import partial
+from typing import Self
 
 from obstore import sign_async
-from obstore.store import S3Store
+from obstore.store import ObjectStore, S3Store
 
 from backend.shared.storage import ObjectStorage, StorageFile, UploadResponse
 
 
 class S3ObjectStorage(ObjectStorage):
-    def __init__(
-        self,
+    def __init__(self, *, store: ObjectStore, signing_store: S3Store) -> None:
+        self._store = store
+        self._signing_store = signing_store
+
+    @classmethod
+    def connect(
+        cls,
+        *,
         endpoint_url: str,
         access_key: str,
         secret_key: str,
         bucket: str,
         public_endpoint_url: str | None = None,
-    ) -> None:
-        self._store = S3Store(
+    ) -> Self:
+        open_bucket = partial(
+            S3Store,
             bucket=bucket,
-            endpoint=endpoint_url,
             access_key_id=access_key,
             secret_access_key=secret_key,
             region="us-east-1",
             virtual_hosted_style_request=False,
             client_options={"allow_http": True},
         )
-        self._public_store = (
-            S3Store(
-                bucket=bucket,
-                endpoint=public_endpoint_url,
-                access_key_id=access_key,
-                secret_access_key=secret_key,
-                region="us-east-1",
-                virtual_hosted_style_request=False,
-                client_options={"allow_http": True},
-            )
-            if public_endpoint_url
-            else self._store
+        store = open_bucket(endpoint=endpoint_url)
+        signing_store = (
+            open_bucket(endpoint=public_endpoint_url) if public_endpoint_url else store
         )
+        return cls(store=store, signing_store=signing_store)
 
     async def upload_bytes(
         self, path: str, data: bytes, content_type: str | None = None
@@ -68,7 +68,7 @@ class S3ObjectStorage(ObjectStorage):
 
     async def create_signed_url(self, path: str, ttl_seconds: int = 3600) -> str:
         return await sign_async(
-            self._public_store, "GET", path, timedelta(seconds=ttl_seconds)
+            self._signing_store, "GET", path, timedelta(seconds=ttl_seconds)
         )
 
     async def exists(self, path: str) -> bool:

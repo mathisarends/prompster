@@ -551,25 +551,16 @@ class Session(Aggregate):
         if answer is not None:
             raw_answers.append(answer)
 
-        normalized: list[str] = []
-        seen: set[str] = set()
+        distinct_answers: dict[str, str] = {}
         for raw_answer in raw_answers:
             value = raw_answer.strip()
-            if not value:
-                continue
-            dedupe_key = value.casefold()
-            if dedupe_key in seen:
-                # The API accepts both `answer` and `answers`; clients commonly
-                # send the same value through both fields. Treat such overlaps as
-                # redundant rather than a user-facing duplicate-selection error.
-                continue
-            seen.add(dedupe_key)
-            normalized.append(value)
+            if value:
+                distinct_answers.setdefault(value.casefold(), value)
 
-        if not normalized:
+        if not distinct_answers:
             raise ValueError("Onboarding answer must not be empty.")
 
-        return tuple(normalized)
+        return tuple(distinct_answers.values())
 
     def _assert_onboarding_answer_count(
         self,

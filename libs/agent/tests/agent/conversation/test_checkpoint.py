@@ -4,8 +4,7 @@ from harnessed.errors import SessionFormatError
 from harnessed.events import Model
 from harnessed.sessions import SessionRecovery
 
-# Harnessed 0.26 stored the conversation separately from the open turn.
-_STATE = {
+_SPLIT_CONVERSATION_STATE = {
     "version": 4,
     "history": [],
     "plugin_values": {},
@@ -20,7 +19,7 @@ _STATE = {
     "children": [],
     "parent": None,
 }
-_EXECUTION = {
+_SPLIT_OPEN_TURN = {
     "version": 6,
     "session_id": "s1",
     "state_sequence": 0,
@@ -47,8 +46,8 @@ _EXECUTION = {
 }
 
 
-def test_legacy_checkpoint_preserves_an_interrupted_model_request() -> None:
-    recovery = AgentCheckpoint(_STATE, _EXECUTION).restore()
+def test_split_checkpoint_preserves_an_interrupted_model_request() -> None:
+    recovery = AgentCheckpoint(_SPLIT_CONVERSATION_STATE, _SPLIT_OPEN_TURN).restore()
 
     assert isinstance(recovery, SessionRecovery)
     assert recovery.session_id == "s1"
@@ -58,6 +57,9 @@ def test_legacy_checkpoint_preserves_an_interrupted_model_request() -> None:
     assert request.request.messages[0].text == "Find a-ha"
 
 
-def test_legacy_execution_rejects_another_conversation() -> None:
+def test_split_checkpoint_rejects_the_open_turn_of_another_conversation() -> None:
     with pytest.raises(SessionFormatError, match="another conversation"):
-        AgentCheckpoint({**_STATE, "plugin_values": {"other": 1}}, _EXECUTION).restore()
+        AgentCheckpoint(
+            {**_SPLIT_CONVERSATION_STATE, "plugin_values": {"other": 1}},
+            _SPLIT_OPEN_TURN,
+        ).restore()

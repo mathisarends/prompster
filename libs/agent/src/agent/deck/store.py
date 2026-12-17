@@ -16,8 +16,6 @@ logger = logging.getLogger(__name__)
 
 
 class DeckStore:
-    """The deck of one run. Every change returns the event that describes it."""
-
     def __init__(self, deck: Deck | None = None, *, max_tracks: int = 50) -> None:
         self._deck = deck
         self.max_tracks = max_tracks
@@ -35,7 +33,6 @@ class DeckStore:
         return self.track_count >= self.max_tracks
 
     def add(self, tracks: Sequence[DeckTrack]) -> DeckChangedEvent | None:
-        """Add tracks that are not in the deck yet, up to its capacity."""
         current = self._deck.tracks if self._deck is not None else ()
         known_uris = {track.spotify_uri for track in current}
         fresh: list[DeckTrack] = []
@@ -44,7 +41,8 @@ class DeckStore:
                 continue
             known_uris.add(track.spotify_uri)
             fresh.append(track)
-        added = tuple(fresh[: max(0, self.max_tracks - len(current))])
+        remaining_capacity = max(0, self.max_tracks - len(current))
+        added = tuple(fresh[:remaining_capacity])
         logger.info(
             "Adding tracks to deck",
             extra={"requested": len(tracks), "added": len(added)},
@@ -83,7 +81,6 @@ class DeckStore:
         )
 
     def remove_duplicates(self) -> DeckTracksRemovedEvent | None:
-        """Drop tracks that repeat a Spotify URI, keeping the first of each."""
         if self._deck is None:
             return None
         seen: set[str] = set()

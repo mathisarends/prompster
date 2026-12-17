@@ -29,11 +29,21 @@ The app assembles these registrations without making subpackage imports load the
 Run the workspace policy from the repository root:
 
 ```bash
-uvx --python 3.14 --from smelt-cli==0.20.0 smelt check --strict-coverage --fail-on warning
+uvx --python 3.14 --from smelt-cli==0.26.0 smelt check --strict-coverage --fail-on warning
 ```
 
 The commit hook checks staged changes and CI checks the full workspace.
 The matching agent skill lives in [`.agents/skills/smelt`](../.agents/skills/smelt).
+
+Each SDK has an owner under `architecture.importers` in [`smelt.yml`](../smelt.yml), so
+for example only the spotify feature's infrastructure handles `spotifyify` types.
+Fakes for ports that several test modules need live in
+[`tests/support/doubles`](tests/support/doubles).
+
+Python code outside the migrations carries no comments, and docstrings only where an
+interface states its contract or a tool describes itself to the model. Put the meaning into names, types
+and tests, the reason of a `type: ignore` behind its directive, and the reasons of a
+design into this file or the README of the library.
 
 ### session streams over WebSocket RPC
 
@@ -48,23 +58,42 @@ The channel is declared with `fastapi-canon`'s `RpcChannel` (`namespace="session
 | `session.complete_onboarding` | `CompleteOnboardingParams` | `SessionStreamEvent` |
 | `session.export_spotify` | `ExportSpotifyParams` | `SpotifyExportEvent` |
 
+| Method | Params | Effect on the running turn |
+|---|---|---|
+| `session.stop_run` | `SessionRunParams` | ends it now and cancels its current step |
+| `session.pause_run` | `SessionRunParams` | pauses it once its current step ends |
+| `session.resume_run` | `SessionRunParams` | continues a paused turn |
+
+`ActiveRuns` holds the turns of one process, at most one per session. A turn lives as
+long as the stream that started it, so a method reaches the turn only over the socket
+that streams it. Without a running turn a method does nothing; the stream reports what
+it changed.
+
 `AUTHENTICATED_WEBSOCKET` (`backend.features.auth.presentation.authentication`) admits the handshake: it
-checks the `Origin` against the allowed frontend origins (CORS does not cover
-WebSockets), reads the access cookie and closes the socket with
-`credentials_expired` when that cookie expires. Refused handshakes answer 401 or
-403. Params are validated when a stream opens (`invalid_params`). Canon ends a
+checks the `Origin` against the allowed frontend origins (browsers send cookies on
+cross-site handshakes and CORS does not cover WebSockets), reads the access cookie and
+closes the socket with `credentials_expired` when that cookie expires; the next stream
+renews the cookie on a new socket. Refused handshakes answer 401 or 403. Params are validated when a stream opens (`invalid_params`). Canon ends a
 stream with `complete: true`, or with `complete: false` and the declared problem
 (`raises=`, reusing the HTTP `Error` declarations); undeclared failures become a
 generic internal error. Each message stream gets its own Dishka request scope,
 so a stream holds one transaction until it ends; cancelling it closes the
 application stream and cancels pending export tasks before the scope is
-released. The integration uses `fastapi-canon[websockets]`.
+released. Errors that all streams share are declared once on the channel, because
+Canon generates one RPC error type per declaration. The integration uses
+`fastapi-canon[websockets]`.
 
 The stream code lives in `src/backend/features/session/presentation/streams/`:
 
 - `router.py` declares the `session` channel and mounts it on `session_rpc_router`.
 - `events.py` defines the event payloads using `Schema` and camelCase wire names.
 - `stream.py`, `mappers.py`, and `spotify_export.py` adapt application events and export progress.
+
+`SpotifyExport.validate_and_plan` runs before any Spotify write, so domain errors end
+the stream before it changes a playlist. The Spotify client reports retries through a
+synchronous hook deep inside an awaited request. `forward_retries_to` keeps the
+receiver in a `ContextVar`, which reaches the worker task of the export without passing
+a callback through the application layer.
 
 Python modules use absolute imports. Relative imports are reserved for package
 exports in `__init__.py`.
@@ -88,8 +117,13 @@ session cookie once and retries on a new socket.
 
 ### platform
 
-- **Database** — async PostgreSQL via `asyncpg` + SQLModel ORM + Alembic migrations
-- **Storage** — S3-compatible object storage via `obstore` (SeaweedFS locally)
+- **Database** — async PostgreSQL via `asyncpg` + SQLModel ORM + Alembic migrations.
+  Deployments and Compose set `DB_URI`; Canon selects `asyncpg` for a plain
+  `postgresql://` URI. The local default lets tests and codegen import the app
+  without configuration.
+- **Storage** — S3-compatible object storage via `obstore` (SeaweedFS locally). Images
+  are uploaded to a stash per user, because a session may not exist yet, and move into
+  the session once a message references them.
 - **DI** — `dishka` async container with per-request scoping
 
 ### running

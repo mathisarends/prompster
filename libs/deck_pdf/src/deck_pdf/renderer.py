@@ -20,11 +20,6 @@ _FONT_DIRECTORY = Path(__file__).parent / "fonts"
 
 
 class DeckRenderer:
-    """Renders cards as a printable PDF: QR sheets, each followed by its answers.
-
-    Without a cover loader every card gets a colour derived from its year.
-    """
-
     def __init__(self, cover_art_loader: CoverArtLoader | None = None) -> None:
         self._cover_art_loader = cover_art_loader
 
@@ -92,7 +87,7 @@ def _write_card_assets(
 
     cover_file = None
     year = index if card.release_year is None else card.release_year
-    palette = CoverPalette.for_year(year)
+    palette = CoverPalette.fallback_for_year(year)
     if cover is not None:
         cover_file = f"cover_{index}.jpg"
         (workspace / cover_file).write_bytes(cover.jpeg)

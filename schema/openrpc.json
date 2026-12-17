@@ -591,7 +591,6 @@
         "type": "object"
       },
       "RunStatus": {
-        "description": "What a running agent turn is doing, as far as the user can tell.",
         "enum": [
           "running",
           "paused",

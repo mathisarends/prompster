@@ -1,16 +1,16 @@
 import asyncio
 from urllib.parse import parse_qs, urlparse
 
-from obstore.store import MemoryStore
+from obstore.store import MemoryStore, S3Store
 
 from backend.platform.storage import S3ObjectStorage
 
 
 def test_object_operations() -> None:
     async def run() -> None:
-        storage = S3ObjectStorage.__new__(S3ObjectStorage)
-        storage._store = MemoryStore()
-        storage._public_store = storage._store
+        storage = S3ObjectStorage(
+            store=MemoryStore(), signing_store=S3Store(bucket="prompster")
+        )
 
         await storage.upload_bytes("folder/file.txt", b"hello", "text/plain")
         assert await storage.exists("folder/file.txt")
@@ -27,7 +27,7 @@ def test_object_operations() -> None:
 
 
 def test_create_signed_url_signs_with_public_endpoint() -> None:
-    backend = S3ObjectStorage(
+    storage = S3ObjectStorage.connect(
         endpoint_url="http://seaweedfs:8333",
         public_endpoint_url="http://127.0.0.1:8333",
         access_key="prompster",
@@ -36,7 +36,7 @@ def test_create_signed_url_signs_with_public_endpoint() -> None:
     )
 
     signed_url = asyncio.run(
-        backend.create_signed_url(
+        storage.create_signed_url(
             path="users/u/chat/s/image.png",
             ttl_seconds=86_400,
         )

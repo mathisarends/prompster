@@ -5,8 +5,8 @@ from fastapi_canon import Inject, RouterPolicy
 from backend.features.auth.presentation.authentication.cookies import (
     AuthCookieSettings,
     RefreshingUser,
-    authenticate_access,
-    authenticate_refresh,
+    authenticate_by_access_cookie,
+    authenticate_by_refresh_cookie,
 )
 from backend.features.auth.presentation.authentication.errors import (
     AUTHENTICATION_REQUIRED_ERROR,
@@ -15,9 +15,6 @@ from backend.shared.authentication import AuthenticatedUser, TokenIssuer
 
 
 class AuthenticationProvider(Provider):
-    """Provides the request's `AuthenticatedUser` and `RefreshingUser` from its cookies."""
-
-    # Canon opens each HTTP request's scope with the request as context.
     request = from_context(provides=Request, scope=Scope.REQUEST)
 
     @provide(scope=Scope.REQUEST)
@@ -27,7 +24,7 @@ class AuthenticationProvider(Provider):
         cookie_settings: AuthCookieSettings,
         token_issuer: TokenIssuer,
     ) -> AuthenticatedUser:
-        return authenticate_access(request, cookie_settings, token_issuer)
+        return authenticate_by_access_cookie(request, cookie_settings, token_issuer)
 
     @provide(scope=Scope.REQUEST)
     def refreshing_user(
@@ -36,15 +33,14 @@ class AuthenticationProvider(Provider):
         cookie_settings: AuthCookieSettings,
         token_issuer: TokenIssuer,
     ) -> RefreshingUser:
-        return authenticate_refresh(request, cookie_settings, token_issuer)
+        return authenticate_by_refresh_cookie(request, cookie_settings, token_issuer)
 
 
 async def _require_user(_user: Inject[AuthenticatedUser]) -> None:
-    """Resolve the user so a route without a user parameter still needs one."""
+    pass
 
 
 AUTHENTICATED = RouterPolicy(
     dependencies=(Depends(_require_user),),
     raises=(AUTHENTICATION_REQUIRED_ERROR,),
 )
-"""Router policy: every route needs a valid access cookie, else 401."""

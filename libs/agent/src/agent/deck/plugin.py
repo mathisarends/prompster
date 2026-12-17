@@ -22,8 +22,7 @@ TrackUri = Annotated[
     ),
 ]
 
-# Bounds the catalog saved with the conversation; the oldest results go first.
-_MAX_KNOWN_TRACKS = 600
+_MAX_TRACKS_SAVED_WITH_CONVERSATION = 600
 _INSTRUCTIONS = """\
 <deck_building>
 The latest `<deck_state>` message is the source of truth for the current deck, including track IDs, remaining capacity, and year coverage. Never fetch or restate the deck to find out what is in it.
@@ -52,13 +51,6 @@ class TrackSwap(TypedDict):
 
 
 class DeckPlugin(Plugin):
-    """Edit the workspace deck and show its live state to the model.
-
-    Tracks are added by URI. The plugin remembers every track research showed
-    the model in a session value, so the catalog is saved with the conversation
-    and URIs from earlier runs stay addable, also after compaction.
-    """
-
     emits = DECK_EVENTS
     session = needs(SessionContext)
     known_tracks = SessionValue(
@@ -87,16 +79,15 @@ class DeckPlugin(Plugin):
         def remember(known: dict[str, FoundTrack]) -> dict[str, FoundTrack]:
             fresh = {track.uri: track for track in event.tracks}
             kept = [(uri, track) for uri, track in known.items() if uri not in fresh]
-            merged = [*kept, *fresh.items()]
-            return dict(merged[-_MAX_KNOWN_TRACKS:])
+            oldest_first = [*kept, *fresh.items()]
+            return dict(oldest_first[-_MAX_TRACKS_SAVED_WITH_CONVERSATION:])
 
         await self.known_tracks.update(remember)
 
     @hook(Message.AssistantEvent)
     async def settle_deck(self, event: Message.AssistantEvent) -> None:
-        # The final reply ends the tool loop: the deck the user sees must be
-        # consistent, whatever the model did on the way.
-        if event.interrupted or event.message.tool_calls:
+        ends_tool_loop = not event.interrupted and not event.message.tool_calls
+        if not ends_tool_loop:
             return
         if (change := self._store.remove_duplicates()) is not None:
             await self.session.emit(change)

@@ -55,21 +55,10 @@ _MAX_STEPS = {Phase.ONBOARDING: 6, Phase.BUILD: 48}
 _TOOL_TIMEOUT_SECONDS = 90.0
 _MAX_PARALLEL_TOOLS = 4
 _MAX_TOOL_OUTPUT_CHARS = 24_000
-# Deck changes, previews and deltas of a long turn must not block the loop
-# while the consumer forwards them to a websocket.
-_STREAM_BUFFER_SIZE = 1024
+_EVENTS_BUFFERED_FOR_SLOW_CONSUMERS = 1024
 
 
 class Agent:
-    """Prompster's deck-building agent: one live harnessed session.
-
-    Open it with ``async with``. It continues ``checkpoint`` when given and
-    hands every durable change to ``on_commit``, so a stored checkpoint reopens
-    the agent exactly where it stopped. ``stream`` runs one turn and yields its
-    events; ``pause``, ``resume``, ``stop`` and ``abort`` control the turn from
-    anywhere else while it runs.
-    """
-
     def __init__(
         self,
         llm: Model,
@@ -83,7 +72,7 @@ class Agent:
         checkpoint: AgentCheckpoint | None = None,
         on_commit: CommitSink | None = None,
         session_id: str | None = None,
-        transcript: str | None = None,
+        fallback_transcript: str | None = None,
     ) -> None:
         self._phase = phase
         self._store = DeckStore(deck, max_tracks=max_deck_tracks)
@@ -91,9 +80,7 @@ class Agent:
         self._checkpoint = checkpoint
         self._on_commit = on_commit
         self._session_id = session_id
-        self._transcript = transcript
-        # Compose only the tools available in this phase. Agent's default
-        # SkillTools would advertise an empty catalog to the model.
+        self._fallback_transcript = fallback_transcript
         self._harness = Harness(
             PydanticAIModel(
                 llm,
@@ -117,12 +104,12 @@ class Agent:
             ReActLoop(
                 tool_timeout_seconds=_TOOL_TIMEOUT_SECONDS,
                 max_parallel_tools=_MAX_PARALLEL_TOOLS,
-                error_formatter=_format_tool_error,
+                error_formatter=_tool_error_for_model,
             ),
             StepLimit(
                 max_steps=_MAX_STEPS[phase], final_step=FinalStepPolicy.SUMMARIZE
             ),
-            *self._plugins(),
+            *self._plugins_of_phase(),
         )
         self._exit_stack = AsyncExitStack()
         self._session: HarnessedSession | None = None
@@ -159,24 +146,23 @@ class Agent:
         curation_events: Sequence[UserEvent] = (),
     ) -> AsyncGenerator[AgentEvent]:
         message = user_input(text, images=images, curation_events=curation_events)
-        async with self._live.stream(message, buffer_size=_STREAM_BUFFER_SIZE) as run:
+        async with self._live.stream(
+            message, buffer_size=_EVENTS_BUFFERED_FOR_SLOW_CONSUMERS
+        ) as run:
             async for item in run:
                 if isinstance(item, AGENT_EVENT_TYPES):
                     yield item
 
-    async def pause(self) -> None:
-        """Pause after the current step; the stream reports the new status."""
+    async def pause_after_current_step(self) -> None:
         await self._live.pause()
 
     async def resume(self) -> None:
         await self._live.resume()
 
-    async def stop(self) -> None:
-        """Finish the current step, then end the turn."""
+    async def stop_after_current_step(self) -> None:
         await self._live.stop()
 
     async def abort(self) -> None:
-        """End the turn now, cancelling a running model request or tool."""
         await self._live.abort()
 
     @property
@@ -193,27 +179,26 @@ class Agent:
             if self._on_commit is not None
             else None
         )
-        # Stored sessions reopen by ID. A standalone conversation state
-        # seeds a new session even when saving is enabled.
-        stored_id = store.session_id if store else None
-        state = (
+        reopened_session_id = store.session_id if store else None
+        seed_of_new_session = (
             self._checkpoint.restore()
-            if self._checkpoint and stored_id is None
+            if self._checkpoint and reopened_session_id is None
             else None
         )
         self._session = session = await stack.enter_async_context(
             self._harness.session(
-                state=state, id=self._session_id or stored_id, store=store
+                state=seed_of_new_session,
+                id=self._session_id or reopened_session_id,
+                store=store,
             )
         )
-        if session.status is SessionStatus.PAUSED:
-            # The process ended while paused. The user writes again, so the open
-            # turn ends here and the new message starts a fresh one.
+        turn_was_left_paused = session.status is SessionStatus.PAUSED
+        if turn_was_left_paused:
             await session.stop()
-        elif self._checkpoint is None and self._transcript:
-            await session.append_message(UserMessage(self._transcript))
+        elif self._checkpoint is None and self._fallback_transcript:
+            await session.append_message(UserMessage(self._fallback_transcript))
 
-    def _plugins(self) -> list[Plugin]:
+    def _plugins_of_phase(self) -> list[Plugin]:
         if self._phase is Phase.ONBOARDING:
             capabilities: list[Plugin] = [OnboardingPlugin()]
         else:
@@ -223,10 +208,9 @@ class Agent:
                 DeckPlugin(self._store),
                 ReviewPlugin(self._store),
             ]
-        # Hooks run in mount order: the deck settles before the final reply.
-        return [*capabilities, ProviderReplayGuard(), ReplyPlugin()]
+        plugins_in_hook_order = [*capabilities, ProviderReplayGuard(), ReplyPlugin()]
+        return plugins_in_hook_order
 
 
-def _format_tool_error(_call: ToolCall, error: Exception) -> str:
-    # The model reads tool errors and can retry or choose another tool.
+def _tool_error_for_model(_call: ToolCall, error: Exception) -> str:
     return f"Error: {error}"

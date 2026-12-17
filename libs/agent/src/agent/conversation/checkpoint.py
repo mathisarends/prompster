@@ -14,11 +14,11 @@ from harnessed.sessions import (
 
 type JSONObject = Mapping[str, Any]
 
+_SPLIT_CHECKPOINT_VERSION = 6
+
 
 @dataclass(frozen=True, slots=True)
 class AgentCheckpoint:
-    """The latest snapshot and the journal since it, in two JSONB columns."""
-
     state: JSONObject
     execution: JSONObject | None = None
 
@@ -31,15 +31,13 @@ class AgentCheckpoint:
     def documents(self) -> tuple[JSONObject, list[JSONObject]]:
         if self.execution is None:
             raise SessionFormatError("A state without an execution has no session ID")
-        if self.execution.get("version") == 6:
-            return _legacy_session(self.state, self.execution)
+        if self.execution.get("version") == _SPLIT_CHECKPOINT_VERSION:
+            return _session_from_split_checkpoint(self.state, self.execution)
         return self.state, self.execution["journal"]
 
 
 @dataclass(frozen=True, slots=True)
 class AgentCommit:
-    """Replace the journal every time and the snapshot only when supplied."""
-
     execution: JSONObject
     state: JSONObject | None = None
 
@@ -48,8 +46,6 @@ type CommitSink = Callable[[AgentCommit], Awaitable[None]]
 
 
 class CheckpointStore:
-    """Adapt Harnessed's incremental writes to one Prompster checkpoint row."""
-
     def __init__(self, save: CommitSink, checkpoint: AgentCheckpoint | None) -> None:
         self._save = save
         self._snapshot: JSONObject | None = None
@@ -77,35 +73,23 @@ class CheckpointStore:
         current = snapshot if snapshot is not None else self._snapshot
         if current is None:
             raise SessionFormatError("Missing initial session snapshot")
-        # A snapshot can cover part or all of the incoming commit. Retain
-        # only the suffix, including any earlier entries still needed on reopen.
-        start = current["sequence"]
-        journal = [entry for entry in self._journal if entry["sequence"] >= start]
-        next_sequence = start + len(journal)
+        first_uncovered = current["sequence"]
+        journal = [
+            entry for entry in self._journal if entry["sequence"] >= first_uncovered
+        ]
+        first_new = first_uncovered + len(journal)
         journal.extend(
-            entry.to_dict()
-            for entry in commit.journal
-            if entry.sequence >= next_sequence
+            entry.to_dict() for entry in commit.journal if entry.sequence >= first_new
         )
         await self._save(AgentCommit(execution={"journal": journal}, state=snapshot))
         self._snapshot = current
         self._journal = journal
 
 
-def _legacy_session(
+def _session_from_split_checkpoint(
     state: JSONObject, execution: JSONObject
 ) -> tuple[JSONObject, list[JSONObject]]:
-    """Convert the split Harnessed 0.26 checkpoint to a snapshot and journal.
-
-    The old request slots already use the journal's message ID references.
-    Keep the original state checksum check before the SDK upgrades the state.
-    """
-    canonical = json.dumps(state, sort_keys=True, separators=(",", ":"))
-    if (
-        hashlib.sha256(canonical.encode("ascii")).hexdigest()
-        != execution["state_sha256"]
-    ):
-        raise SessionFormatError("Execution belongs to another conversation state")
+    _require_matching_checksum(state, execution)
     offset = execution["offset"]
     snapshot = {
         "version": 1,
@@ -127,3 +111,10 @@ def _legacy_session(
     if SessionState.from_dict(state).next_sequence != execution["state_sequence"]:
         raise SessionFormatError("Invalid conversation state sequence")
     return snapshot, entries
+
+
+def _require_matching_checksum(state: JSONObject, execution: JSONObject) -> None:
+    canonical = json.dumps(state, sort_keys=True, separators=(",", ":"))
+    checksum = hashlib.sha256(canonical.encode("ascii")).hexdigest()
+    if checksum != execution["state_sha256"]:
+        raise SessionFormatError("Execution belongs to another conversation state")

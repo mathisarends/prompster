@@ -20,10 +20,8 @@ class SessionInvalidError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class AuthenticatedUser:
-    """The user behind a request's access cookie and when that cookie expires."""
-
     id: UUID
-    expires_at: datetime
+    access_expires_at: datetime
 
 
 class AuthSession(BaseModel):

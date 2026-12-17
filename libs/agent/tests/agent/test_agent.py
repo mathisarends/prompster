@@ -82,7 +82,7 @@ async def test_stream_yields_deltas_then_the_reply_then_the_result(
     deltas = [event.text for event in _of(events, Text.DeltaEvent) if event.text]
     reply = _of(events, AssistantRepliedEvent)
     assert deltas == ["Hallo", " Welt"]
-    assert [(r.text, r.final) for r in reply] == [("Hallo Welt", True)]
+    assert [(r.text, r.ends_tool_loop) for r in reply] == [("Hallo Welt", True)]
     assert _result(events).result.stop_reason is StopReason.END
 
 
@@ -351,7 +351,7 @@ async def test_pause_holds_the_turn_until_resume() -> None:
     async with agent:
         async for event in agent.stream("Los"):
             if isinstance(event, ToolCallAnnouncedEvent):
-                pausing = asyncio.create_task(agent.pause())
+                pausing = asyncio.create_task(agent.pause_after_current_step())
                 gate.set()
                 await asyncio.wait_for(pausing, timeout=5)
             if isinstance(event, Session.StatusChangedEvent):
@@ -407,7 +407,7 @@ async def test_paused_checkpoint_reopens_ready_for_the_next_message() -> None:
     async with paused:
         async for event in paused.stream("Los"):
             if isinstance(event, ToolCallAnnouncedEvent):
-                pausing = asyncio.create_task(paused.pause())
+                pausing = asyncio.create_task(paused.pause_after_current_step())
                 gate.set()
                 await asyncio.wait_for(pausing, timeout=5)
             if (

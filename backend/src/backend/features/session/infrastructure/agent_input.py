@@ -18,42 +18,34 @@ from backend.features.session.domain import (
 
 @dataclass(frozen=True, slots=True)
 class AgentInput:
-    """What the agent reads for one run: the new user turn.
-
-    The agent keeps the rest of the conversation in its checkpoint. Sessions
-    from before checkpoints start it from ``transcript`` instead.
-    """
-
     text: str
     images: tuple[InputImage, ...] = ()
     curation_events: tuple[UserEvent, ...] = ()
-    transcript: str | None = None
+    fallback_transcript: str | None = None
 
 
 class BuildAgentInput:
-    """Builds the agent input from the session's trailing user message."""
-
     def __init__(self, message_attachment_store: MessageAttachmentStore) -> None:
         self._message_attachment_store = message_attachment_store
 
     async def __call__(self, *, session: Session) -> AgentInput:
         entries = session.entries
-        message = entries[-1] if entries else None
-        if not isinstance(message, UserMessage):
+        latest_entry = entries[-1] if entries else None
+        if not isinstance(latest_entry, UserMessage):
             return AgentInput(
                 text="",
-                curation_events=self._unbound_events(session),
-                transcript=_transcript(entries),
+                curation_events=self._curation_events_without_a_message(session),
+                fallback_transcript=_transcript(entries),
             )
-        images = await self._images(message)
+        images = await self._images(latest_entry)
         return AgentInput(
-            text=_text(message),
+            text=_text(latest_entry),
             images=images,
             curation_events=(
-                *(_user_event(event) for event in message.user_curation_events),
-                *self._unbound_events(session),
+                *(_user_event(event) for event in latest_entry.user_curation_events),
+                *self._curation_events_without_a_message(session),
             ),
-            transcript=_transcript(entries[:-1]),
+            fallback_transcript=_transcript(entries[:-1]),
         )
 
     async def _images(self, message: UserMessage) -> tuple[InputImage, ...]:
@@ -65,16 +57,19 @@ class BuildAgentInput:
             images.append(InputImage(media_type=attachment.content_type, data=data))
         return tuple(images)
 
-    def _unbound_events(self, session: Session) -> tuple[UserEvent, ...]:
-        # Manual deck changes that no user message has carried to the agent yet.
-        bound: set[UUID] = set()
+    def _curation_events_without_a_message(
+        self, session: Session
+    ) -> tuple[UserEvent, ...]:
+        carried_by_a_message: set[UUID] = set()
         for entry in session.entries:
             if isinstance(entry, UserMessage):
-                bound.update(event.id for event in entry.user_curation_events)
+                carried_by_a_message.update(
+                    event.id for event in entry.user_curation_events
+                )
         return tuple(
             _user_event(event)
             for event in session.unconsumed_user_curation_events
-            if event.id not in bound
+            if event.id not in carried_by_a_message
         )
 
 

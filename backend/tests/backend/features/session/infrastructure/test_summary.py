@@ -22,9 +22,7 @@ _NOW = datetime(2026, 11, 24, 12, 0, tzinfo=UTC)
 _OWNER_ID = UUID(int=1)
 
 
-class _AsyncAdapter:
-    """Runs the query's statements on a synchronous in-memory SQLite session."""
-
+class _AsyncFacadeOverSyncSqlite:
     def __init__(self, session: OrmSession) -> None:
         self._session = session
 
@@ -36,8 +34,7 @@ class _AsyncAdapter:
 def orm() -> OrmSession:
     engine = create_engine("sqlite://")
     tables = [UserRow, SessionRow, PlaylistRow, PlaylistTrackRow]
-    # SQLModel adds __table__ to concrete mapped classes.
-    table_objects = [model.__table__ for model in tables]  # type: ignore[attr-defined]
+    table_objects = [model.__table__ for model in tables]  # type: ignore[attr-defined] -- SQLModel adds __table__ to mapped classes.
     SQLModel.metadata.create_all(engine, tables=table_objects)
     session = OrmSession(engine)
     session.add(UserRow(id=_OWNER_ID, name="Mathi", created_at=_NOW))
@@ -85,8 +82,7 @@ def test_summaries_collect_up_to_four_distinct_covers_in_playlist_order(
     mosaic = _deck(orm, number=1, covers=covers)
     single = _deck(orm, number=2, covers=["https://img/9"])
     empty = _deck(orm, number=3, covers=[])
-    # The in-memory SQLite adapter implements async execute for this query.
-    query = SqlSummaryQuery(_AsyncAdapter(orm))  # type: ignore[arg-type]
+    query = SqlSummaryQuery(_AsyncFacadeOverSyncSqlite(orm))  # type: ignore[arg-type] -- The facade implements the execute call of this query.
 
     summaries = asyncio.run(
         query.list_for_owner(owner_id=_OWNER_ID, limit=10, offset=0)

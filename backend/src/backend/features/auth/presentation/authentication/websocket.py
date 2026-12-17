@@ -5,7 +5,7 @@ from fastapi_canon.integrations.websockets import RpcConnectionExpiry, WebSocket
 from backend.env import EnvSettings
 from backend.features.auth.presentation.authentication.cookies import (
     AuthCookieSettings,
-    authenticate_access,
+    authenticate_by_access_cookie,
 )
 from backend.features.auth.presentation.authentication.errors import (
     AUTHENTICATION_REQUIRED_ERROR,
@@ -21,23 +21,23 @@ async def _authenticate_connection(
     token_issuer: Inject[TokenIssuer],
     env: Inject[EnvSettings],
 ) -> AuthenticatedUser:
-    # Browsers send cookies on cross-site handshakes and CORS does not cover
-    # WebSockets, so the Origin allowlist is the guard against socket hijacking.
+    _reject_cross_site_hijacking(websocket, env)
+    return authenticate_by_access_cookie(websocket, cookie_settings, token_issuer)
+
+
+def _reject_cross_site_hijacking(websocket: WebSocket, env: EnvSettings) -> None:
     if websocket.headers.get("origin") not in env.allowed_origins:
         raise ForbiddenOriginError
-    return authenticate_access(websocket, cookie_settings, token_issuer)
 
 
-async def _connection_expiry(
+async def _expire_connection_with_access_cookie(
     user: Inject[AuthenticatedUser],
 ) -> RpcConnectionExpiry:
-    # Canon closes the socket with `credentials_expired` when the access cookie
-    # expires; the client's next stream renews the cookie on a new socket.
-    return RpcConnectionExpiry(user.expires_at.timestamp())
+    return RpcConnectionExpiry(user.access_expires_at.timestamp())
 
 
 AUTHENTICATED_WEBSOCKET = WebSocketPolicy(
-    context=_connection_expiry,
+    context=_expire_connection_with_access_cookie,
     hooks=(_authenticate_connection,),
     rejects=(AUTHENTICATION_REQUIRED_ERROR, FORBIDDEN_ORIGIN_ERROR),
 )

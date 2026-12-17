@@ -35,8 +35,7 @@ logger = logging.getLogger(__name__)
 
 type _SearchTaskResult = list[Track] | list[Playlist] | list[Artist]
 
-# Spotify's Development Mode rejects search pages larger than 10 items.
-_SEARCH_PAGE_SIZE = 10
+_DEVELOPMENT_MODE_MAX_SEARCH_PAGE_SIZE = 10
 
 
 class SpotifyifySearch(SpotifySearchGateway):
@@ -117,7 +116,7 @@ class SpotifyifySearch(SpotifySearchGateway):
             with self._spotify.retry_hook(_log_spotifyify_retry):
                 track = await self._spotify.tracks.get(normalized_track_id)
         except ValueError:
-            # spotifyify rejects malformed IDs before sending a request.
+            logger.info("Ignoring malformed track ID %r", normalized_track_id)
             return None
         except SpotifyAPIError as error:
             if error.status_code == 404:
@@ -210,26 +209,18 @@ class SpotifyifySearch(SpotifySearchGateway):
         type_scope = ",".join(type_values)
         return f"{normalized_query}|{limit}|{type_scope}"
 
-    async def _search_tracks(self, *, query: str, limit: int = 20) -> list[Track]:
-        normalized_query = query.strip()
-        if not normalized_query:
-            return []
-
+    async def _search_tracks(self, *, query: str, limit: int) -> list[Track]:
         tracks = await _collect_search_results(
             self._spotify.tracks.iter_search,
-            normalized_query,
+            query,
             limit,
         )
         return [_to_spotify_track(track) for track in tracks if _has_id_and_name(track)]
 
-    async def _search_playlists(self, *, query: str, limit: int = 20) -> list[Playlist]:
-        normalized_query = query.strip()
-        if not normalized_query:
-            return []
-
+    async def _search_playlists(self, *, query: str, limit: int) -> list[Playlist]:
         playlists = await _collect_search_results(
             self._spotify.playlists.iter_search,
-            normalized_query,
+            query,
             limit,
         )
         return [
@@ -238,14 +229,10 @@ class SpotifyifySearch(SpotifySearchGateway):
             if _has_id_and_name(playlist)
         ]
 
-    async def _search_artists(self, *, query: str, limit: int = 20) -> list[Artist]:
-        normalized_query = query.strip()
-        if not normalized_query:
-            return []
-
+    async def _search_artists(self, *, query: str, limit: int) -> list[Artist]:
         artists = await _collect_search_results(
             self._spotify.artists.iter_search,
-            normalized_query,
+            query,
             limit,
         )
         return [
@@ -261,7 +248,7 @@ async def _collect_search_results[T](
     results: list[T] = []
     pages = cast(
         AsyncGenerator[T | None],
-        search(query, limit=min(limit, _SEARCH_PAGE_SIZE)),
+        search(query, limit=min(limit, _DEVELOPMENT_MODE_MAX_SEARCH_PAGE_SIZE)),
     )
     async with aclosing(pages) as items:
         async for item in items:

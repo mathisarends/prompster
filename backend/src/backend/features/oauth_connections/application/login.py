@@ -13,8 +13,6 @@ from backend.features.oauth_connections.application.service import (
 
 
 class SpotifyAccountLoginProvider(SpotifyLoginProvider):
-    """Signs users in with Spotify and keeps the account connected afterwards."""
-
     def __init__(
         self,
         spotify_oauth_provider: SpotifyOAuthProvider,

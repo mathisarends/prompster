@@ -44,7 +44,7 @@ def test_trailing_user_message_is_the_input_with_its_deck_changes() -> None:
     assert agent_input.text == "mach weiter"
     assert event.type is UserCurationEventType.TRACK_ADDED
     assert event.label == "Rihanna - Umbrella"
-    assert agent_input.transcript is None
+    assert agent_input.fallback_transcript is None
 
 
 def test_unbound_deck_changes_are_sent_without_a_message() -> None:
@@ -112,7 +112,7 @@ def test_earlier_messages_become_a_transcript_for_sessions_without_a_checkpoint(
     agent_input = _build(session)
 
     assert agent_input.text == "Mach es tanzbarer"
-    assert agent_input.transcript == (
+    assert agent_input.fallback_transcript == (
         "<earlier_conversation>\n"
         "The conversation so far, before you kept its full history:\n"
         "User: Bau mir ein 80er-Deck\n"

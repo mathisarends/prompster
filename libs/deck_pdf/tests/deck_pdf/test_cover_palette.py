@@ -55,19 +55,31 @@ class TestCoverPaletteFromImage:
 
         assert palette.hue_degrees == pytest.approx(231.0, abs=2.0)
 
+    def test_reds_on_both_sides_of_zero_degrees_count_as_one_colour(self) -> None:
+        image = Image.new("RGB", (120, 120), (30, 60, 220))
+        image.paste((220, 30, 45), (0, 0, 120, 35))
+        image.paste((220, 45, 30), (0, 35, 120, 70))
 
-class TestCoverPaletteForYear:
+        palette = CoverPalette.from_image(image)
+
+        distance_from_red = min(palette.hue_degrees, 360 - palette.hue_degrees)
+        assert distance_from_red < 5
+
+
+class TestCoverPaletteFallbackForYear:
     def test_same_year_gives_the_same_palette(self) -> None:
-        assert CoverPalette.for_year(1976) == CoverPalette.for_year(1976)
+        assert CoverPalette.fallback_for_year(1976) == CoverPalette.fallback_for_year(
+            1976
+        )
 
     def test_neighbouring_years_get_distinct_hues(self) -> None:
-        first = CoverPalette.for_year(1970)
-        second = CoverPalette.for_year(1971)
+        first = CoverPalette.fallback_for_year(1970)
+        second = CoverPalette.fallback_for_year(1971)
 
         assert first.hue_degrees == 70.0
         assert second.hue_degrees == 117.0
 
     def test_hue_stays_on_the_colour_wheel(self) -> None:
-        palette = CoverPalette.for_year(2024)
+        palette = CoverPalette.fallback_for_year(2024)
 
         assert palette == CoverPalette(hue_degrees=88.0, saturation=0.7)

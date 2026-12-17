@@ -221,6 +221,20 @@ class TestSessionDomainSession:
         assert question.answers == ("Pop", "Rock")
         assert question.answer == "Pop, Rock"
 
+    def test_same_value_in_answer_and_answers_counts_as_one_answer(
+        self, session: Session
+    ) -> None:
+        question = session.add_onboarding_question(
+            question_text="Welche Stimmung?",
+            options=("Ruhig", "Energiegeladen"),
+        )
+
+        session.answer_onboarding_question(
+            question_id=question.id, answer="ruhig", answers=["Ruhig"]
+        )
+
+        assert question.answers == ("Ruhig",)
+
     def test_answer_onboarding_question_replaces_previous_answer(
         self, session: Session
     ) -> None:
@@ -308,8 +322,7 @@ class TestSessionDomainSession:
         assert isinstance(session.entries, tuple)
 
         with pytest.raises(AttributeError, match="append"):
-            # Intentionally attempt to mutate the read-only entries API.
-            session.entries.append(object())  # type: ignore[attr-defined]
+            session.entries.append(object())  # type: ignore[attr-defined] -- The test proves the entries are read-only.
 
     def test_add_user_message_appends_entry(self, session: Session) -> None:
         created = session.add_user_message("play something chill")

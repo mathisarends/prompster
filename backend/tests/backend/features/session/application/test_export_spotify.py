@@ -3,6 +3,8 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 import pytest
+from doubles.sessions import FakeSessionRepository
+from doubles.users import FakeUserRepository
 
 from backend.features.oauth_connections.application import (
     SpotifyAccessToken,
@@ -17,64 +19,11 @@ from backend.features.session.application import (
 )
 from backend.features.session.domain import (
     Session,
-    SessionRepository,
     SpotifyConnectionRequiredError,
 )
-from backend.features.user.domain import SpotifyAccount, User, UserRepository
+from backend.features.user.domain import SpotifyAccount, User
 
 _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)
-
-
-class _SessionRepositoryStub(SessionRepository):
-    def __init__(self, session: Session) -> None:
-        self._session = session
-        self.saved_sessions: list[Session] = []
-
-    async def get_by_id(self, session_id: UUID) -> Session:
-        assert session_id == self._session.id
-        return self._session
-
-    async def create(self, *, session: Session) -> Session:
-        raise AssertionError("Not used in this test")
-
-    async def save(self, *, session: Session) -> Session:
-        self.saved_sessions.append(session)
-        return session
-
-    async def update(self, session_id: UUID, title: str | None) -> Session:
-        raise AssertionError("Not used in this test")
-
-    async def delete(self, session_id: UUID) -> None:
-        raise AssertionError("Not used in this test")
-
-
-class _UserRepositoryStub(UserRepository):
-    def __init__(self, user: User | None) -> None:
-        self._user = user
-
-    async def get_by_id(self, *, user_id: UUID) -> User | None:
-        if self._user is None:
-            return None
-        assert user_id == self._user.id
-        return self._user
-
-    async def delete_by_id(self, *, user_id: UUID) -> bool:
-        raise AssertionError("Not used in this test")
-
-    async def count_sessions_for_user(self, *, user_id: UUID) -> int:
-        raise AssertionError("Not used in this test")
-
-    async def get_by_auth_identity(self, *, provider, subject: str) -> User | None:
-        raise AssertionError("Not used in this test")
-
-    async def create(self, *, user: User) -> User:
-        raise AssertionError("Not used in this test")
-
-    async def update(self, *, user: User) -> User:
-        raise AssertionError("Not used in this test")
-
-    async def create_with_auth_identity(self, *, user: User, auth_identity) -> User:
-        raise AssertionError("Not used in this test")
 
 
 class _MetadataGeneratorStub(PlaylistMetadataGenerator):
@@ -158,8 +107,8 @@ class TestSessionSpotifyPlaylistExporter:
             spotify_uri="spotify:track:123",
         )
 
-        repository = _SessionRepositoryStub(session=session)
-        user_repository = _UserRepositoryStub(
+        repository = FakeSessionRepository(session)
+        user_repository = FakeUserRepository(
             user=User.restore(
                 id=owner_id,
                 created_at=_TEST_TIME,
@@ -176,8 +125,7 @@ class TestSessionSpotifyPlaylistExporter:
             user_repository=user_repository,
             metadata_generator=metadata_generator,
             spotify_playlist_creator=spotify_playlist_creator,
-            # The fake implements the exporter's async token lookup.
-            get_spotify_access_token=token_service,  # type: ignore[arg-type]
+            get_spotify_access_token=token_service,  # type: ignore[arg-type] -- The fake implements the async token lookup.
         )
 
         exported = asyncio.run(exporter.export(session_id=session.id, user_id=owner_id))
@@ -213,8 +161,8 @@ class TestSessionSpotifyPlaylistExporter:
         assert session.playlist is not None
         session.playlist.spotify_playlist_id = "playlist-existing"
 
-        repository = _SessionRepositoryStub(session=session)
-        user_repository = _UserRepositoryStub(
+        repository = FakeSessionRepository(session)
+        user_repository = FakeUserRepository(
             user=User.restore(
                 id=owner_id,
                 created_at=_TEST_TIME,
@@ -229,8 +177,7 @@ class TestSessionSpotifyPlaylistExporter:
             user_repository=user_repository,
             metadata_generator=_MetadataGeneratorStub(),
             spotify_playlist_creator=spotify_playlist_creator,
-            # The fake implements the exporter's async token lookup.
-            get_spotify_access_token=_TokenServiceStub(),  # type: ignore[arg-type]
+            get_spotify_access_token=_TokenServiceStub(),  # type: ignore[arg-type] -- The fake implements the async token lookup.
         )
 
         exported = asyncio.run(exporter.export(session_id=session.id, user_id=owner_id))
@@ -261,8 +208,8 @@ class TestSessionSpotifyPlaylistExporter:
         )
 
         exporter = SpotifyExport(
-            session_repository=_SessionRepositoryStub(session=session),
-            user_repository=_UserRepositoryStub(
+            session_repository=FakeSessionRepository(session),
+            user_repository=FakeUserRepository(
                 user=User.restore(
                     id=owner_id,
                     created_at=_TEST_TIME,
@@ -284,8 +231,8 @@ class TestSessionSpotifyPlaylistExporter:
             asyncio.run(exporter.export(session_id=session.id, user_id=owner_id))
 
         exporter_with_missing_connection = SpotifyExport(
-            session_repository=_SessionRepositoryStub(session=session),
-            user_repository=_UserRepositoryStub(
+            session_repository=FakeSessionRepository(session),
+            user_repository=FakeUserRepository(
                 user=User.restore(
                     id=owner_id,
                     created_at=_TEST_TIME,

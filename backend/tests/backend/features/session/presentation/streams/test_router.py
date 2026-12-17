@@ -55,9 +55,8 @@ _SESSION_ID = UUID(int=2)
 _ORIGIN = "http://app.test"
 _PATH = "/api/v1/sessions/rpc"
 _HEADERS = {"origin": _ORIGIN, "cookie": "access=token"}
-# The connection expiry runs on the wall clock, so these sit far from today.
-_VALID_UNTIL = datetime(2100, 1, 1, tzinfo=UTC)
-_EXPIRED_AT = datetime(2000, 1, 1, tzinfo=UTC)
+_FAR_FUTURE = datetime(2100, 1, 1, tzinfo=UTC)
+_FAR_PAST = datetime(2000, 1, 1, tzinfo=UTC)
 
 
 class _ConversationStub:
@@ -77,7 +76,7 @@ def _tokens(expires_at: datetime | None = None) -> TokenIssuer:
     tokens = Mock(spec=TokenIssuer)
     tokens.validate.return_value = TokenPayload(
         user_id=_USER_ID,
-        expires_at=expires_at or _VALID_UNTIL,
+        expires_at=expires_at or _FAR_FUTURE,
     )
     return tokens
 
@@ -113,22 +112,21 @@ def _app(conversation: Provider, tokens: TokenIssuer | None = None) -> FastAPI:
         def exporter(self) -> SpotifyExport:
             return Mock(spec=SpotifyExport)
 
+    authentication_of_http_requests = AuthenticationProvider()
     feature = Feature(
         name="session",
         routers=[session_rpc_router],
         errors=SESSION_ERRORS,
-        # As in the app: sockets take the user from the handshake, not this provider.
-        providers=[Dependencies(), AuthenticationProvider(), conversation],
+        providers=[Dependencies(), authentication_of_http_requests, conversation],
     )
     return Composition(
         features=[feature], router_factory=lambda: APIRouter(prefix="/api/v1")
     ).build(FastAPI())
 
 
-async def _collect(
+async def _frames_until_stream_ends(
     app: FastAPI, method: str, params: dict[str, Any], **client: Any
 ) -> list[dict[str, Any]]:
-    """Open one message stream and return its notifications until it ends."""
     async with (
         app.router.lifespan_context(app),
         RpcTestClient(app, _PATH, headers=client.get("headers", _HEADERS)) as rpc,
@@ -156,7 +154,7 @@ def test_send_message_streams_events_for_the_authenticated_user() -> None:
     app = _app(_conversation(lambda: service))
 
     frames = asyncio.run(
-        _collect(
+        _frames_until_stream_ends(
             app,
             "session.send_message",
             {"sessionId": str(_SESSION_ID), "content": "Hallo", "modelId": "m"},
@@ -243,7 +241,7 @@ def test_declared_errors_end_the_stream_with_their_problem(error, code) -> None:
     app = _app(_conversation(Failing))
 
     frames = asyncio.run(
-        _collect(
+        _frames_until_stream_ends(
             app,
             "session.send_message",
             {"sessionId": str(_SESSION_ID), "content": "Hallo"},
@@ -263,7 +261,7 @@ def test_undeclared_errors_end_the_stream_without_their_details() -> None:
     app = _app(_conversation(Failing))
 
     frames = asyncio.run(
-        _collect(
+        _frames_until_stream_ends(
             app,
             "session.send_message",
             {"sessionId": str(_SESSION_ID), "content": "Hallo"},
@@ -354,7 +352,7 @@ def test_stream_owns_its_dependency_scope_until_the_stream_ends() -> None:
     app = _app(Scoped())
 
     frames = asyncio.run(
-        _collect(
+        _frames_until_stream_ends(
             app,
             "session.send_message",
             {"sessionId": str(_SESSION_ID), "content": "Hallo"},
@@ -370,7 +368,7 @@ def test_send_message_maps_attachments_for_the_service() -> None:
     app = _app(_conversation(lambda: service))
 
     asyncio.run(
-        _collect(
+        _frames_until_stream_ends(
             app,
             "session.send_message",
             {
@@ -406,7 +404,7 @@ def test_complete_onboarding_passes_the_model_to_the_service() -> None:
     app = _app(_conversation(Onboarding))
 
     frames = asyncio.run(
-        _collect(
+        _frames_until_stream_ends(
             app,
             "session.complete_onboarding",
             {"sessionId": str(_SESSION_ID), "modelId": "gpt-6-terra-US"},
@@ -424,7 +422,7 @@ def test_complete_onboarding_passes_the_model_to_the_service() -> None:
 def test_the_socket_closes_when_the_access_cookie_expires() -> None:
     app = _app(
         _conversation(_ConversationStub),
-        _tokens(expires_at=_EXPIRED_AT),
+        _tokens(expires_at=_FAR_PAST),
     )
 
     async def connect() -> object:

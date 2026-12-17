@@ -1,20 +1,16 @@
+from collections.abc import Mapping
+from typing import Any
 from uuid import UUID
 
 from agent import AgentCheckpoint, AgentCommit
-from sqlalchemy import update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import Update, update
+from sqlalchemy.dialects.postgresql import Insert, insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from backend.features.session.infrastructure.orm import AgentCheckpointRow
 
 
 class SqlAgentCheckpointStore:
-    """Keeps each session's agent checkpoint in two JSONB columns.
-
-    A commit rewrites ``execution`` every time and ``state`` only when the
-    settled history changed, so most writes stay small.
-    """
-
     def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
         self._session_factory = session_factory
 
@@ -28,21 +24,30 @@ class SqlAgentCheckpointStore:
     async def save(self, *, session_id: UUID, commit: AgentCommit) -> None:
         async with self._session_factory() as session, session.begin():
             if commit.state is None:
-                await session.execute(
-                    update(AgentCheckpointRow)
-                    .where(AgentCheckpointRow.session_id == session_id)
-                    .values(execution=dict(commit.execution))
+                statement = _replace_execution_only(session_id, commit)
+            else:
+                statement = _replace_state_and_execution(
+                    session_id, commit, state=commit.state
                 )
-                return
-            values = {
-                "state": dict(commit.state),
-                "execution": dict(commit.execution),
-            }
-            await session.execute(
-                insert(AgentCheckpointRow)
-                .values(session_id=session_id, **values)
-                .on_conflict_do_update(
-                    index_elements=[AgentCheckpointRow.session_id],
-                    set_=values,
-                )
-            )
+            await session.execute(statement)
+
+
+def _replace_execution_only(session_id: UUID, commit: AgentCommit) -> Update:
+    return (
+        update(AgentCheckpointRow)
+        .where(AgentCheckpointRow.session_id == session_id)
+        .values(execution=dict(commit.execution))
+    )
+
+
+def _replace_state_and_execution(
+    session_id: UUID, commit: AgentCommit, *, state: Mapping[str, Any]
+) -> Insert:
+    columns = {"state": dict(state), "execution": dict(commit.execution)}
+    return (
+        insert(AgentCheckpointRow)
+        .values(session_id=session_id, **columns)
+        .on_conflict_do_update(
+            index_elements=[AgentCheckpointRow.session_id], set_=columns
+        )
+    )

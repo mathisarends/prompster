@@ -1,21 +1,18 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.26.0/smelt.schema.json
 # Shared policy for the uv workspace. Member architectures live in
 # backend/smelt.yml, libs/agent/smelt.yml and libs/deck_pdf/smelt.yml.
 #
 # Smelt is pinned in .pre-commit-config.yaml and .github/workflows/backend-ci.yml.
 # Smelt runs in an isolated tool environment to keep lint dependencies outside
-# the application lockfile. Update both pins together.
-version: 2
+# the application lockfile. Update both pins and the schema URLs together.
+version: 4
 
 project:
   workspace: uv
   workspace_layout: src
   test_roots: [tests]
   exclude:
-    - path: frontend/scripts/**
-      reason: Build tooling for the frontend, not part of a backend package.
-
-suppressions:
-  require_reason: true
+    "frontend/scripts/**": Build tooling for the frontend, not part of a backend package.
 
 architecture:
   import_graph:
@@ -24,9 +21,61 @@ architecture:
     backend: {may_depend_on: [libs/agent, libs/deck_pdf]}
     libs/agent: {may_depend_on: []}
     libs/deck_pdf: {may_depend_on: []}
+  # Each SDK has an owner. Other modules use the port or type the owner offers.
+  importers:
+    cryptography:
+      only: [backend.features.oauth_connections.infrastructure.cipher]
+      reason: Stored OAuth tokens are encrypted and decrypted in one place.
+    harnessed:
+      only: [agent.**, backend.features.session.infrastructure.agent_events]
+      reason: The backend translates agent events once and stays independent of the runtime.
+    jwt:
+      only: [backend.features.auth.infrastructure.jwt]
+      reason: Tokens are signed and verified behind the TokenIssuer port.
+    obstore:
+      only: [backend.platform.storage.s3.**]
+      reason: Features store files through the ObjectStorage port.
+    pdf-rendering:
+      dependencies: [qrcode, typst]
+      only: [deck_pdf.renderer]
+      reason: The renderer owns the Typst template and its QR codes.
+    PIL:
+      only: [deck_pdf.cover_art, deck_pdf.cover_palette]
+      reason: Image decoding stays with the cover modules.
+    pydantic_ai:
+      only:
+        - agent.agent
+        - backend.features.llm.**
+        - backend.features.session.infrastructure.**
+      reason: Use cases and routes never handle model SDK types.
+    spotifyify:
+      only:
+        - agent.research.**
+        - backend.features.spotify.infrastructure.**
+        # The agent shares the Spotify client that the backend opens.
+        - backend.features.session.infrastructure.di
+        - backend.features.session.infrastructure.runner
+      reason: Other features use the ports and types of the spotify feature.
+    sqlmodel:
+      only:
+        - backend.features.oauth_connections.infrastructure.orm
+        - backend.features.session.infrastructure.orm
+        - backend.features.user.infrastructure.orm
+        - backend.platform.database.orm
+      reason: Tables are defined in orm modules; repositories query them with SQLAlchemy.
+    yaml:
+      only: [backend.features.llm.infrastructure.model_registry_loader]
+      reason: The model registry is the only YAML file the app reads.
 
 style:
-  imports: {style: absolute}
+  # Names, types and tests carry the meaning. The reasons behind a design live
+  # in the README of each package.
+  comments: forbid
+  docstrings: interfaces
+  # The docstring of a tool is the description the model reads.
+  docstring_readers: [harnessed.tool]
+  module_docstrings: forbid
+  imports: absolute
   reexports: all
   ordering:
     constants_exempt: true
@@ -43,50 +92,49 @@ tests:
   forbidden_mock_paths: ['**/tests/**/domain/**']
 rules:
   # Architecture: boundaries are hard errors.
-  architecture/layer-boundary: error
+  architecture/forbidden-layer-dependency: error
   architecture/cross-feature-import: error
-  architecture/forbidden-third-party-import: error
   architecture/import-cycle: error
+  architecture/forbidden-importer: error
   architecture/shared-imports-feature: error
   architecture/composition-root-leak: error
-  architecture/non-public-module-import: error
-  architecture/missing-required-module: error
+  api/forbidden-module-import: error
+  api/missing-required-module: error
   architecture/member-boundary: error
   architecture/undeclared-member-dependency: error
   architecture/unclassified-module: error
   architecture/uncovered-source: error
+  meta/unused-allowance: error
 
   # Imports and package APIs.
-  imports/forbidden-import-style: error
-  imports/prefer-package-import: error
-  imports/excess-package-imports: error
-  imports/excess-module-imports: error
+  layout/import-style-convention: error
+  api/prefer-facade-import: error
+  api/excess-package-import-paths: error
+  complexity/excess-module-imports: error
 
   # Module layout.
   layout/definition-order: error
   layout/misplaced-private-constant: error
   layout/misplaced-module-logger: error
   layout/misplaced-static-helper: error
-  layout/forbidden-module-name: error
-  layout/forbidden-private-module: error
+  layout/module-name-convention: error
   layout/file-name-convention: error
-  layout/reexport-only-module: error
+  api/reexport-only-module: error
+  layout/forbidden-comment: error
+  layout/forbidden-docstring: error
+  layout/module-docstring-convention: error
   layout/redundant-comment: on
   layout/workspace-layout-convention: on
 
   # Visibility.
-  visibility/misplaced-dunder-all: error
+  api/misplaced-dunder-all: error
   visibility/foreign-private-access: error
-  visibility/internal-public-member: error
-  visibility/internal-public-module-symbol: error
-  visibility/internal-public-attribute: error
-  visibility/test-only-public-function: error
-  visibility/test-only-public-attribute: error
+  visibility/prefer-private-symbol: error
   visibility/redundant-private-delegate: error
-  visibility/excess-private-definitions: error
-  visibility/reexport-convention: error
-  visibility/deep-package-reexport: error
-  visibility/foreign-package-reexport: error
+  complexity/excess-private-definitions: error
+  api/reexport-convention: error
+  api/deep-reexport: error
+  api/foreign-reexport: error
 
   # Modeling.
   modeling/mutable-field-in-frozen-dataclass: error
@@ -103,37 +151,43 @@ rules:
 
   # Typing and security.
   frameworks/prefer-secret-type: error
-  typing/implicit-optional-default: error
+  idioms/fallback-on-falsy-value: error
   typing/deprecated-async-contextmanager-return: error
   typing/forbidden-future-annotations: error
   typing/duplicate-literal-type: error
-  typing/anonymous-tuple-type: error
+  typing/implicit-keyword-contract: error
+  modeling/anonymous-tuple-record: error
   typing/prefer-inline-type-parameters: error
-  typing/anonymous-dict-type: error
-  typing/duplicate-enum-literal: error
+  typing/prefer-unquoted-annotations: error
+  modeling/anonymous-dict-return: error
+  typing/literal-duplicates-enum: error
 
   # Complexity. Constructors may normalize several optional collaborators.
   complexity/excess-positional-parameters: error
   complexity/duplicate-function: error
   complexity/forbidden-nested-conditional: error
-  complexity/excess-comprehension-loops: error
+  complexity/excess-comprehension-steps: error
   complexity/excess-constructor-decisions: {severity: error, max: 5}
   complexity/inline-constructor-receiver: error
   complexity/inline-call-argument: error
   complexity/duplicate-parameter-group: on
+  complexity/unused-definition: error
 
   # Idioms.
-  idioms/missing-broad-except-reason: error
   idioms/duplicate-narrowing-assert: error
   idioms/bundled-instance-assignment: error
   idioms/prefer-match-type-dispatch: error
   idioms/redundant-name-alias: error
   idioms/loop-invariant-collection: error
   idioms/redundant-getattr: on
+  idioms/conditional-dict-unpacking: error
 
   # Test quality.
   tests/misplaced-test: error
   tests/private-access: error
+  tests/stubbed-subject: error
+  tests/echoed-expectation: error
+  tests/duplicate-test-double: error
   tests/string-patch-target: error
   tests/forbidden-mock: error
   tests/excess-patches: {severity: error, max: 3}
@@ -144,7 +198,7 @@ rules:
   tests/independent-case-loop: error
   tests/nondeterministic-data: error
   tests/missing-mock-spec: error
-  tests/duplicate-fixture-name: error
+  tests/fixture-shadowing: error
   tests/parameter-dependent-branch: error
   tests/inline-cleanup: error
   tests/missing-skip-reason: on
@@ -155,12 +209,8 @@ rules:
   # Rejected on purpose. Each of these would need filler code or mass exceptions.
   # Builtin errors need an error-to-status design first, so they get their own change.
   modeling/prefer-domain-exception: off
-  # Three of 219 modules have docstrings; neither requiring nor forbidding them helps.
-  layout/module-docstring-convention: off
   # Future annotations are already forbidden by typing/forbidden-future-annotations.
   typing/redundant-future-annotations: off
-  # SQLModel and Pydantic resolve these forward references at runtime.
-  typing/prefer-deferred-annotations: off
   # Contradicts layout/definition-order, which keeps the public API first.
   layout/callee-before-caller: off
   # Would turn descriptive names into many identical service.py and runner.py files.
@@ -170,9 +220,13 @@ rules:
   # Use __call__ for single-operation use cases and named methods for port contracts.
   idioms/prefer-callable-instance: off
   # Would force restating docstrings on self-explanatory methods.
-  idioms/missing-interface-docstring: off
+  layout/missing-interface-docstring: off
   # Pydantic settings cannot be autowired, so factories stay the single wiring style.
   frameworks/redundant-dishka-provider: off
-  # A required test per module would need ignore comments on thin modules.
-  tests/missing-mirror-test: off
+  # Counts the fields of entities and Pydantic models, not injected collaborators.
+  complexity/excess-constructor-parameters: off
+  # Local development and tests rely on the defaults of the settings classes.
+  frameworks/forbidden-settings-default: off
+  # The remaining TypedDicts describe mappings that callers and SDKs require.
+  frameworks/prefer-pydantic-model: off
 debt: .smelt/debt.json

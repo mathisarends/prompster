@@ -8,11 +8,6 @@ def conversation_transcript(
     *,
     max_chars: int = 16000,
 ) -> str:
-    """User and assistant turns as plain text, for the deck critic.
-
-    Tool calls and results are left out so the critic sees what the user asked
-    for. Keeps the most recent turns when the transcript exceeds ``max_chars``.
-    """
     lines: list[str] = []
     for message in messages:
         text = message.text.strip()
@@ -25,5 +20,6 @@ def conversation_transcript(
                 lines.append(f"Assistant: {text}")
     transcript = "\n".join(lines)
     if len(transcript) > max_chars:
-        return "…\n" + transcript[-max_chars:]
+        most_recent = transcript[-max_chars:]
+        return f"…\n{most_recent}"
     return transcript

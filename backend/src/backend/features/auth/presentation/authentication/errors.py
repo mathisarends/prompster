@@ -3,11 +3,11 @@ from fastapi_canon import Error
 
 
 class AuthenticationRequiredError(Exception):
-    """Raised when an HTTP request has no usable authentication session."""
+    pass
 
 
 class ForbiddenOriginError(Exception):
-    """Raised when a WebSocket handshake comes from an origin outside the allowlist."""
+    pass
 
 
 AUTHENTICATION_REQUIRED_ERROR = Error(

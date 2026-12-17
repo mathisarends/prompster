@@ -7,6 +7,7 @@ from deck_pdf import SPOTIFY_COVER_HOSTS, CoverArt, HttpCoverArtLoader
 from PIL import Image
 
 _COVER_URL = "https://i.scdn.co/image/ab67616d0000b273cover"
+_PRINTED_COVER_WIDTH_INCHES = 2.4 / 2.54
 
 
 def _jpeg(colour: tuple[int, int, int], edge: int = 640) -> bytes:
@@ -103,6 +104,13 @@ class TestHttpCoverArtLoader:
 
 
 class TestCoverArtFromImageBytes:
+    def test_large_cover_still_prints_above_400_dpi(self) -> None:
+        cover = CoverArt.from_image_bytes(_jpeg((220, 30, 30), edge=640))
+
+        assert cover is not None
+        with Image.open(io.BytesIO(cover.jpeg)) as image:
+            assert image.width / _PRINTED_COVER_WIDTH_INCHES > 400
+
     def test_small_cover_keeps_its_size(self) -> None:
         cover = CoverArt.from_image_bytes(_jpeg((220, 30, 30), edge=64))
 

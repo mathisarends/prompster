@@ -33,8 +33,6 @@ _MAX_VALUE_LENGTH = 32
 
 
 class StatusLabel(BaseModel):
-    """UI status for tools whose label cannot be derived from their arguments."""
-
     status: str | None = Field(
         default=None,
         description="Short German present-tense UI label for this action.",
@@ -42,8 +40,6 @@ class StatusLabel(BaseModel):
 
 
 class SequenceLabel(BaseModel):
-    """UI label for a block of calls. It never reaches the tool."""
-
     sequence_label: str | None = Field(
         default=None,
         description=(
@@ -77,11 +73,19 @@ def status_label(call: ToolCall) -> str | None:
 
 
 def batch_label(calls: Sequence[ToolCall]) -> str | None:
-    """The label of a block of calls: its sequence label, else the first status."""
+    sequence_label = _first_sequence_label(calls)
+    return sequence_label if sequence_label else _first_status_label(calls)
+
+
+def _first_sequence_label(calls: Sequence[ToolCall]) -> str | None:
     for call in calls:
         label = envelope_value(call, SequenceLabel)
         if label is not None and (cleaned := _clean(label.sequence_label)):
             return cleaned
+    return None
+
+
+def _first_status_label(calls: Sequence[ToolCall]) -> str | None:
     for call in calls:
         if (status := status_label(call)) is not None:
             return status

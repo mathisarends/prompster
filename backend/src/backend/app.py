@@ -54,28 +54,31 @@ def create_app() -> FastAPI:
         redoc_url=None if env.is_prod else "/redoc",
     )
 
-    app.include_router(health_router)
+    _mount_health_outside_the_versioned_api(app)
     _composition(env).build(app)
 
     logger.info("Application ready!")
     return app
 
 
+def _mount_health_outside_the_versioned_api(app: FastAPI) -> None:
+    app.include_router(health_router)
+
+
 def _composition(env: EnvSettings) -> Composition:
+    request_logging = Middleware(LoggingMiddleware)
+    cors = Middleware(
+        CORSMiddleware,
+        allow_origins=env.allowed_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    outermost_to_innermost = (request_logging, cors)
     return Composition(
         features=(_PLATFORM_FEATURE, *_FEATURES),
         integrations=(create_database(DatabaseSettings()),),
         errors=ErrorOptions(type_base="https://api.prompster.dev/problems"),
         router_factory=lambda: APIRouter(prefix="/api/v1"),
-        # Outermost first: request logging wraps CORS.
-        middleware=(
-            Middleware(LoggingMiddleware),
-            Middleware(
-                CORSMiddleware,
-                allow_origins=env.allowed_origins,
-                allow_credentials=True,
-                allow_methods=["*"],
-                allow_headers=["*"],
-            ),
-        ),
+        middleware=outermost_to_innermost,
     )
