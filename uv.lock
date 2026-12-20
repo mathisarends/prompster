@@ -53,6 +53,15 @@ dev = [
 ]
 
 [[package]]
+name = "aiosqlite"
+version = "0.22.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/4e/8a/64761f4005f17809769d23e518d915db74e6310474e733e3593cfc854ef1/aiosqlite-0.22.1.tar.gz", hash = "sha256:043e0bd78d32888c0a9ca90fc788b38796843360c855a7262a532813133a0650", size = 14821, upload-time = "2025-12-23T19:25:43.997Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl", hash = "sha256:21c002eb13823fad740196c5a2e9d8e62f6243bd9e7e4a1f87fb5e44ecb4fceb", size = 17405, upload-time = "2025-12-23T19:25:42.139Z" },
+]
+
+[[package]]
 name = "alembic"
 version = "1.18.4"
 source = { registry = "https://pypi.org/simple" }
@@ -161,9 +170,10 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "fastapi-canon", extra = ["codegen"] },
+    { name = "fastapi-canon", extra = ["codegen", "sqlite"] },
     { name = "httpx2" },
     { name = "pytest" },
+    { name = "pytest-asyncio" },
     { name = "pytest-cov" },
 ]
 
@@ -176,7 +186,7 @@ requires-dist = [
     { name = "deck-pdf", editable = "libs/deck_pdf" },
     { name = "dishka", specifier = ">=1.10.1" },
     { name = "fastapi", specifier = ">=0.165.0" },
-    { name = "fastapi-canon", extras = ["postgres", "migrations"], specifier = "==0.39.0" },
+    { name = "fastapi-canon", extras = ["postgres", "migrations"], specifier = "==0.40.0" },
     { name = "harnessed", extras = ["openai"], specifier = "==0.37.0" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "obstore", specifier = ">=0.11.1" },
@@ -194,9 +204,10 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "fastapi-canon", extras = ["codegen"], specifier = "==0.39.0" },
+    { name = "fastapi-canon", extras = ["codegen", "sqlite"], specifier = "==0.40.0" },
     { name = "httpx2", specifier = ">=2.16.0,<3" },
     { name = "pytest", specifier = ">=9.0.3" },
+    { name = "pytest-asyncio", specifier = ">=1.3.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
 ]
 
@@ -538,7 +549,7 @@ wheels = [
 
 [[package]]
 name = "fastapi-canon"
-version = "0.39.0"
+version = "0.40.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "dishka" },
@@ -551,9 +562,9 @@ dependencies = [
     { name = "typing-extensions", version = "4.15.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
     { name = "typing-extensions", version = "4.16.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/27/24/604bd3a3ec946448c62127e90960a47a37125669855d19a9f05909b67563/fastapi_canon-0.39.0.tar.gz", hash = "sha256:8aba95d924006adad7cdd52dd2cd68d3cd072d42fc8e2ffce9e2fa3c6723192d", size = 461158, upload-time = "2026-12-20T12:39:39.871Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6b/fa/a42d6cdeb92397a47129c6df86b14c6782ea7ea7747c4671f7b43ddec061/fastapi_canon-0.40.0.tar.gz", hash = "sha256:82aa76bb1b1751263cb895aa0eb7f4ac65a692387050a3f6dede1e36bf36d186", size = 479650, upload-time = "2026-12-20T22:41:16.713Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b4/b5/ac97699db633bcc8c76598059405faa383abceb4ff0d0f4c4b3294337187/fastapi_canon-0.39.0-py3-none-any.whl", hash = "sha256:a3a007d12235e52c6bd3ee8c66179004b9536095cba8ad94705e4a11ec85b020", size = 534177, upload-time = "2026-12-20T12:39:38.236Z" },
+    { url = "https://files.pythonhosted.org/packages/06/53/4865e1a0fc508247f17d1764603f5191fe813b5625e7b79e9192e0a7a1de/fastapi_canon-0.40.0-py3-none-any.whl", hash = "sha256:8ba90e7d072231c9583d74e4e35dfccf3f83d434fa550cde5ac4e04e597cc7c6", size = 556940, upload-time = "2026-12-20T22:41:15.31Z" },
 ]
 
 [package.optional-dependencies]
@@ -569,6 +580,11 @@ migrations = [
 postgres = [
     { name = "anyio" },
     { name = "asyncpg" },
+    { name = "sqlalchemy", extra = ["asyncio"] },
+]
+sqlite = [
+    { name = "aiosqlite" },
+    { name = "anyio" },
     { name = "sqlalchemy", extra = ["asyncio"] },
 ]
 

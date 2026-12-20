@@ -266,44 +266,6 @@
         "description": "Schema-only model to expose EntryKind in OpenAPI.",
         "title": "EntryKindSchema"
       },
-      "ForbiddenOriginProblem": {
-        "additionalProperties": true,
-        "description": "RFC 9457 Problem Details with a stable application code.",
-        "properties": {
-          "code": {
-            "const": "forbidden_origin",
-            "type": "string"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "instance": {
-            "format": "uri-reference",
-            "type": "string"
-          },
-          "status": {
-            "const": 403,
-            "type": "integer"
-          },
-          "title": {
-            "type": "string"
-          },
-          "type": {
-            "const": "https://api.prompster.dev/problems/forbidden_origin",
-            "format": "uri-reference",
-            "type": "string"
-          }
-        },
-        "required": [
-          "type",
-          "title",
-          "status",
-          "code"
-        ],
-        "title": "ForbiddenOriginProblem",
-        "type": "object",
-        "x-canon-problem": true
-      },
       "HTTPValidationError": {
         "properties": {
           "detail": {

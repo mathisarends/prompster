@@ -1,12 +1,12 @@
-import asyncio
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
-from typing import Any
 from uuid import UUID
 
 import pytest
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session as OrmSession
-from sqlmodel import SQLModel
+import pytest_asyncio
+from fastapi_canon import Composition, Feature
+from fastapi_canon.integrations.database import Database, Tables
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.features.session.infrastructure.orm import (
     PlaylistRow,
@@ -16,39 +16,35 @@ from backend.features.session.infrastructure.orm import (
 from backend.features.session.infrastructure.summary import (
     SqlSummaryQuery,
 )
-from backend.features.user.infrastructure.orm import UserRow
 
 _NOW = datetime(2026, 11, 24, 12, 0, tzinfo=UTC)
 _OWNER_ID = UUID(int=1)
 
 
-class _AsyncFacadeOverSyncSqlite:
-    def __init__(self, session: OrmSession) -> None:
-        self._session = session
-
-    async def execute(self, stmt: Any) -> Any:
-        return self._session.execute(stmt)
-
-
-@pytest.fixture
-def orm() -> OrmSession:
-    engine = create_engine("sqlite://")
-    tables = [UserRow, SessionRow, PlaylistRow, PlaylistTrackRow]
-    table_objects = [model.__table__ for model in tables]  # type: ignore[attr-defined] -- SQLModel adds __table__ to mapped classes.
-    SQLModel.metadata.create_all(engine, tables=table_objects)
-    session = OrmSession(engine)
-    session.add(UserRow(id=_OWNER_ID, name="Mathi", created_at=_NOW))
-    session.commit()
-    return session
+@pytest_asyncio.fixture
+async def orm() -> AsyncIterator[AsyncSession]:
+    feature = Feature(
+        name="session",
+        integrations=[Tables(SessionRow, PlaylistRow, PlaylistTrackRow)],
+    )
+    composition = Composition(features=[feature], integrations=[Database.for_test()])
+    async with composition.container() as container, container() as request:
+        yield await request.get(AsyncSession)
 
 
-def _deck(orm: OrmSession, *, number: int, covers: list[str | None]) -> UUID:
+def _deck(
+    orm: AsyncSession,
+    *,
+    number: int,
+    covers: list[str | None],
+    owner_id: UUID = _OWNER_ID,
+) -> UUID:
     deck_id = UUID(int=100 + number)
     orm.add(
         SessionRow(
             id=deck_id,
             title=f"Deck {number}",
-            owner_id=_OWNER_ID,
+            owner_id=owner_id,
             is_starred=False,
             created_at=_NOW,
             last_activity_at=_NOW + timedelta(minutes=number),
@@ -70,26 +66,42 @@ def _deck(orm: OrmSession, *, number: int, covers: list[str | None]) -> UUID:
                     created_at=_NOW,
                 )
             )
-    orm.commit()
     return deck_id
 
 
-def test_summaries_collect_up_to_four_distinct_covers_in_playlist_order(
-    orm: OrmSession,
+@pytest.mark.asyncio
+async def test_summaries_collect_up_to_four_distinct_covers_in_playlist_order(
+    orm: AsyncSession,
 ) -> None:
     covers = [None, "https://img/1", "https://img/1", "https://img/2"]
     covers += ["https://img/3", "https://img/4", "https://img/5"]
     mosaic = _deck(orm, number=1, covers=covers)
     single = _deck(orm, number=2, covers=["https://img/9"])
     empty = _deck(orm, number=3, covers=[])
-    query = SqlSummaryQuery(_AsyncFacadeOverSyncSqlite(orm))  # type: ignore[arg-type] -- The facade implements the execute call of this query.
+    await orm.flush()
+    query = SqlSummaryQuery(orm)
 
-    summaries = asyncio.run(
-        query.list_for_owner(owner_id=_OWNER_ID, limit=10, offset=0)
-    )
+    summaries = await query.list_for_owner(owner_id=_OWNER_ID, limit=10, offset=0)
 
     assert {summary.id: summary.cover_urls for summary in summaries} == {
         mosaic: ("https://img/1", "https://img/2", "https://img/3", "https://img/4"),
         single: ("https://img/9",),
         empty: (),
     }
+
+
+@pytest.mark.asyncio
+async def test_search_only_returns_matching_decks_for_the_owner(
+    orm: AsyncSession,
+) -> None:
+    matching = _deck(orm, number=1, covers=["https://img/1"])
+    _deck(orm, number=2, covers=[])
+    _deck(orm, number=10, covers=[], owner_id=UUID(int=2))
+    await orm.flush()
+    query = SqlSummaryQuery(orm)
+
+    summaries = await query.search_for_owner(
+        owner_id=_OWNER_ID, query=" deck 1 ", limit=10, offset=0
+    )
+
+    assert [summary.id for summary in summaries] == [matching]

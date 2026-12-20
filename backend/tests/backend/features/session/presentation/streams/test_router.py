@@ -35,7 +35,7 @@ from backend.features.session.domain import (
     SessionNotFoundError,
     SessionRepository,
 )
-from backend.features.session.presentation import SESSION_ERRORS, session_rpc_router
+from backend.features.session.presentation import SESSION_ERRORS, session_socket
 from backend.features.session.presentation.streams.events import (
     PlaylistPayload,
     SessionSnapshotPayload,
@@ -111,7 +111,7 @@ def _app(conversation: Provider, tokens: TokenIssuer | None = None) -> FastAPI:
 
     feature = Feature(
         name="session",
-        routers=[session_rpc_router],
+        sockets=[session_socket],
         errors=SESSION_ERRORS,
         providers=[Dependencies(), conversation],
     )
@@ -284,7 +284,8 @@ def test_undeclared_errors_end_the_stream_without_their_details(error) -> None:
 
     assert frames[-1]["complete"] is False
     assert frames[-1]["error"]["code"] == -32603
-    assert frames[-1]["error"]["data"]["problem"]["code"] == "internal_server_error"
+    assert frames[-1]["error"]["data"]["code"] == "internal_error"
+    assert "problem" not in frames[-1]["error"]["data"]
     assert "sensitive detail" not in str(frames[-1]["error"])
 
 

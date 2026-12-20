@@ -101,7 +101,7 @@ design into this file or the README of the library.
 Agent runs and Spotify exports are message streams on one authenticated
 WebSocket, `/api/v1/sessions/rpc`. A client opens a single socket and
 multiplexes every stream over it; each stream names its session in its params.
-The channel is declared with `fastapi-canon`'s `WebSocketChannel` (`namespace="session"`):
+The session feature registers a `WebSocket` with `default_namespace="session"`.
 
 | Stream | Params | Events |
 |---|---|---|
@@ -127,18 +127,19 @@ or expired credential returns 401. Both rejections appear in OpenRPC. The
 `expires_at` callback closes an open socket with `credentials_expired` when
 the access token expires. Params are validated when a stream opens (`invalid_params`). Canon ends a
 stream with `complete: true`, or with `complete: false` and the declared problem
-(`raises=`, reusing the HTTP `Error` declarations); undeclared failures become a
-generic internal error. Each message stream gets its own Dishka request scope,
-so a stream holds one transaction until it ends; cancelling it closes the
+(`raises=`, reusing the HTTP `Error` declarations). Undeclared failures return
+JSON-RPC error `-32603` with `data.code = "internal_error"` and no problem details.
+Each message stream gets its own Dishka request scope and holds one transaction
+until it ends. Cancelling it closes the
 application stream and cancels pending export tasks before the scope is
-released. Errors shared by all operations are declared once on the channel.
+released. Errors shared by all operations are declared once on the socket.
 Agent streams also declare missing tracks and playlist limits. A playlist that
 already exceeds the limit in storage indicates invalid persisted data. Only a
 change that would exceed the limit produces a public track limit conflict.
 
 The stream code lives in `src/backend/features/session/presentation/streams/`:
 
-- `router.py` declares the `session` channel and mounts it on `session_rpc_router`.
+- `router.py` declares `session_socket` with the origin and sign-in checks.
 - `schema.py` defines method and stream parameters.
 - `events.py` defines the event payloads using `Schema` and camelCase wire names.
 - `stream.py`, `mapper.py`, and `spotify_export.py` adapt application events and export progress.

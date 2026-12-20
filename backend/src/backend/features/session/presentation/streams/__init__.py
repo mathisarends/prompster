@@ -1,8 +1,5 @@
 from backend.features.session.presentation.streams.events import SessionStreamEvent
-from backend.features.session.presentation.streams.router import (
-    session_channel,
-    session_rpc_router,
-)
+from backend.features.session.presentation.streams.router import session_socket
 from backend.features.session.presentation.streams.spotify_export import (
     SpotifyExportEvent,
 )
@@ -10,6 +7,5 @@ from backend.features.session.presentation.streams.spotify_export import (
 __all__ = [
     "SessionStreamEvent",
     "SpotifyExportEvent",
-    "session_channel",
-    "session_rpc_router",
+    "session_socket",
 ]

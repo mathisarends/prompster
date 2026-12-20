@@ -15,6 +15,18 @@
 - Beim Start prüft die App, dass die Datenbank auf dem Stand der Revisionen ist,
   und startet sonst nicht. Migrationen laufen deshalb immer vor dem Backend.
 
+## Tabellen ohne Datenbankverbindung prüfen
+
+```bash
+uv run --package backend fastapi-canon db --config backend/pyproject.toml tables
+```
+
+Der Befehl zeigt für jede Tabelle das zuständige Feature und die Ziele ihrer
+Fremdschlüssel. Canon meldet doppelt registrierte Tabellen und fehlende
+Fremdschlüsselziele bereits beim Zusammenstellen des Schemas. Die CI gibt
+diese Liste vor der Migration aus. Der anschließende Befehl `check` vergleicht
+das migrierte PostgreSQL-Schema mit den Modellen.
+
 ## Migrationen ausführen
 
 Empfohlen (Compose, inkl. Retry/Recovery):
@@ -34,6 +46,8 @@ Oder alles zusammen starten (backend wartet auf erfolgreiche Migration):
    Features, z. B. `backend/src/backend/features/session/feature.py`).
 2. Revision erzeugen:
    uv run --package backend fastapi-canon db --config backend/pyproject.toml revision --autogenerate -m "describe_change"
+   Soll eine Tabelle entfallen, nach Prüfung für jede solche Tabelle
+   `--allow-drop-table <tabellenname>` an den Befehl anhängen.
 3. Generierte Datei prüfen/aufräumen. Die Revisions-ID im bisherigen Schema
    (`0041_describe_change`) im Dateinamen, in `revision` und `down_revision`
    nachziehen.
