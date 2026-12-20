@@ -1,6 +1,30 @@
+from contextlib import closing
+
+import pytest
+from fastapi.testclient import TestClient
 from fastapi_canon import export_contracts
 
 from backend.main import app
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("GET", "/api/v1/users/me"),
+        ("GET", "/api/v1/sessions"),
+        ("GET", "/api/v1/sessions/entries/kind/schema"),
+        ("GET", "/api/v1/spotify/search"),
+        ("GET", "/api/v1/auth/spotify/token"),
+        ("POST", "/api/v1/image-attachments"),
+    ],
+)
+def test_protected_routes_require_an_access_cookie(method: str, path: str) -> None:
+    with closing(TestClient(app)) as client:
+        response = client.request(method, path)
+
+    assert response.status_code == 401
+    assert response.headers["content-type"] == "application/problem+json"
+    assert response.json()["code"] == "authentication_required"
 
 
 def test_session_streams_are_served_over_one_websocket() -> None:

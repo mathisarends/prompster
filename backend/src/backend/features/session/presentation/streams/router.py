@@ -1,13 +1,17 @@
 from collections.abc import AsyncIterator
 
 from fastapi_canon import APIRouter, Inject
-from fastapi_canon.integrations.websockets import RpcChannel
+from fastapi_canon.integrations.websockets import WebSocketChannel
 
 from backend.features.auth.presentation.authentication import AUTHENTICATED_WEBSOCKET
 from backend.features.session.application import (
     Conversation,
     RunCommand,
     SpotifyExport,
+)
+from backend.features.session.presentation.attachments.mapper import (
+    to_session_image_attachment_references,
+    to_session_message_attachments,
 )
 from backend.features.session.presentation.errors import (
     INVALID_IMAGE_ATTACHMENT_ERROR,
@@ -20,17 +24,13 @@ from backend.features.session.presentation.errors import (
     SESSION_PLAYLIST_MISSING_SPOTIFY_TRACKS_ERROR,
     SESSION_RUN_IN_PROGRESS_ERROR,
 )
-from backend.features.session.presentation.mapper import (
-    to_session_image_attachment_references,
-    to_session_message_attachments,
-)
-from backend.features.session.presentation.schemas import (
+from backend.features.session.presentation.streams.events import SessionStreamEvent
+from backend.features.session.presentation.streams.schema import (
     CompleteOnboardingParams,
     ExportSpotifyParams,
     SendMessageParams,
     SessionRunParams,
 )
-from backend.features.session.presentation.streams.events import SessionStreamEvent
 from backend.features.session.presentation.streams.spotify_export import (
     SpotifyExportEvent,
     spotify_export_events,
@@ -44,7 +44,7 @@ _ERRORS_SHARED_BY_ALL_STREAMS = (
     SESSION_RUN_IN_PROGRESS_ERROR,
 )
 
-session_channel = RpcChannel(
+session_channel = WebSocketChannel(
     namespace="session",
     raises=_ERRORS_SHARED_BY_ALL_STREAMS,
 )

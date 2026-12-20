@@ -4,7 +4,7 @@ from backend.features.spotify.domain import (
     SearchResult,
     Track,
 )
-from backend.features.spotify.presentation.schemas import (
+from backend.features.spotify.presentation.schema import (
     SpotifyArtistResponse,
     SpotifyPlaylistResponse,
     SpotifyTrackResponse,

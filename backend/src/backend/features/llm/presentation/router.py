@@ -2,10 +2,8 @@ from fastapi import status
 from fastapi_canon import APIRouter, Inject
 
 from backend.features.llm.domain import LLMRegistry
-from backend.features.llm.presentation.schemas import (
-    LLMCapabilitiesResponse,
-    LLMDefaultsResponse,
-    LLMOptionResponse,
+from backend.features.llm.presentation.mapper import to_llm_options_response
+from backend.features.llm.presentation.schema import (
     LLMOptionsResponse,
 )
 
@@ -24,21 +22,4 @@ router = APIRouter(
 async def list_llm_options(
     registry: Inject[LLMRegistry],
 ) -> LLMOptionsResponse:
-    items = [
-        LLMOptionResponse(
-            id=model.id,
-            provider=model.provider,
-            label=model.presentation.label,
-            profile=model.presentation.profile,
-            capabilities=LLMCapabilitiesResponse(
-                temperature=model.capabilities.temperature,
-                reasoning_effort=list(model.capabilities.reasoning_effort),
-            ),
-            defaults=LLMDefaultsResponse(
-                reasoning_effort=model.defaults.reasoning_effort,
-            ),
-            is_default=model.id == registry.default_model.id,
-        )
-        for model in registry.available_models
-    ]
-    return LLMOptionsResponse(items=items)
+    return to_llm_options_response(registry)

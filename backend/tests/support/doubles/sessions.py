@@ -3,6 +3,8 @@ from uuid import UUID
 from backend.features.session.application import (
     MessageAttachmentStore,
     StoredAttachment,
+    Summary,
+    SummaryQuery,
 )
 from backend.features.session.domain import (
     Session,
@@ -97,3 +99,38 @@ class FakeMessageAttachmentStore(MessageAttachmentStore):
 
     async def delete_user_attachments(self, *, user_id: UUID) -> None:
         self.deleted_user_ids.append(user_id)
+
+
+class FakeSessionSummaryQuery(SummaryQuery):
+    def __init__(self, summaries: list[Summary]) -> None:
+        self._summaries = summaries
+        self.received_owner_id: UUID | None = None
+        self.received_query: str | None = None
+        self.received_limit: int | None = None
+        self.received_offset: int | None = None
+
+    async def list_for_owner(
+        self,
+        *,
+        owner_id: UUID,
+        limit: int,
+        offset: int,
+    ) -> list[Summary]:
+        self.received_owner_id = owner_id
+        self.received_limit = limit
+        self.received_offset = offset
+        return self._summaries
+
+    async def search_for_owner(
+        self,
+        *,
+        owner_id: UUID,
+        query: str,
+        limit: int,
+        offset: int,
+    ) -> list[Summary]:
+        self.received_owner_id = owner_id
+        self.received_query = query
+        self.received_limit = limit
+        self.received_offset = offset
+        return self._summaries

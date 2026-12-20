@@ -1,4 +1,4 @@
-from backend.features.oauth_connections.presentation.spotify_router import (
+from backend.features.oauth_connections.presentation.router import (
     spotify_oauth_router,
 )
 

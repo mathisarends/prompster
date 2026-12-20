@@ -8,7 +8,7 @@ from uuid import UUID
 import pytest
 from dishka import Provider, Scope, provide
 from fastapi import FastAPI
-from fastapi_canon import APIRouter, Composition, Feature
+from fastapi_canon import Composition, Feature
 from fastapi_canon.integrations.websockets.testing import (
     RpcTestClient,
     RpcTestConnectionClosed,
@@ -119,9 +119,7 @@ def _app(conversation: Provider, tokens: TokenIssuer | None = None) -> FastAPI:
         errors=SESSION_ERRORS,
         providers=[Dependencies(), authentication_of_http_requests, conversation],
     )
-    return Composition(
-        features=[feature], router_factory=lambda: APIRouter(prefix="/api/v1")
-    ).build(FastAPI())
+    return Composition(features=[feature], prefix="/api/v1").build(FastAPI())
 
 
 async def _frames_until_stream_ends(

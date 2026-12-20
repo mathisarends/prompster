@@ -3,24 +3,24 @@ from typing import Annotated
 from fastapi import File, UploadFile, status
 from fastapi_canon import APIRouter, Inject
 
-from backend.features.auth.presentation.authentication import AUTHENTICATED
 from backend.features.session.application import (
     ImageUpload,
-    MessageAttachmentStore,
     StashImage,
+)
+from backend.features.session.presentation.attachments.mapper import (
+    to_uploaded_image_response,
+)
+from backend.features.session.presentation.attachments.schema import (
+    UploadedImageAttachmentResponse,
 )
 from backend.features.session.presentation.errors import (
     INVALID_IMAGE_ATTACHMENT_ERROR,
-)
-from backend.features.session.presentation.schemas import (
-    UploadedImageAttachmentResponse,
 )
 from backend.shared.authentication import AuthenticatedUser
 
 image_attachment_router = APIRouter(
     prefix="/image-attachments",
     tags=["image-attachments"],
-    policy=AUTHENTICATED,
 )
 
 
@@ -34,7 +34,6 @@ image_attachment_router = APIRouter(
 async def upload_image_attachment(
     current_user: Inject[AuthenticatedUser],
     stash_image: Inject[StashImage],
-    attachment_store: Inject[MessageAttachmentStore],
     file: Annotated[UploadFile, File()],
 ) -> UploadedImageAttachmentResponse:
     content = await file.read()
@@ -46,15 +45,4 @@ async def upload_image_attachment(
             content=content,
         ),
     )
-    url = await attachment_store.create_signed_url(
-        storage_key=image.storage_key,
-        expires_in_seconds=900,
-    )
-    return UploadedImageAttachmentResponse(
-        id=image.id,
-        storage_key=image.storage_key,
-        url=url,
-        content_type=image.content_type,
-        file_name=image.file_name,
-        size_bytes=image.size_bytes,
-    )
+    return to_uploaded_image_response(image)

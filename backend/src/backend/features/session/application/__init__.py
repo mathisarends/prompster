@@ -1,3 +1,4 @@
+from backend.features.session.application.add_spotify_track import AddSpotifyTrack
 from backend.features.session.application.attachments import (
     ImageReference,
     ImageUpload,
@@ -80,6 +81,7 @@ from backend.features.session.application.service import Sessions
 __all__ = [
     "ActiveRun",
     "ActiveRuns",
+    "AddSpotifyTrack",
     "AssistantMessageCancelled",
     "AssistantMessageChunk",
     "AssistantMessageCompleted",

@@ -1,36 +1,15 @@
 import asyncio
 
 import pytest
+from doubles.spotify import FakeSpotifyTrackLookup
 
-from backend.features.spotify.application import SpotifySearch, SpotifySearchGateway
+from backend.features.spotify.application import SpotifySearch
 from backend.features.spotify.domain import (
     InvalidTrackUriError,
-    SearchResult,
-    SpotifySearchType,
     Track,
     TrackNotFoundError,
     TrackYearMissingError,
 )
-
-
-class _SpotifyTrackLookupStub(SpotifySearchGateway):
-    def __init__(self, track: Track | None) -> None:
-        self.track = track
-        self.received_track_id: str | None = None
-
-    async def search(
-        self,
-        *,
-        query: str,
-        limit: int = 20,
-        types: set[SpotifySearchType] | None = None,
-        requester_id: str | None = None,
-    ) -> SearchResult:
-        raise NotImplementedError
-
-    async def get_track_by_id(self, *, track_id: str) -> Track | None:
-        self.received_track_id = track_id
-        return self.track
 
 
 class TestSpotifyTrackLookup:
@@ -52,7 +31,7 @@ class TestSpotifyTrackLookup:
             artist="Muse",
             year=2006,
         )
-        gateway = _SpotifyTrackLookupStub(track)
+        gateway = FakeSpotifyTrackLookup(track)
         search = SpotifySearch(gateway=gateway)
 
         result = asyncio.run(search.get_track(spotify_uri=spotify_uri))
@@ -62,7 +41,7 @@ class TestSpotifyTrackLookup:
 
     @pytest.mark.parametrize("spotify_uri", ["", "spotify:album:album-id"])
     def test_get_track_rejects_invalid_uri(self, spotify_uri: str) -> None:
-        gateway = _SpotifyTrackLookupStub(None)
+        gateway = FakeSpotifyTrackLookup(None)
         search = SpotifySearch(gateway=gateway)
 
         with pytest.raises(InvalidTrackUriError):
@@ -71,7 +50,7 @@ class TestSpotifyTrackLookup:
         assert gateway.received_track_id is None
 
     def test_get_track_raises_when_track_does_not_exist(self) -> None:
-        gateway = _SpotifyTrackLookupStub(None)
+        gateway = FakeSpotifyTrackLookup(None)
         search = SpotifySearch(gateway=gateway)
 
         with pytest.raises(TrackNotFoundError):
@@ -80,7 +59,7 @@ class TestSpotifyTrackLookup:
         assert gateway.received_track_id == "missing"
 
     def test_get_track_raises_when_release_year_is_missing(self) -> None:
-        gateway = _SpotifyTrackLookupStub(
+        gateway = FakeSpotifyTrackLookup(
             Track(
                 id="track-id",
                 title="Starlight",

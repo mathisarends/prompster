@@ -9,12 +9,9 @@ from backend.features.user.infrastructure.orm import (
 )
 from backend.features.user.presentation import user_router
 
-_authenticated = APIRouter(policy=AUTHENTICATED)
-_authenticated.include_router(user_router)
-
 feature = Feature(
     name="user",
-    routers=[_authenticated],
+    routers=[APIRouter(requires=AUTHENTICATED, include=[user_router])],
     providers=[UserProvider],
     integrations=[Tables(UserRow, AuthIdentityRow)],
 )

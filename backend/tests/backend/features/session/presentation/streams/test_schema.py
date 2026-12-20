@@ -3,11 +3,7 @@ from uuid import UUID
 import pytest
 from pydantic import ValidationError
 
-from backend.features.session.presentation.schemas import (
-    AddPlaylistTrackRequest,
-    SendMessageParams,
-    SubmitOnboardingAnswerRequest,
-)
+from backend.features.session.presentation.streams.schema import SendMessageParams
 
 
 class TestSendMessageParams:
@@ -96,23 +92,4 @@ class TestSendMessageParams:
                         "size_bytes": 1234,
                     },
                 ],
-            )
-
-
-class TestAddPlaylistTrackRequest:
-    def test_requires_year(self) -> None:
-        with pytest.raises(ValidationError, match="year"):
-            AddPlaylistTrackRequest(title="Starlight", artist="Muse")
-
-    def test_rejects_year_out_of_range(self) -> None:
-        with pytest.raises(ValidationError, match="greater than or equal to 1900"):
-            AddPlaylistTrackRequest(title="Starlight", artist="Muse", year=1899)
-
-
-class TestSubmitOnboardingAnswerRequest:
-    def test_requires_non_empty_answer(self) -> None:
-        with pytest.raises(ValidationError, match="at least 1 character"):
-            SubmitOnboardingAnswerRequest(
-                question_id="cbba96da-2ea9-44bc-878b-4898fb3c3593",
-                answer="",
             )

@@ -3,7 +3,7 @@ from contextlib import aclosing
 
 from backend.features.session.application import Event
 from backend.features.session.presentation.streams.events import SessionStreamEvent
-from backend.features.session.presentation.streams.mappers import (
+from backend.features.session.presentation.streams.mapper import (
     to_session_stream_event,
 )
 

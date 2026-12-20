@@ -23,13 +23,13 @@ from backend.features.session.application import (
 from backend.features.session.domain import Playlist
 from backend.features.session.presentation.mapper import (
     to_entry_response,
-    to_playlist_track_response,
     to_tool_call_result_item_response,
     to_tool_call_sequence_response,
 )
-from backend.features.session.presentation.schemas import (
-    AssistantMessageEntryResponse,
+from backend.features.session.presentation.playlist.mapper import (
+    to_playlist_track_response,
 )
+from backend.features.session.presentation.schema import AssistantMessageEntryResponse
 from backend.features.session.presentation.streams.events import (
     AssistantMessageCancelledEvent,
     AssistantMessageChunkEvent,

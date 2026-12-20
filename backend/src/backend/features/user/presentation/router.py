@@ -3,7 +3,7 @@ from fastapi_canon import APIRouter, CanonResponse, Inject
 
 from backend.features.user.application import UserService
 from backend.features.user.presentation.mapper import to_user_me_response
-from backend.features.user.presentation.schemas import (
+from backend.features.user.presentation.schema import (
     UserDeleteInformationResponse,
     UserMeResponse,
 )
