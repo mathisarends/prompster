@@ -28,8 +28,6 @@ spotify_oauth_router = APIRouter(
 
 @spotify_oauth_router.get(
     "/connect",
-    response_model=None,
-    operation_id="spotify_connect",
     response=CanonResponse.empty(
         status=status.HTTP_307_TEMPORARY_REDIRECT,
         description="Redirect to Spotify authorization.",
@@ -53,12 +51,7 @@ async def spotify_connect(
     return response
 
 
-@spotify_oauth_router.delete(
-    "",
-    response_model=None,
-    operation_id="spotify_disconnect",
-    response=CanonResponse.empty(),
-)
+@spotify_oauth_router.delete("", response=CanonResponse.empty())
 async def spotify_disconnect(
     current_user: Inject[AuthenticatedUser],
     service: Inject[SpotifyOAuthConnectionService],
@@ -68,13 +61,10 @@ async def spotify_disconnect(
 
 @spotify_oauth_router.get(
     "/token",
-    response_model=SpotifyAccessTokenResponse,
-    status_code=status.HTTP_200_OK,
-    operation_id="spotify_get_access_token",
-    raises=(
+    raises=[
         SPOTIFY_CONNECTION_NOT_FOUND_ERROR,
         SPOTIFY_TOKEN_REVOKED_ERROR,
-    ),
+    ],
 )
 async def spotify_get_access_token(
     current_user: Inject[AuthenticatedUser],

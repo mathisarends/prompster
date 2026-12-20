@@ -44,6 +44,17 @@ HTTP endpoints. Shared entry models and mapping live one level above the
 groups so the session response and stream snapshots use the same wire format.
 Mirror these packages under `tests/backend/features/`.
 
+### HTTP routes
+
+Use the handler's return type as the response model and its name as the
+operation ID. Keep an explicit `operation_id` when the public ID differs.
+Omit the default HTTP 200 status and declare other statuses such as 201.
+For a 204 response, use `response=CanonResponse.empty()` and return `None`.
+
+Put shared errors in the narrowest router's `raises` list. For example,
+`/sessions/{session_id}` and its playlist routes share the session lookup
+and access errors. Listing and creating sessions do not inherit them.
+
 ### HTTP authentication
 
 `Composition(prefix="/api/v1")` mounts the API while health checks stay at the root.

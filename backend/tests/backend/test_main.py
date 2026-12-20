@@ -12,6 +12,8 @@ from backend.main import app
     [
         ("GET", "/api/v1/users/me"),
         ("GET", "/api/v1/sessions"),
+        ("POST", "/api/v1/sessions/00000000-0000-0000-0000-000000000001/star"),
+        ("GET", "/api/v1/sessions/00000000-0000-0000-0000-000000000001/playlist/pdf"),
         ("GET", "/api/v1/sessions/entries/kind/schema"),
         ("GET", "/api/v1/spotify/search"),
         ("GET", "/api/v1/auth/spotify/token"),
@@ -67,11 +69,21 @@ def test_compiles_canonical_success_response_contracts() -> None:
     assert pdf_responses["403"]["content"]["application/problem+json"]
     assert pdf_responses["400"]["content"]["application/problem+json"]
 
-    empty = paths["/api/v1/sessions/{session_id}"]["delete"]["responses"]["204"]
-    assert "content" not in empty
-
     redirect = paths["/api/v1/auth/google/login"]["get"]["responses"]["307"]
     assert "content" not in redirect
     assert "Location" in redirect["headers"]
 
     assert "x-fastapi-canon" not in str(document)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/v1/users/me",
+        "/api/v1/sessions/{session_id}",
+        "/api/v1/sessions/{session_id}/tracks/{track_id}",
+    ],
+)
+def test_delete_routes_declare_no_content(path: str) -> None:
+    responses = app.openapi()["paths"][path]["delete"]["responses"]
+    assert "content" not in responses["204"]
