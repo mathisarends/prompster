@@ -2,7 +2,7 @@ from fastapi import Response, status
 from fastapi.responses import RedirectResponse
 from fastapi_canon import APIRouter, CanonResponse, Inject
 
-from backend.features.auth.presentation.authentication import AUTHENTICATED
+from backend.features.auth.presentation.authentication import signed_in
 from backend.features.oauth_connections.application import (
     GetSpotifyAccessToken,
     SpotifyOAuthConnectionService,
@@ -22,7 +22,7 @@ from backend.shared.authentication import AuthenticatedUser
 spotify_oauth_router = APIRouter(
     prefix="/auth/spotify",
     tags=["spotify"],
-    requires=AUTHENTICATED,
+    requires=signed_in,
 )
 
 

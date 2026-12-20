@@ -5,19 +5,17 @@ from backend.features.auth.presentation.authentication.cookies import (
 from backend.features.auth.presentation.authentication.errors import (
     AUTHENTICATION_REQUIRED_ERROR,
 )
-from backend.features.auth.presentation.authentication.gate import AUTHENTICATED
-from backend.features.auth.presentation.authentication.http import (
-    AuthenticationProvider,
-)
-from backend.features.auth.presentation.authentication.websocket import (
-    AUTHENTICATED_WEBSOCKET,
+from backend.features.auth.presentation.authentication.gate import (
+    allowed_origin,
+    refreshing_session,
+    signed_in,
 )
 
 __all__ = [
-    "AUTHENTICATED",
-    "AUTHENTICATED_WEBSOCKET",
     "AUTHENTICATION_REQUIRED_ERROR",
     "AuthCookieSettings",
-    "AuthenticationProvider",
     "RefreshingUser",
+    "allowed_origin",
+    "refreshing_session",
+    "signed_in",
 ]

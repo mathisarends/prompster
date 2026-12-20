@@ -481,6 +481,72 @@
         "title": "PlaylistTrackAddedEvent",
         "type": "object"
       },
+      "PlaylistTrackLimitExceededProblem": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "playlist_track_limit_exceeded",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/playlist_track_limit_exceeded",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "PlaylistTrackLimitExceededProblem",
+        "type": "object",
+        "x-canon-problem": true
+      },
+      "PlaylistTrackNotFoundProblem": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "playlist_track_not_found",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/playlist_track_not_found",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "PlaylistTrackNotFoundProblem",
+        "type": "object",
+        "x-canon-problem": true
+      },
       "PlaylistTrackRemovedEvent": {
         "properties": {
           "playlistId": {
@@ -1970,15 +2036,6 @@
           },
           "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
           "x-rpckit-code": "session_access_denied"
-        },
-        {
-          "code": -32000,
-          "message": "Session is already running",
-          "x-canon-problem-schema": {
-            "$ref": "#/components/schemas/SessionRunInProgressProblem"
-          },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_in_progress",
-          "x-rpckit-code": "session_run_in_progress"
         }
       ],
       "name": "session.stop_run",
@@ -2010,6 +2067,18 @@
               "default": "{baseUrl}"
             }
           },
+          "x-canon-handshake-errors": [
+            {
+              "code": "forbidden_origin",
+              "status": 403,
+              "title": "Forbidden origin"
+            },
+            {
+              "code": "authentication_required",
+              "status": 401,
+              "title": "Authentication required"
+            }
+          ],
           "x-rpckit-transport": {
             "frameType": "text",
             "messageEncoding": "json",
@@ -2045,15 +2114,6 @@
           },
           "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
           "x-rpckit-code": "session_access_denied"
-        },
-        {
-          "code": -32000,
-          "message": "Session is already running",
-          "x-canon-problem-schema": {
-            "$ref": "#/components/schemas/SessionRunInProgressProblem"
-          },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_in_progress",
-          "x-rpckit-code": "session_run_in_progress"
         }
       ],
       "name": "session.pause_run",
@@ -2085,6 +2145,18 @@
               "default": "{baseUrl}"
             }
           },
+          "x-canon-handshake-errors": [
+            {
+              "code": "forbidden_origin",
+              "status": 403,
+              "title": "Forbidden origin"
+            },
+            {
+              "code": "authentication_required",
+              "status": 401,
+              "title": "Authentication required"
+            }
+          ],
           "x-rpckit-transport": {
             "frameType": "text",
             "messageEncoding": "json",
@@ -2119,15 +2191,6 @@
           },
           "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
           "x-rpckit-code": "session_access_denied"
-        },
-        {
-          "code": -32000,
-          "message": "Session is already running",
-          "x-canon-problem-schema": {
-            "$ref": "#/components/schemas/SessionRunInProgressProblem"
-          },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_in_progress",
-          "x-rpckit-code": "session_run_in_progress"
         }
       ],
       "name": "session.resume_run",
@@ -2159,6 +2222,18 @@
               "default": "{baseUrl}"
             }
           },
+          "x-canon-handshake-errors": [
+            {
+              "code": "forbidden_origin",
+              "status": 403,
+              "title": "Forbidden origin"
+            },
+            {
+              "code": "authentication_required",
+              "status": 401,
+              "title": "Authentication required"
+            }
+          ],
           "x-rpckit-transport": {
             "frameType": "text",
             "messageEncoding": "json",
@@ -2186,6 +2261,18 @@
           "default": "{baseUrl}"
         }
       },
+      "x-canon-handshake-errors": [
+        {
+          "code": "forbidden_origin",
+          "status": 403,
+          "title": "Forbidden origin"
+        },
+        {
+          "code": "authentication_required",
+          "status": 401,
+          "title": "Authentication required"
+        }
+      ],
       "x-rpckit-transport": {
         "frameType": "text",
         "messageEncoding": "json",
@@ -2262,15 +2349,6 @@
         },
         {
           "code": -32000,
-          "message": "Session is already running",
-          "x-canon-problem-schema": {
-            "$ref": "#/components/schemas/SessionRunInProgressProblem"
-          },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_in_progress",
-          "x-rpckit-code": "session_run_in_progress"
-        },
-        {
-          "code": -32000,
           "message": "Pending tool calls exist",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/PendingToolCallsProblem"
@@ -2286,6 +2364,33 @@
           },
           "x-canon-problem-type": "https://api.prompster.dev/problems/invalid_image_attachment",
           "x-rpckit-code": "invalid_image_attachment"
+        },
+        {
+          "code": -32000,
+          "message": "Session is already running",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionRunInProgressProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_in_progress",
+          "x-rpckit-code": "session_run_in_progress"
+        },
+        {
+          "code": -32000,
+          "message": "Playlist track limit exceeded",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/PlaylistTrackLimitExceededProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/playlist_track_limit_exceeded",
+          "x-rpckit-code": "playlist_track_limit_exceeded"
+        },
+        {
+          "code": -32000,
+          "message": "Playlist track not found",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/PlaylistTrackNotFoundProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/playlist_track_not_found",
+          "x-rpckit-code": "playlist_track_not_found"
         }
       ],
       "id": "streamId",
@@ -2394,6 +2499,18 @@
               "default": "{baseUrl}"
             }
           },
+          "x-canon-handshake-errors": [
+            {
+              "code": "forbidden_origin",
+              "status": 403,
+              "title": "Forbidden origin"
+            },
+            {
+              "code": "authentication_required",
+              "status": 401,
+              "title": "Authentication required"
+            }
+          ],
           "x-rpckit-transport": {
             "frameType": "text",
             "messageEncoding": "json",
@@ -2428,6 +2545,15 @@
         },
         {
           "code": -32000,
+          "message": "Invalid session phase transition",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/InvalidSessionPhaseTransitionProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/invalid_session_phase_transition",
+          "x-rpckit-code": "invalid_session_phase_transition"
+        },
+        {
+          "code": -32000,
           "message": "Session is already running",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionRunInProgressProblem"
@@ -2437,12 +2563,21 @@
         },
         {
           "code": -32000,
-          "message": "Invalid session phase transition",
+          "message": "Playlist track limit exceeded",
           "x-canon-problem-schema": {
-            "$ref": "#/components/schemas/InvalidSessionPhaseTransitionProblem"
+            "$ref": "#/components/schemas/PlaylistTrackLimitExceededProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/invalid_session_phase_transition",
-          "x-rpckit-code": "invalid_session_phase_transition"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/playlist_track_limit_exceeded",
+          "x-rpckit-code": "playlist_track_limit_exceeded"
+        },
+        {
+          "code": -32000,
+          "message": "Playlist track not found",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/PlaylistTrackNotFoundProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/playlist_track_not_found",
+          "x-rpckit-code": "playlist_track_not_found"
         }
       ],
       "id": "streamId",
@@ -2551,6 +2686,18 @@
               "default": "{baseUrl}"
             }
           },
+          "x-canon-handshake-errors": [
+            {
+              "code": "forbidden_origin",
+              "status": 403,
+              "title": "Forbidden origin"
+            },
+            {
+              "code": "authentication_required",
+              "status": 401,
+              "title": "Authentication required"
+            }
+          ],
           "x-rpckit-transport": {
             "frameType": "text",
             "messageEncoding": "json",
@@ -2582,15 +2729,6 @@
           },
           "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
           "x-rpckit-code": "session_access_denied"
-        },
-        {
-          "code": -32000,
-          "message": "Session is already running",
-          "x-canon-problem-schema": {
-            "$ref": "#/components/schemas/SessionRunInProgressProblem"
-          },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_in_progress",
-          "x-rpckit-code": "session_run_in_progress"
         },
         {
           "code": -32000,
@@ -2658,6 +2796,18 @@
               "default": "{baseUrl}"
             }
           },
+          "x-canon-handshake-errors": [
+            {
+              "code": "forbidden_origin",
+              "status": 403,
+              "title": "Forbidden origin"
+            },
+            {
+              "code": "authentication_required",
+              "status": 401,
+              "title": "Authentication required"
+            }
+          ],
           "x-rpckit-transport": {
             "frameType": "text",
             "messageEncoding": "json",

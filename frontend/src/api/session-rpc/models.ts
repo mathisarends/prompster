@@ -117,6 +117,24 @@ export type PlaylistTrackAddedEvent = {
   track: PlaylistTrackResponse;
 };
 
+export type PlaylistTrackLimitExceededProblem = {
+  type: "https://api.prompster.dev/problems/playlist_track_limit_exceeded";
+  code: "playlist_track_limit_exceeded";
+  detail?: string;
+  instance?: string;
+  title: string;
+  [key: string]: unknown;
+};
+
+export type PlaylistTrackNotFoundProblem = {
+  type: "https://api.prompster.dev/problems/playlist_track_not_found";
+  code: "playlist_track_not_found";
+  detail?: string;
+  instance?: string;
+  title: string;
+  [key: string]: unknown;
+};
+
 export type PlaylistTrackRemovedEvent = {
   type: "playlist.track_removed";
   playlistId: string;

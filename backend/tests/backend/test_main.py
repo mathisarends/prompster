@@ -1,9 +1,11 @@
+import logging
 from contextlib import closing
 
 import pytest
 from fastapi.testclient import TestClient
 from fastapi_canon import export_contracts
 
+from backend.env import EnvSettings
 from backend.main import app
 
 
@@ -29,6 +31,31 @@ def test_protected_routes_require_an_access_cookie(method: str, path: str) -> No
     assert response.json()["code"] == "authentication_required"
 
 
+def test_access_logs_correlate_problems_without_logging_credentials(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.INFO, logger="fastapi_canon.access")
+    with closing(TestClient(app)) as client:
+        response = client.get(
+            "/api/v1/sessions?q=private-search",
+            headers={
+                "origin": EnvSettings().frontend_base_url,
+                "cookie": "access_token=invalid-credential",
+            },
+        )
+
+    assert response.status_code == 401
+    assert "X-Request-ID" in response.headers["access-control-expose-headers"]
+    [access] = [
+        record for record in caplog.records if record.name == "fastapi_canon.access"
+    ]
+    assert access.request_id == response.headers["x-request-id"]
+    assert access.problem_code == "authentication_required"
+    assert access.route == "/api/v1/sessions"
+    assert "invalid-credential" not in str(vars(access))
+    assert "private-search" not in str(vars(access))
+
+
 def test_session_streams_are_served_over_one_websocket() -> None:
     openrpc = export_contracts(app, kinds=("openrpc",)).openrpc
     cancels = {stream["cancel"] for stream in openrpc["x-rpc-streams"]}
@@ -36,6 +63,11 @@ def test_session_streams_are_served_over_one_websocket() -> None:
     assert [server["url"] for server in openrpc["servers"]] == [
         "{baseUrl}/api/v1/sessions/rpc"
     ]
+    handshake_errors = openrpc["servers"][0]["x-canon-handshake-errors"]
+    assert {problem["status"]: problem["code"] for problem in handshake_errors} == {
+        401: "authentication_required",
+        403: "forbidden_origin",
+    }
     assert cancels == {
         "session.send_message.cancel",
         "session.complete_onboarding.cancel",

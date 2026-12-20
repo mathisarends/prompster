@@ -1,5 +1,3 @@
-import logging
-
 import pytest
 from pydantic import ValidationError
 
@@ -28,12 +26,12 @@ class TestLoggingLevelSettings:
     def test_dev_uses_debug_log_level_by_default(self) -> None:
         settings = LoggingLevelSettings(env="dev", log_level=None, _env_file=None)
 
-        assert settings.effective_log_level == logging.DEBUG
+        assert settings.effective_log_level == "DEBUG"
 
     def test_prod_uses_info_log_level_by_default(self) -> None:
         settings = LoggingLevelSettings(env="prod", log_level=None, _env_file=None)
 
-        assert settings.effective_log_level == logging.INFO
+        assert settings.effective_log_level == "INFO"
 
     def test_log_level_can_be_overridden_from_environment(
         self,
@@ -43,7 +41,7 @@ class TestLoggingLevelSettings:
 
         settings = LoggingLevelSettings(_env_file=None)
 
-        assert settings.effective_log_level == logging.WARNING
+        assert settings.effective_log_level == "WARNING"
 
     def test_invalid_log_level_is_rejected(self) -> None:
         with pytest.raises(ValidationError):
@@ -52,4 +50,4 @@ class TestLoggingLevelSettings:
     def test_empty_log_level_uses_environment_default(self) -> None:
         settings = LoggingLevelSettings(env="prod", log_level="   ", _env_file=None)
 
-        assert settings.effective_log_level == logging.INFO
+        assert settings.effective_log_level == "INFO"

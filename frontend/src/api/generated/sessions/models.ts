@@ -302,6 +302,71 @@ export interface InvalidSessionPhaseTransitionProblem {
   [key: string]: unknown;
 }
 
+/**
+ * RFC 9457 Problem Details with a stable application code.
+ */
+export interface PlaylistTrackNotFoundProblem {
+  type: "https://api.prompster.dev/problems/playlist_track_not_found";
+  title: string;
+  status: 404;
+  code: "playlist_track_not_found";
+  detail?: string;
+  instance?: string;
+  [key: string]: unknown;
+}
+
+/**
+ * RFC 9457 Problem Details with a stable application code.
+ */
+export interface UserCurationEventNotFoundProblem {
+  type: "https://api.prompster.dev/problems/user_curation_event_not_found";
+  title: string;
+  status: 404;
+  code: "user_curation_event_not_found";
+  detail?: string;
+  instance?: string;
+  [key: string]: unknown;
+}
+
+/**
+ * RFC 9457 Problem Details with a stable application code.
+ */
+export interface PlaylistTrackLimitExceededProblem {
+  type: "https://api.prompster.dev/problems/playlist_track_limit_exceeded";
+  title: string;
+  status: 409;
+  code: "playlist_track_limit_exceeded";
+  detail?: string;
+  instance?: string;
+  [key: string]: unknown;
+}
+
+/**
+ * RFC 9457 Problem Details with a stable application code.
+ */
+export interface UserCurationEventAlreadyConsumedProblem {
+  type: "https://api.prompster.dev/problems/user_curation_event_already_consumed";
+  title: string;
+  status: 409;
+  code: "user_curation_event_already_consumed";
+  detail?: string;
+  instance?: string;
+  [key: string]: unknown;
+}
+
+/**
+ * RFC 9457 Problem Details with a stable application code.
+ */
+export interface UserCurationEventMissingTrackYearProblem {
+  type: "https://api.prompster.dev/problems/user_curation_event_missing_track_year";
+  title: string;
+  status: 409;
+  code: "user_curation_event_missing_track_year";
+  detail?: string;
+  instance?: string;
+  [key: string]: unknown;
+}
+
 export interface AddPlaylistTrackRequest {
   /**
    * @minLength 1
@@ -320,19 +385,6 @@ export interface AddPlaylistTrackRequest {
   year: number;
   spotifyUri?: string | null;
   coverUrl?: string | null;
-}
-
-/**
- * RFC 9457 Problem Details with a stable application code.
- */
-export interface PlaylistTrackLimitExceededProblem {
-  type: "https://api.prompster.dev/problems/playlist_track_limit_exceeded";
-  title: string;
-  status: 409;
-  code: "playlist_track_limit_exceeded";
-  detail?: string;
-  instance?: string;
-  [key: string]: unknown;
 }
 
 export interface AddSpotifyPlaylistTrackRequest {
@@ -377,58 +429,6 @@ export interface SpotifyTrackYearMissingProblem {
   title: string;
   status: 409;
   code: "spotify_track_year_missing";
-  detail?: string;
-  instance?: string;
-  [key: string]: unknown;
-}
-
-/**
- * RFC 9457 Problem Details with a stable application code.
- */
-export interface PlaylistTrackNotFoundProblem {
-  type: "https://api.prompster.dev/problems/playlist_track_not_found";
-  title: string;
-  status: 404;
-  code: "playlist_track_not_found";
-  detail?: string;
-  instance?: string;
-  [key: string]: unknown;
-}
-
-/**
- * RFC 9457 Problem Details with a stable application code.
- */
-export interface UserCurationEventNotFoundProblem {
-  type: "https://api.prompster.dev/problems/user_curation_event_not_found";
-  title: string;
-  status: 404;
-  code: "user_curation_event_not_found";
-  detail?: string;
-  instance?: string;
-  [key: string]: unknown;
-}
-
-/**
- * RFC 9457 Problem Details with a stable application code.
- */
-export interface UserCurationEventAlreadyConsumedProblem {
-  type: "https://api.prompster.dev/problems/user_curation_event_already_consumed";
-  title: string;
-  status: 409;
-  code: "user_curation_event_already_consumed";
-  detail?: string;
-  instance?: string;
-  [key: string]: unknown;
-}
-
-/**
- * RFC 9457 Problem Details with a stable application code.
- */
-export interface UserCurationEventMissingTrackYearProblem {
-  type: "https://api.prompster.dev/problems/user_curation_event_missing_track_year";
-  title: string;
-  status: 409;
-  code: "user_curation_event_missing_track_year";
   detail?: string;
   instance?: string;
   [key: string]: unknown;

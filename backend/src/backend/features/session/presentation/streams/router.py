@@ -1,9 +1,8 @@
 from collections.abc import AsyncIterator
 
-from fastapi_canon import APIRouter, Inject
-from fastapi_canon.integrations.websockets import WebSocketChannel
+from fastapi_canon import APIRouter, Inject, WebSocketChannel
 
-from backend.features.auth.presentation.authentication import AUTHENTICATED_WEBSOCKET
+from backend.features.auth.presentation.authentication import allowed_origin, signed_in
 from backend.features.session.application import (
     Conversation,
     RunCommand,
@@ -17,6 +16,8 @@ from backend.features.session.presentation.errors import (
     INVALID_IMAGE_ATTACHMENT_ERROR,
     INVALID_SESSION_PHASE_TRANSITION_ERROR,
     PENDING_TOOL_CALLS_ERROR,
+    PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
+    PLAYLIST_TRACK_NOT_FOUND_ERROR,
     SESSION_ACCESS_DENIED_ERROR,
     SESSION_EXPORT_REQUIRES_SPOTIFY_CONNECTION_ERROR,
     SESSION_NOT_FOUND_ERROR,
@@ -38,15 +39,15 @@ from backend.features.session.presentation.streams.spotify_export import (
 from backend.features.session.presentation.streams.stream import session_events
 from backend.shared.authentication import AuthenticatedUser
 
-_ERRORS_SHARED_BY_ALL_STREAMS = (
-    SESSION_NOT_FOUND_ERROR,
-    SESSION_ACCESS_DENIED_ERROR,
+_AGENT_RUN_ERRORS = (
     SESSION_RUN_IN_PROGRESS_ERROR,
+    PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
+    PLAYLIST_TRACK_NOT_FOUND_ERROR,
 )
 
 session_channel = WebSocketChannel(
     namespace="session",
-    raises=_ERRORS_SHARED_BY_ALL_STREAMS,
+    raises=(SESSION_NOT_FOUND_ERROR, SESSION_ACCESS_DENIED_ERROR),
 )
 
 
@@ -55,6 +56,7 @@ session_channel = WebSocketChannel(
     raises=(
         PENDING_TOOL_CALLS_ERROR,
         INVALID_IMAGE_ATTACHMENT_ERROR,
+        *_AGENT_RUN_ERRORS,
     ),
 )
 async def send_message(
@@ -78,7 +80,10 @@ async def send_message(
 
 @session_channel.stream(
     summary="Complete onboarding and stream the resulting session updates.",
-    raises=(INVALID_SESSION_PHASE_TRANSITION_ERROR,),
+    raises=(
+        INVALID_SESSION_PHASE_TRANSITION_ERROR,
+        *_AGENT_RUN_ERRORS,
+    ),
 )
 async def complete_onboarding(
     params: CompleteOnboardingParams,
@@ -159,7 +164,7 @@ async def resume_run(
 session_rpc_router = APIRouter(
     prefix="/sessions",
     tags=["session-rpc"],
-    websocket_policy=AUTHENTICATED_WEBSOCKET,
+    requires=[allowed_origin, signed_in],
 )
 session_rpc_router.include_channel(
     session_channel,

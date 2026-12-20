@@ -8,11 +8,11 @@ from fastapi.testclient import TestClient
 from fastapi_canon import APIRouter, Composition, Feature, Inject
 
 from backend.features.auth.presentation.authentication import (
-    AUTHENTICATED,
     AUTHENTICATION_REQUIRED_ERROR,
     AuthCookieSettings,
-    AuthenticationProvider,
     RefreshingUser,
+    refreshing_session,
+    signed_in,
 )
 from backend.shared.authentication import (
     AuthenticatedUser,
@@ -25,7 +25,7 @@ from backend.shared.authentication import (
 _USER_ID = UUID(int=7)
 _EXPIRES_AT = datetime(2100, 1, 1, tzinfo=UTC)
 
-guarded = APIRouter(requires=AUTHENTICATED)
+guarded = APIRouter(requires=signed_in)
 open_router = APIRouter()
 
 
@@ -39,7 +39,7 @@ async def ping() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@open_router.get("/refresh")
+@open_router.get("/refresh", requires=refreshing_session)
 async def refresh(user: Inject[RefreshingUser]) -> dict[str, str]:
     return {"id": str(user.id)}
 
@@ -61,7 +61,7 @@ def _client(tokens: TokenIssuer) -> TestClient:
         name="probe",
         routers=[guarded, open_router],
         errors=[AUTHENTICATION_REQUIRED_ERROR],
-        providers=[Settings(), AuthenticationProvider()],
+        providers=[Settings()],
     )
     return TestClient(Composition(features=[feature]).build(FastAPI()))
 
@@ -104,6 +104,16 @@ def test_rejects_an_expired_access_cookie() -> None:
         response = client.get("/me", headers={"cookie": "access=token"})
 
     assert response.status_code == 401
+
+
+def test_access_cookie_cannot_refresh_a_session() -> None:
+    tokens = _tokens()
+    with _client(tokens) as client:
+        response = client.get("/refresh", headers={"cookie": "access=token"})
+
+    assert response.status_code == 401
+    assert response.json()["code"] == "authentication_required"
+    tokens.validate.assert_not_called()
 
 
 def test_injects_the_user_of_the_refresh_cookie() -> None:
