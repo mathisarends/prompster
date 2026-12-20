@@ -1,4 +1,3 @@
-from fastapi import Response, status
 from fastapi_canon import APIRouter, CanonResponse, Inject
 
 from backend.features.user.application import UserService
@@ -15,12 +14,7 @@ user_router = APIRouter(
 )
 
 
-@user_router.get(
-    "/me",
-    response_model=UserMeResponse,
-    status_code=status.HTTP_200_OK,
-    operation_id="get_me",
-)
+@user_router.get("/me")
 async def get_me(
     current_user: Inject[AuthenticatedUser],
     service: Inject[UserService],
@@ -29,12 +23,7 @@ async def get_me(
     return to_user_me_response(user=user)
 
 
-@user_router.get(
-    "/me/delete-information",
-    response_model=UserDeleteInformationResponse,
-    status_code=status.HTTP_200_OK,
-    operation_id="get_delete_information",
-)
+@user_router.get("/me/delete-information")
 async def get_delete_information(
     current_user: Inject[AuthenticatedUser],
     service: Inject[UserService],
@@ -45,15 +34,9 @@ async def get_delete_information(
     )
 
 
-@user_router.delete(
-    "/me",
-    response_model=None,
-    operation_id="delete_me",
-    response=CanonResponse.empty(),
-)
+@user_router.delete("/me", response=CanonResponse.empty())
 async def delete_me(
     current_user: Inject[AuthenticatedUser],
     service: Inject[UserService],
-) -> Response:
+) -> None:
     await service.delete_me(user_id=current_user.id)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import Query, Response, status
+from fastapi import Query, status
 from fastapi_canon import APIRouter, CanonResponse, Inject
 
 from backend.features.session.application import (
@@ -16,6 +16,7 @@ from backend.features.session.presentation.errors import (
     USER_CURATION_EVENT_MISSING_TRACK_YEAR_ERROR,
     USER_CURATION_EVENT_NOT_FOUND_ERROR,
 )
+from backend.features.session.presentation.playlist.router import playlist_router
 from backend.features.session.presentation.schema import (
     EntryKindSchema,
     SessionResponse,
@@ -37,12 +38,7 @@ sessions_router = APIRouter(
 )
 
 
-@sessions_router.get(
-    "",
-    response_model=SessionSummaryListResponse,
-    status_code=status.HTTP_200_OK,
-    operation_id="list_sessions",
-)
+@sessions_router.get("")
 async def list_sessions(
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
@@ -60,16 +56,27 @@ async def list_sessions(
     return to_session_summary_list_response(items)
 
 
-@sessions_router.get(
-    "/{session_id}",
-    response_model=SessionResponse,
-    status_code=status.HTTP_200_OK,
-    operation_id="get_session",
-    raises=(
-        SESSION_NOT_FOUND_ERROR,
-        SESSION_ACCESS_DENIED_ERROR,
-    ),
+@sessions_router.post("", status_code=status.HTTP_201_CREATED)
+async def create_session(
+    current_user: Inject[AuthenticatedUser],
+    service: Inject[Sessions],
+    resolve_image_urls: Inject[ResolveImageUrls],
+) -> SessionResponse:
+    session = await service.create(
+        owner_id=current_user.id,
+    )
+    return await present_session(session, resolve_image_urls)
+
+
+session_router = APIRouter(
+    prefix="/sessions/{session_id}",
+    tags=["sessions"],
+    raises=[SESSION_NOT_FOUND_ERROR, SESSION_ACCESS_DENIED_ERROR],
+    include=[playlist_router],
 )
+
+
+@session_router.get("", operation_id="get_session")
 async def get_session_by_id(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
@@ -83,33 +90,8 @@ async def get_session_by_id(
     return await present_session(session, resolve_image_urls)
 
 
-@sessions_router.post(
-    "",
-    response_model=SessionResponse,
-    status_code=status.HTTP_201_CREATED,
-    operation_id="create_session",
-)
-async def create_session(
-    current_user: Inject[AuthenticatedUser],
-    service: Inject[Sessions],
-    resolve_image_urls: Inject[ResolveImageUrls],
-) -> SessionResponse:
-    session = await service.create(
-        owner_id=current_user.id,
-    )
-    return await present_session(session, resolve_image_urls)
-
-
-@sessions_router.post(
-    "/{session_id}/onboarding-answer",
-    response_model=SessionResponse,
-    status_code=status.HTTP_200_OK,
-    operation_id="submit_onboarding_answer",
-    raises=(
-        SESSION_NOT_FOUND_ERROR,
-        SESSION_ACCESS_DENIED_ERROR,
-        INVALID_SESSION_PHASE_TRANSITION_ERROR,
-    ),
+@session_router.post(
+    "/onboarding-answer", raises=[INVALID_SESSION_PHASE_TRANSITION_ERROR]
 )
 async def submit_onboarding_answer(
     session_id: UUID,
@@ -128,16 +110,7 @@ async def submit_onboarding_answer(
     return await present_session(session, resolve_image_urls)
 
 
-@sessions_router.patch(
-    "/{session_id}",
-    response_model=SessionResponse,
-    status_code=status.HTTP_200_OK,
-    operation_id="update_session",
-    raises=(
-        SESSION_NOT_FOUND_ERROR,
-        SESSION_ACCESS_DENIED_ERROR,
-    ),
-)
+@session_router.patch("")
 async def update_session(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
@@ -153,16 +126,7 @@ async def update_session(
     return await present_session(session, resolve_image_urls)
 
 
-@sessions_router.post(
-    "/{session_id}/star",
-    response_model=SessionResponse,
-    status_code=status.HTTP_200_OK,
-    operation_id="star_session",
-    raises=(
-        SESSION_NOT_FOUND_ERROR,
-        SESSION_ACCESS_DENIED_ERROR,
-    ),
-)
+@session_router.post("/star")
 async def star_session(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
@@ -176,16 +140,7 @@ async def star_session(
     return await present_session(session, resolve_image_urls)
 
 
-@sessions_router.post(
-    "/{session_id}/unstar",
-    response_model=SessionResponse,
-    status_code=status.HTTP_200_OK,
-    operation_id="unstar_session",
-    raises=(
-        SESSION_NOT_FOUND_ERROR,
-        SESSION_ACCESS_DENIED_ERROR,
-    ),
-)
+@session_router.post("/unstar")
 async def unstar_session(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
@@ -199,36 +154,23 @@ async def unstar_session(
     return await present_session(session, resolve_image_urls)
 
 
-@sessions_router.delete(
-    "/{session_id}",
-    operation_id="delete_session",
-    raises=(
-        SESSION_NOT_FOUND_ERROR,
-        SESSION_ACCESS_DENIED_ERROR,
-    ),
-    response=CanonResponse.empty(),
-)
+@session_router.delete("", response=CanonResponse.empty())
 async def delete_session(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
-) -> Response:
+) -> None:
     await service.delete(session_id=session_id, user_id=current_user.id)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@sessions_router.post(
-    "/{session_id}/curation-events/{event_id}/restore",
-    response_model=SessionResponse,
-    status_code=status.HTTP_200_OK,
+@session_router.post(
+    "/curation-events/{event_id}/restore",
     operation_id="restore_user_curation_event",
-    raises=(
-        SESSION_NOT_FOUND_ERROR,
-        SESSION_ACCESS_DENIED_ERROR,
+    raises=[
         USER_CURATION_EVENT_NOT_FOUND_ERROR,
         USER_CURATION_EVENT_ALREADY_CONSUMED_ERROR,
         USER_CURATION_EVENT_MISSING_TRACK_YEAR_ERROR,
-    ),
+    ],
 )
 async def restore_session_user_curation_event(
     session_id: UUID,
@@ -251,11 +193,6 @@ session_schema_router = APIRouter(
 )
 
 
-@session_schema_router.get(
-    "/entries/kind/schema",
-    response_model=EntryKindSchema,
-    status_code=status.HTTP_200_OK,
-    operation_id="get_session_entry_kind_schema",
-)
+@session_schema_router.get("/entries/kind/schema")
 async def get_session_entry_kind_schema() -> EntryKindSchema:
     return EntryKindSchema("user_message")

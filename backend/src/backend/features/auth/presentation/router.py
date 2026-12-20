@@ -31,8 +31,6 @@ auth_router = APIRouter(
 
 @auth_router.get(
     "/google/login",
-    response_model=None,
-    operation_id="google_login",
     response=CanonResponse.empty(
         status=status.HTTP_307_TEMPORARY_REDIRECT,
         description="Redirect to Google authorization.",
@@ -56,12 +54,7 @@ async def google_login(
     return redirect_response
 
 
-@auth_router.get(
-    "/google/callback",
-    response_model=None,
-    operation_id="google_callback",
-    include_in_schema=False,
-)
+@auth_router.get("/google/callback", include_in_schema=False)
 async def google_callback(
     request: Request,
     google_auth_flow: Inject[GoogleOAuthFlow],
@@ -97,8 +90,6 @@ async def google_callback(
 
 @auth_router.get(
     "/spotify/login",
-    response_model=None,
-    operation_id="spotify_login",
     response=CanonResponse.empty(
         status=status.HTTP_307_TEMPORARY_REDIRECT,
         description="Redirect to Spotify authorization.",
@@ -122,12 +113,7 @@ async def spotify_login(
     return redirect_response
 
 
-@auth_router.get(
-    "/spotify/callback",
-    response_model=None,
-    operation_id="spotify_login_callback",
-    include_in_schema=False,
-)
+@auth_router.get("/spotify/callback", include_in_schema=False)
 async def spotify_login_callback(
     request: Request,
     spotify_oauth_flow: Inject[SpotifyOAuthFlow],
@@ -164,12 +150,7 @@ async def spotify_login_callback(
     return response
 
 
-@auth_router.post(
-    "/logout",
-    response_model=None,
-    operation_id="logout",
-    response=CanonResponse.empty(),
-)
+@auth_router.post("/logout", response=CanonResponse.empty())
 async def logout(
     response: Response,
     auth_cookies: Inject[AuthCookies],
@@ -179,13 +160,11 @@ async def logout(
 
 @auth_router.post(
     "/refresh",
-    response_model=None,
-    operation_id="refresh",
-    raises=(
+    raises=[
         AUTHENTICATION_REQUIRED_ERROR,
         SESSION_EXPIRED_ERROR,
         SESSION_INVALID_ERROR,
-    ),
+    ],
     response=CanonResponse.empty(),
 )
 async def refresh(

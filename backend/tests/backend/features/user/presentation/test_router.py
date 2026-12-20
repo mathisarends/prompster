@@ -68,14 +68,13 @@ class TestDeleteMeRoute:
         service = _UserServiceStub()
         authenticated_user_id = UUID(int=3)
 
-        response = asyncio.run(
+        asyncio.run(
             delete_me(
                 current_user=_signed_in(authenticated_user_id),
                 service=cast(UserService, service),
             )
         )
 
-        assert response.status_code == 204
         assert service.received_delete_user_id == authenticated_user_id
 
 

@@ -26,10 +26,8 @@ image_attachment_router = APIRouter(
 
 @image_attachment_router.post(
     "",
-    response_model=UploadedImageAttachmentResponse,
     status_code=status.HTTP_201_CREATED,
-    operation_id="upload_image_attachment",
-    raises=(INVALID_IMAGE_ATTACHMENT_ERROR,),
+    raises=[INVALID_IMAGE_ATTACHMENT_ERROR],
 )
 async def upload_image_attachment(
     current_user: Inject[AuthenticatedUser],

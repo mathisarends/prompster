@@ -1,4 +1,3 @@
-from fastapi import status
 from fastapi_canon import APIRouter, Inject
 
 from backend.features.llm.domain import LLMRegistry
@@ -13,12 +12,7 @@ router = APIRouter(
 )
 
 
-@router.get(
-    "",
-    response_model=LLMOptionsResponse,
-    status_code=status.HTTP_200_OK,
-    operation_id="list_llm_options",
-)
+@router.get("")
 async def list_llm_options(
     registry: Inject[LLMRegistry],
 ) -> LLMOptionsResponse:

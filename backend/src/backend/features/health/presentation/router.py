@@ -1,4 +1,3 @@
-from fastapi import status
 from fastapi_canon import APIRouter, Inject
 
 from backend.features.health.application import ReadinessCheck
@@ -15,23 +14,12 @@ health_router = APIRouter(
 )
 
 
-@health_router.get(
-    "/health",
-    response_model=HealthResponse,
-    status_code=status.HTTP_200_OK,
-    operation_id="health_check",
-)
+@health_router.get("/health")
 async def health_check() -> HealthResponse:
     return HealthResponse()
 
 
-@health_router.get(
-    "/readiness",
-    response_model=ReadinessResponse,
-    status_code=status.HTTP_200_OK,
-    operation_id="readiness_check",
-    raises=(SERVICE_NOT_READY_ERROR,),
-)
+@health_router.get("/readiness", raises=[SERVICE_NOT_READY_ERROR])
 async def readiness_check(
     readiness: Inject[ReadinessCheck],
 ) -> ReadinessResponse:

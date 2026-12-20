@@ -12,8 +12,6 @@ from backend.features.session.presentation.errors import (
     INVALID_SPOTIFY_TRACK_URI_ERROR,
     PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
     PLAYLIST_TRACK_NOT_FOUND_ERROR,
-    SESSION_ACCESS_DENIED_ERROR,
-    SESSION_NOT_FOUND_ERROR,
     SESSION_PLAYLIST_EMPTY_ERROR,
     SPOTIFY_TRACK_NOT_FOUND_ERROR,
     SPOTIFY_TRACK_YEAR_MISSING_ERROR,
@@ -28,22 +26,14 @@ from backend.features.session.presentation.playlist.schema import (
 )
 from backend.shared.authentication import AuthenticatedUser
 
-playlist_router = APIRouter(
-    prefix="/sessions",
-    tags=["sessions"],
-)
+playlist_router = APIRouter()
 
 
 @playlist_router.post(
-    "/{session_id}/tracks",
-    response_model=PlaylistTrackResponse,
+    "/tracks",
     status_code=status.HTTP_201_CREATED,
     operation_id="add_playlist_track",
-    raises=(
-        SESSION_NOT_FOUND_ERROR,
-        SESSION_ACCESS_DENIED_ERROR,
-        PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
-    ),
+    raises=[PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR],
 )
 async def add_session_playlist_track(
     session_id: UUID,
@@ -64,18 +54,15 @@ async def add_session_playlist_track(
 
 
 @playlist_router.post(
-    "/{session_id}/tracks/spotify",
-    response_model=PlaylistTrackResponse,
+    "/tracks/spotify",
     status_code=status.HTTP_201_CREATED,
     operation_id="add_spotify_playlist_track",
-    raises=(
-        SESSION_NOT_FOUND_ERROR,
-        SESSION_ACCESS_DENIED_ERROR,
+    raises=[
         PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
         INVALID_SPOTIFY_TRACK_URI_ERROR,
         SPOTIFY_TRACK_NOT_FOUND_ERROR,
         SPOTIFY_TRACK_YEAR_MISSING_ERROR,
-    ),
+    ],
 )
 async def add_session_spotify_playlist_track(
     session_id: UUID,
@@ -90,13 +77,9 @@ async def add_session_spotify_playlist_track(
 
 
 @playlist_router.delete(
-    "/{session_id}/tracks/{track_id}",
+    "/tracks/{track_id}",
     operation_id="remove_playlist_track",
-    raises=(
-        SESSION_NOT_FOUND_ERROR,
-        SESSION_ACCESS_DENIED_ERROR,
-        PLAYLIST_TRACK_NOT_FOUND_ERROR,
-    ),
+    raises=[PLAYLIST_TRACK_NOT_FOUND_ERROR],
     response=CanonResponse.empty(),
 )
 async def remove_session_playlist_track(
@@ -104,23 +87,17 @@ async def remove_session_playlist_track(
     track_id: UUID,
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
-) -> Response:
+) -> None:
     await service.remove_track(
         session_id=session_id,
         user_id=current_user.id,
         track_id=track_id,
     )
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @playlist_router.get(
-    "/{session_id}/playlist/pdf",
-    operation_id="export_session_playlist",
-    raises=(
-        SESSION_NOT_FOUND_ERROR,
-        SESSION_ACCESS_DENIED_ERROR,
-        SESSION_PLAYLIST_EMPTY_ERROR,
-    ),
+    "/playlist/pdf",
+    raises=[SESSION_PLAYLIST_EMPTY_ERROR],
     response=CanonResponse.binary(
         "application/pdf",
         description="Playlist deck PDF.",

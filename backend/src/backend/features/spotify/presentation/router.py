@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import Query, status
+from fastapi import Query
 from fastapi_canon import APIRouter, Inject
 
 from backend.features.auth.presentation.authentication import AUTHENTICATED
@@ -26,12 +26,7 @@ _DEFAULT_SEARCH_TYPES = (
 )
 
 
-@spotify_router.get(
-    "/search",
-    response_model=SpotifyUnifiedSearchResponse,
-    status_code=status.HTTP_200_OK,
-    operation_id="search_spotify",
-)
+@spotify_router.get("/search")
 async def search_spotify(
     current_user: Inject[AuthenticatedUser],
     spotify_search: Inject[SpotifySearch],
