@@ -3,13 +3,13 @@ from enum import StrEnum
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import ConfigDict, Field, RootModel
+from pydantic import ConfigDict, Field, JsonValue, RootModel, WithJsonSchema
 
 from backend.features.session.domain import OnboardingQuestionSelectionMode, Phase
-from backend.features.session.presentation.attachments.schema import (
+from backend.features.session.presentation.attachments import (
     SessionMessageAttachmentResponse,
 )
-from backend.features.session.presentation.playlist.schema import (
+from backend.features.session.presentation.playlist import (
     PlaylistResponse,
     UserCurationEventResponse,
 )
@@ -55,7 +55,10 @@ class ToolCallState(StrEnum):
 
 class ToolFunctionResponse(Schema):
     name: str
-    arguments: dict[str, object]
+    arguments: Annotated[
+        dict[str, JsonValue],
+        WithJsonSchema({"type": "object", "additionalProperties": True}),
+    ]
     status_label: str | None = None
     action_type: str | None = None
 

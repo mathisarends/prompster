@@ -35,9 +35,11 @@ class TestSpotifySearchCache:
         assert producer_calls == 1
 
     def test_run_with_cache_expires_entry_after_ttl(self) -> None:
+        now = 0.0
         cache = SpotifySearchCache(
+            clock=lambda: now,
             debounce_seconds=0.0,
-            cache_ttl_seconds=0.01,
+            cache_ttl_seconds=60.0,
             max_entries=16,
         )
         producer_calls = 0
@@ -48,8 +50,9 @@ class TestSpotifySearchCache:
             return _empty_result()
 
         async def run() -> None:
+            nonlocal now
             await cache.run_with_cache(cache_key="q:muse", producer=producer)
-            await asyncio.sleep(0.02)
+            now = 60.0
             await cache.run_with_cache(cache_key="q:muse", producer=producer)
 
         asyncio.run(run())
@@ -59,7 +62,7 @@ class TestSpotifySearchCache:
     def test_run_with_cache_coalesces_identical_inflight_requests(self) -> None:
         cache = SpotifySearchCache(
             debounce_seconds=0.0,
-            cache_ttl_seconds=60.0,
+            cache_ttl_seconds=0.0,
             max_entries=16,
         )
         producer_calls = 0
@@ -67,7 +70,6 @@ class TestSpotifySearchCache:
         async def producer() -> SearchResult:
             nonlocal producer_calls
             producer_calls += 1
-            await asyncio.sleep(0.02)
             return _empty_result()
 
         async def run() -> tuple[SearchResult, SearchResult]:
@@ -86,7 +88,7 @@ class TestSpotifySearchCache:
 
     def test_is_superseded_search_returns_true_for_older_different_query(self) -> None:
         cache = SpotifySearchCache(
-            debounce_seconds=0.05,
+            debounce_seconds=0.0,
             cache_ttl_seconds=60.0,
             max_entries=16,
         )
@@ -98,7 +100,6 @@ class TestSpotifySearchCache:
                     cache_key="sk|8|track",
                 )
             )
-            await asyncio.sleep(0.01)
             second = asyncio.create_task(
                 cache.is_superseded_search(
                     debounce_scope="user-1|8|track",
@@ -114,7 +115,7 @@ class TestSpotifySearchCache:
 
     def test_is_superseded_search_does_not_supersede_identical_key(self) -> None:
         cache = SpotifySearchCache(
-            debounce_seconds=0.05,
+            debounce_seconds=0.0,
             cache_ttl_seconds=60.0,
             max_entries=16,
         )
@@ -126,7 +127,6 @@ class TestSpotifySearchCache:
                     cache_key="muse|8|track",
                 )
             )
-            await asyncio.sleep(0.01)
             second = asyncio.create_task(
                 cache.is_superseded_search(
                     debounce_scope="user-1|8|track",

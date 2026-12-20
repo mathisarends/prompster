@@ -3,9 +3,15 @@ from uuid import UUID
 from backend.features.session.domain import (
     DECIDE_FOR_ME_OPTION,
     ImageAttachment,
+    PendingCall,
     Session,
+    ToolCallSequence,
+    ToolFunction,
 )
-from backend.features.session.presentation.mapper import to_session_response
+from backend.features.session.presentation.mapper import (
+    to_session_response,
+    to_tool_call_sequence_response,
+)
 
 
 def test_to_session_response_maps_references() -> None:
@@ -105,3 +111,20 @@ def test_to_session_response_maps_all_onboarding_questions_with_answers() -> Non
     assert still_open.is_last_question is True
     assert still_open.is_answered is False
     assert still_open.answers == []
+
+
+def test_tool_arguments_keep_nested_json_values_in_the_response() -> None:
+    function = ToolFunction(
+        name="search_tracks",
+        arguments={"query": "abba", "filters": {"years": [1975, None], "live": False}},
+    )
+    sequence = ToolCallSequence.create(
+        calls=[PendingCall(id="call-1", function=function)]
+    )
+
+    payload = to_tool_call_sequence_response(sequence).model_dump(mode="json")
+
+    assert payload["calls"][0]["function"]["arguments"] == {
+        "query": "abba",
+        "filters": {"years": [1975, None], "live": False},
+    }

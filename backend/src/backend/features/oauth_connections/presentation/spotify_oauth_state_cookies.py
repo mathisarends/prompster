@@ -1,4 +1,4 @@
-from backend.features.auth.presentation.oauth_state_cookies import OAuthStateCookies
+from backend.features.auth.presentation import OAuthStateCookies
 
 
 class SpotifyOAuthStateCookies(OAuthStateCookies):

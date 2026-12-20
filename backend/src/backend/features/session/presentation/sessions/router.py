@@ -8,6 +8,7 @@ from backend.features.session.application import (
     ResolveImageUrls,
     Sessions,
 )
+from backend.features.session.presentation import playlist
 from backend.features.session.presentation.errors import (
     INVALID_SESSION_PHASE_TRANSITION_ERROR,
     PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
@@ -18,7 +19,6 @@ from backend.features.session.presentation.errors import (
     USER_CURATION_EVENT_MISSING_TRACK_YEAR_ERROR,
     USER_CURATION_EVENT_NOT_FOUND_ERROR,
 )
-from backend.features.session.presentation.playlist.router import playlist_router
 from backend.features.session.presentation.schema import (
     EntryKindSchema,
     SessionResponse,
@@ -190,7 +190,7 @@ async def restore_session_user_curation_event(
     return await present_session(session, resolve_image_urls)
 
 
-session_router.include_router(playlist_router)
+session_router.include_router(playlist.router)
 
 session_schema_router = APIRouter(
     prefix="/sessions",

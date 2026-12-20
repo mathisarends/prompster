@@ -39,6 +39,7 @@ from backend.features.session.infrastructure.orm import (
     SessionRow,
     ToolCallRow,
     ToolCallSequenceRow,
+    ToolResultRecord,
     UserMessageRow,
 )
 
@@ -695,7 +696,7 @@ class OrmMapper:
 
     def _to_orm_tool_result_items(
         self, items: tuple[ToolResultItem, ...]
-    ) -> list[dict] | None:
+    ) -> list[ToolResultRecord] | None:
         if not items:
             return None
         return [
@@ -709,7 +710,7 @@ class OrmMapper:
         ]
 
     def _to_domain_tool_result_items(
-        self, rows: list[dict] | None
+        self, rows: list[ToolResultRecord] | None
     ) -> tuple[ToolResultItem, ...]:
         if not rows:
             return ()

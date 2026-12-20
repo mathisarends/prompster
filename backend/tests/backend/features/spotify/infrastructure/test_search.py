@@ -21,7 +21,7 @@ from backend.features.spotify.infrastructure.search import SpotifyifySearch
 def _make_search(spotify: Any) -> SpotifyifySearch:
     return SpotifyifySearch(
         spotify=spotify,
-        search_cache=SpotifySearchCache(),
+        search_cache=SpotifySearchCache(debounce_seconds=0.0),
     )
 
 
@@ -290,7 +290,6 @@ class TestSpotifyifySearch:
                     requester_id="user-1",
                 )
             )
-            await asyncio.sleep(0.01)
             second = asyncio.create_task(
                 service.search(
                     query="ski",

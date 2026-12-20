@@ -6,7 +6,7 @@ from uuid import UUID
 from pydantic import Field
 
 from backend.features.session.domain import OnboardingQuestionSelectionMode, RunStatus
-from backend.features.session.presentation.playlist.schema import PlaylistTrackResponse
+from backend.features.session.presentation.playlist import PlaylistTrackResponse
 from backend.features.session.presentation.schema import (
     AssistantMessageEntryResponse,
     SessionEntryResponse,

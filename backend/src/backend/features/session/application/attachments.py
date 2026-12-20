@@ -108,13 +108,12 @@ class ResolveImageUrls:
         storage_keys = tuple(
             dict.fromkeys(attachment.storage_key for attachment in attachments)
         )
-        urls = await asyncio.gather(
-            *(
-                self._message_attachment_store.create_signed_url(
-                    storage_key=storage_key,
-                    expires_in_seconds=_SIGNED_URL_TTL_SECONDS,
-                )
-                for storage_key in storage_keys
+        requests = [
+            self._message_attachment_store.create_signed_url(
+                storage_key=storage_key,
+                expires_in_seconds=_SIGNED_URL_TTL_SECONDS,
             )
-        )
+            for storage_key in storage_keys
+        ]
+        urls = await asyncio.gather(*requests)
         return dict(zip(storage_keys, urls, strict=True))

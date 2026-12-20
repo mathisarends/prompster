@@ -15,11 +15,11 @@ from backend.features.session.domain import (
     ToolResultItem,
     UserMessage,
 )
-from backend.features.session.presentation.attachments.mapper import (
+from backend.features.session.presentation.attachments import (
     to_image_attachment_urls,
     to_user_message_attachment_response,
 )
-from backend.features.session.presentation.playlist.mapper import (
+from backend.features.session.presentation.playlist import (
     to_playlist_response,
     to_user_curation_event_response,
 )

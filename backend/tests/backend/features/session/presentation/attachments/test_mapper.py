@@ -1,13 +1,13 @@
 from uuid import UUID
 
-from backend.features.session.presentation.attachments.mapper import (
+from backend.features.session.presentation.attachments import (
+    ImageAttachmentReferenceRequest,
+    SessionMessageAttachmentRequest,
     to_session_image_attachment_references,
     to_session_message_attachments,
 )
 from backend.features.session.presentation.attachments.schema import (
-    ImageAttachmentReferenceRequest,
     SessionMessageAttachmentKind,
-    SessionMessageAttachmentRequest,
 )
 
 

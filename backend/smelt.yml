@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.26.0/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.30.0/smelt.schema.json
 project:
   exclude:
     "migrations/**": Alembic revisions are immutable history and run outside the app.
@@ -68,5 +68,8 @@ overrides:
 
 rules:
   api/missing-facade-export: error
-  frameworks/fastapi-canon-contract-in-router: error
+  fastapi-canon/contract-in-router: error
+  fastapi-canon/prefer-empty-response: error
+  fastapi/missing-route-contract: error
+  fastapi/redundant-router-name: error
 debt: .smelt/debt.json

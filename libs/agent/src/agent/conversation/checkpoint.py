@@ -2,9 +2,9 @@ import hashlib
 import json
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
-from typing import Any
 
 from harnessed.errors import SessionFormatError
+from harnessed.models.values import JSONValue
 from harnessed.sessions import (
     SessionCommit,
     SessionRecovery,
@@ -12,7 +12,7 @@ from harnessed.sessions import (
     StoredSession,
 )
 
-type JSONObject = Mapping[str, Any]
+type JSONObject = Mapping[str, JSONValue]
 
 _SPLIT_CHECKPOINT_VERSION = 6
 

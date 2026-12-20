@@ -1,6 +1,8 @@
 from datetime import datetime
+from typing import TypedDict
 from uuid import UUID
 
+from pydantic import JsonValue
 from sqlalchemy import (
     JSON,
     Boolean,
@@ -92,8 +94,10 @@ class AgentCheckpointRow(SQLModel, table=True):
             nullable=False,
         )
     )
-    state: dict = Field(sa_column=Column(JSONB, nullable=False))
-    execution: dict | None = Field(default=None, sa_column=Column(JSONB, nullable=True))
+    state: dict[str, JsonValue] = Field(sa_column=Column(JSONB, nullable=False))
+    execution: dict[str, JsonValue] | None = Field(
+        default=None, sa_column=Column(JSONB, nullable=True)
+    )
     updated_at: datetime | None = Field(
         default=None,
         sa_type=DateTime(timezone=True),
@@ -307,6 +311,13 @@ class ToolCallSequenceRow(EntityRow, table=True):
     )
 
 
+class ToolResultRecord(TypedDict):
+    title: str
+    cover_url: str | None
+    artist: str | None
+    track_uri: str | None
+
+
 class ToolCallRow(EntityRow, table=True):
     __tablename__ = "session_tool_calls"
 
@@ -316,7 +327,7 @@ class ToolCallRow(EntityRow, table=True):
     position: int
     call_id: str = Field(sa_type=Text())
     function_name: str = Field(sa_type=Text())
-    function_arguments: dict[str, object] = Field(
+    function_arguments: dict[str, JsonValue] = Field(
         sa_column=Column(JSONB, nullable=False)
     )
     function_status_label: str | None = Field(default=None, sa_type=Text())
@@ -325,7 +336,7 @@ class ToolCallRow(EntityRow, table=True):
     state: str
     result: str | None = Field(default=None, sa_type=Text())
     error: str | None = Field(default=None, sa_type=Text())
-    result_items: list[dict] | None = Field(
+    result_items: list[ToolResultRecord] | None = Field(
         default=None,
         sa_column=Column(JSON, nullable=True),
     )

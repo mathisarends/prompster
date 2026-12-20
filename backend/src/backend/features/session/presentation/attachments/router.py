@@ -18,13 +18,13 @@ from backend.features.session.presentation.errors import (
 )
 from backend.shared.authentication import AuthenticatedUser
 
-image_attachment_router = APIRouter(
+router = APIRouter(
     prefix="/image-attachments",
     tags=["image-attachments"],
 )
 
 
-@image_attachment_router.post(
+@router.post(
     "",
     status_code=status.HTTP_201_CREATED,
     raises=[INVALID_IMAGE_ATTACHMENT_ERROR],

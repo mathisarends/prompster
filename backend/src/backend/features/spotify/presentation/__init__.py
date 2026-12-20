@@ -1,3 +1,3 @@
-from backend.features.spotify.presentation.router import spotify_router
+from backend.features.spotify.presentation.router import router
 
-__all__ = ["spotify_router"]
+__all__ = ["router"]

@@ -17,11 +17,15 @@ from backend.features.oauth_connections.infrastructure.settings import (
 )
 
 
+class _SpotifyImage(BaseModel):
+    url: str
+
+
 class _SpotifyUserProfileResponse(BaseModel):
     id: str = Field(min_length=1)
     product: str | None = None
     display_name: str | None = None
-    images: list[dict] = Field(default_factory=list)
+    images: list[_SpotifyImage] = Field(default_factory=list)
 
 
 class SpotifyOAuthClient(SpotifyOAuthProvider):
@@ -84,7 +88,7 @@ class SpotifyOAuthClient(SpotifyOAuthProvider):
             spotify_user_id=payload.id,
             is_premium=payload.product == "premium",
             display_name=payload.display_name,
-            profile_image_url=payload.images[0]["url"] if payload.images else None,
+            profile_image_url=payload.images[0].url if payload.images else None,
         )
 
     async def _post_token(self, form: dict[str, str]) -> SpotifyTokens:

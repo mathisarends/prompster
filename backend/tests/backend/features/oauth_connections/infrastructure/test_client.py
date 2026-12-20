@@ -57,7 +57,14 @@ class TestSpotifyOAuthClient:
     ) -> None:
         AsyncClientStub.response = _ResponseStub(
             status_code=200,
-            payload={"id": "spotify-user-1", "product": "premium"},
+            payload={
+                "id": "spotify-user-1",
+                "product": "premium",
+                "images": [
+                    {"url": "https://example.com/large.jpg", "width": 640},
+                    {"url": "https://example.com/small.jpg", "width": 64},
+                ],
+            },
         )
         monkeypatch.setattr(httpx, "AsyncClient", AsyncClientStub)
         client = SpotifyOAuthClient(settings=self._settings())
@@ -66,13 +73,23 @@ class TestSpotifyOAuthClient:
 
         assert profile.spotify_user_id == "spotify-user-1"
         assert profile.is_premium is True
+        assert profile.profile_image_url == "https://example.com/large.jpg"
 
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            pytest.param({"product": "premium"}, id="missing-id"),
+            pytest.param(
+                {"id": "spotify-user-1", "images": [{}]}, id="missing-image-url"
+            ),
+        ],
+    )
     def test_fetch_spotify_user_profile_raises_on_invalid_payload(
-        self, monkeypatch: pytest.MonkeyPatch
+        self, monkeypatch: pytest.MonkeyPatch, payload: dict
     ) -> None:
         AsyncClientStub.response = _ResponseStub(
             status_code=200,
-            payload={"product": "premium"},
+            payload=payload,
         )
         monkeypatch.setattr(httpx, "AsyncClient", AsyncClientStub)
         client = SpotifyOAuthClient(settings=self._settings())

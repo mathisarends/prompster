@@ -1,6 +1,7 @@
 from urllib.parse import quote_plus
 from uuid import UUID
 
+from backend.features.session.application.access import get_authorized_session
 from backend.features.session.application.ports import (
     PlaylistDeckGenerator,
     PlaylistDeckTrack,
@@ -35,7 +36,9 @@ class ExportPlaylistPdf:
         user_id: UUID,
         page_limit: int | None = None,
     ) -> bytes:
-        session = await self._get_authorized(session_id=session_id, user_id=user_id)
+        session = await get_authorized_session(
+            self._session_repository, session_id=session_id, user_id=user_id
+        )
         playlist = session.playlist
         if playlist is None or not playlist.tracks:
             raise EmptyPlaylistError(
@@ -95,11 +98,6 @@ class ExportPlaylistPdf:
                 session.playlist_pdf_storage_key
             )
         return None
-
-    async def _get_authorized(self, *, session_id: UUID, user_id: UUID) -> Session:
-        session = await self._session_repository.get_by_id(session_id=session_id)
-        session.has_access(user_id)
-        return session
 
     def _to_deck_track(self, track: PlaylistTrack) -> PlaylistDeckTrack:
         return PlaylistDeckTrack(

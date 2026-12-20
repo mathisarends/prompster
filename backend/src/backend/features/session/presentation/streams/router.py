@@ -2,13 +2,13 @@ from collections.abc import AsyncIterator
 
 from fastapi_canon import APIRouter, Inject, WebSocketChannel
 
-from backend.features.auth.presentation.authentication import allowed_origin, signed_in
+from backend.features.auth.presentation import allowed_origin, signed_in
 from backend.features.session.application import (
     Conversation,
     RunCommand,
     SpotifyExport,
 )
-from backend.features.session.presentation.attachments.mapper import (
+from backend.features.session.presentation.attachments import (
     to_session_image_attachment_references,
     to_session_message_attachments,
 )

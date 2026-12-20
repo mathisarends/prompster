@@ -73,7 +73,8 @@ class LLMChatModels(ChatModels):
     async def aclose(self) -> None:
         models = list(self._models.values())
         self._models.clear()
-        await asyncio.gather(*(_close_provider_client(model) for model in models))
+        pending = [_close_provider_client(model) for model in models]
+        await asyncio.gather(*pending)
 
     def _create(self, model: LLMModelInfo) -> Model:
         settings = _model_settings(model)
