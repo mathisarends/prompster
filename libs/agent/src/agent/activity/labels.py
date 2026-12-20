@@ -26,7 +26,11 @@ _ACTION_TYPES = {
     "review_deck": ActionType.SELF_REVIEW,
 }
 _DERIVED_STATUS_TOOLS = frozenset(
-    {"search_tracks", "search_playlists", "get_spotify_playlist_tracks"}
+    {
+        ActionType.SEARCH_TRACKS,
+        ActionType.SEARCH_PLAYLISTS,
+        ActionType.GET_SPOTIFY_PLAYLIST_TRACKS,
+    }
 )
 _MAX_LABEL_LENGTH = 80
 _MAX_VALUE_LENGTH = 32
@@ -60,11 +64,11 @@ def action_type(tool_name: str) -> ActionType | None:
 def status_label(call: ToolCall) -> str | None:
     arguments = call.arguments
     match call.name:
-        case "search_tracks":
+        case ActionType.SEARCH_TRACKS:
             return _derived_label("Suche Tracks", arguments.get("query"))
-        case "search_playlists":
+        case ActionType.SEARCH_PLAYLISTS:
             return _derived_label("Suche Playlists", arguments.get("query"))
-        case "get_spotify_playlist_tracks":
+        case ActionType.GET_SPOTIFY_PLAYLIST_TRACKS:
             return _derived_label(
                 "Hole Playlist-Tracks", arguments.get("playlist_name")
             )

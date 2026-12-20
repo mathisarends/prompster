@@ -26,10 +26,10 @@ from backend.features.session.presentation.playlist.schema import (
 )
 from backend.shared.authentication import AuthenticatedUser
 
-playlist_router = APIRouter()
+router = APIRouter()
 
 
-@playlist_router.post(
+@router.post(
     "/tracks",
     status_code=status.HTTP_201_CREATED,
     operation_id="add_playlist_track",
@@ -53,7 +53,7 @@ async def add_session_playlist_track(
     return to_playlist_track_response(track)
 
 
-@playlist_router.post(
+@router.post(
     "/tracks/spotify",
     status_code=status.HTTP_201_CREATED,
     operation_id="add_spotify_playlist_track",
@@ -76,7 +76,7 @@ async def add_session_spotify_playlist_track(
     return to_playlist_track_response(track)
 
 
-@playlist_router.delete(
+@router.delete(
     "/tracks/{track_id}",
     operation_id="remove_playlist_track",
     raises=[PLAYLIST_TRACK_NOT_FOUND_ERROR],
@@ -95,7 +95,7 @@ async def remove_session_playlist_track(
     )
 
 
-@playlist_router.get(
+@router.get(
     "/playlist/pdf",
     raises=[SESSION_PLAYLIST_EMPTY_ERROR],
     response=CanonResponse.binary(

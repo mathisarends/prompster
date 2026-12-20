@@ -8,13 +8,13 @@ from backend.features.user.presentation.schema import (
 )
 from backend.shared.authentication import AuthenticatedUser
 
-user_router = APIRouter(
+router = APIRouter(
     prefix="/users",
     tags=["users"],
 )
 
 
-@user_router.get("/me")
+@router.get("/me")
 async def get_me(
     current_user: Inject[AuthenticatedUser],
     service: Inject[UserService],
@@ -23,7 +23,7 @@ async def get_me(
     return to_user_me_response(user=user)
 
 
-@user_router.get("/me/delete-information")
+@router.get("/me/delete-information")
 async def get_delete_information(
     current_user: Inject[AuthenticatedUser],
     service: Inject[UserService],
@@ -34,7 +34,7 @@ async def get_delete_information(
     )
 
 
-@user_router.delete("/me", response=CanonResponse.empty())
+@router.delete("/me", response=CanonResponse.empty())
 async def delete_me(
     current_user: Inject[AuthenticatedUser],
     service: Inject[UserService],

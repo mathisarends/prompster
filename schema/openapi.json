@@ -519,6 +519,7 @@
         "type": "object",
         "x-canon-problem": true
       },
+      "JsonValue": {},
       "LLMCapabilitiesResponse": {
         "properties": {
           "reasoningEffort": {

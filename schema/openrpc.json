@@ -292,6 +292,7 @@
         "type": "object",
         "x-canon-problem": true
       },
+      "JsonValue": {},
       "OnboardingQuestionAskedEvent": {
         "properties": {
           "hint": {

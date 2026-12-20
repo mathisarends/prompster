@@ -3,7 +3,7 @@
   "generatorVersion": "0.39.0",
   "layoutVersion": 12,
   "language": "typescript",
-  "contractSha256": "3c9ba6fe801251ff48aa266945062c1b683a9f4b1dee369be3ebb5a57fa10017",
+  "contractSha256": "0956c5f3275be9424d38a6c8c9521740673ae0f0fc38a514192f4462846e1c03",
   "files": [
     ".rpcgen/manifest.json",
     "client.ts",

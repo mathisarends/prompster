@@ -19,9 +19,9 @@ from backend.features.auth.infrastructure.settings import (
     JwtSettings,
     OAuthStateSettings,
 )
-from backend.features.auth.presentation.authentication import AuthCookieSettings
-from backend.features.auth.presentation.cookies import AuthCookies
-from backend.features.auth.presentation.oauth_state_cookies import (
+from backend.features.auth.presentation import (
+    AuthCookies,
+    AuthCookieSettings,
     GoogleOAuthStateCookies,
     SpotifyLoginOAuthStateCookies,
 )

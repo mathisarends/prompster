@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.26.0/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.30.0/smelt.schema.json
 # Shared policy for the uv workspace. Member architectures live in
 # backend/smelt.yml, libs/agent/smelt.yml and libs/deck_pdf/smelt.yml.
 #
@@ -148,9 +148,13 @@ rules:
   modeling/dataclass-field-mutation: error
   modeling/parallel-record-fields: error
   modeling/prefer-error-name: error
+  modeling/excess-literal-key-lookups: error
+  modeling/parallel-mapping-fields: error
+  modeling/prefer-str-enum-alias: error
+  modeling/prefer-str-enum-dispatch: error
 
   # Typing and security.
-  frameworks/prefer-secret-type: error
+  pydantic/prefer-secret-type: error
   idioms/fallback-on-falsy-value: error
   typing/deprecated-async-contextmanager-return: error
   typing/forbidden-future-annotations: error
@@ -161,6 +165,10 @@ rules:
   typing/prefer-unquoted-annotations: error
   modeling/anonymous-dict-return: error
   typing/literal-duplicates-enum: error
+  typing/prefer-named-mapping-key: error
+  typing/prefer-narrow-string-parameter: error
+  typing/untyped-dict-field: error
+  typing/untyped-dict-return: error
 
   # Complexity. Constructors may normalize several optional collaborators.
   complexity/excess-positional-parameters: error
@@ -172,6 +180,10 @@ rules:
   complexity/inline-call-argument: error
   complexity/duplicate-parameter-group: on
   complexity/unused-definition: error
+  complexity/excess-boolean-nesting: error
+  complexity/excess-boolean-terms: error
+  complexity/repeated-numeric-factor: error
+  complexity/forbidden-generator-unpacking: error
 
   # Idioms.
   idioms/duplicate-narrowing-assert: error
@@ -181,6 +193,8 @@ rules:
   idioms/loop-invariant-collection: error
   idioms/redundant-getattr: on
   idioms/conditional-dict-unpacking: error
+  idioms/inline-dict-lookup: error
+  idioms/prefer-explicit-else: error
 
   # Test quality.
   tests/misplaced-test: error
@@ -201,6 +215,12 @@ rules:
   tests/fixture-shadowing: error
   tests/parameter-dependent-branch: error
   tests/inline-cleanup: error
+  tests/bundled-exception-cases: error
+  tests/elapsed-time-assertion: error
+  tests/missing-case-id: error
+  tests/opaque-assertion: error
+  tests/redundant-parametrization: error
+  tests/real-time-wait: error
   tests/missing-skip-reason: on
 
   # Type-checker and linter suppressions need a local reason.
@@ -222,11 +242,11 @@ rules:
   # Would force restating docstrings on self-explanatory methods.
   layout/missing-interface-docstring: off
   # Pydantic settings cannot be autowired, so factories stay the single wiring style.
-  frameworks/redundant-dishka-provider: off
+  dishka/redundant-provider: off
   # Counts the fields of entities and Pydantic models, not injected collaborators.
   complexity/excess-constructor-parameters: off
   # Local development and tests rely on the defaults of the settings classes.
-  frameworks/forbidden-settings-default: off
+  pydantic/forbidden-settings-default: off
   # The remaining TypedDicts describe mappings that callers and SDKs require.
-  frameworks/prefer-pydantic-model: off
+  pydantic/prefer-model: off
 debt: .smelt/debt.json

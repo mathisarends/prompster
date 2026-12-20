@@ -2,7 +2,7 @@ from fastapi import Response, status
 from fastapi.responses import RedirectResponse
 from fastapi_canon import APIRouter, CanonResponse, Inject
 
-from backend.features.auth.presentation.authentication import signed_in
+from backend.features.auth.presentation import signed_in
 from backend.features.oauth_connections.application import (
     GetSpotifyAccessToken,
     SpotifyOAuthConnectionService,
@@ -19,14 +19,14 @@ from backend.features.oauth_connections.presentation.spotify_oauth_state_cookies
 )
 from backend.shared.authentication import AuthenticatedUser
 
-spotify_oauth_router = APIRouter(
+router = APIRouter(
     prefix="/auth/spotify",
     tags=["spotify"],
     requires=signed_in,
 )
 
 
-@spotify_oauth_router.get(
+@router.get(
     "/connect",
     response=CanonResponse.empty(
         status=status.HTTP_307_TEMPORARY_REDIRECT,
@@ -51,7 +51,7 @@ async def spotify_connect(
     return response
 
 
-@spotify_oauth_router.delete("", response=CanonResponse.empty())
+@router.delete("", response=CanonResponse.empty())
 async def spotify_disconnect(
     current_user: Inject[AuthenticatedUser],
     service: Inject[SpotifyOAuthConnectionService],
@@ -59,7 +59,7 @@ async def spotify_disconnect(
     await service.disconnect(user_id=current_user.id)
 
 
-@spotify_oauth_router.get(
+@router.get(
     "/token",
     raises=[
         SPOTIFY_CONNECTION_NOT_FOUND_ERROR,

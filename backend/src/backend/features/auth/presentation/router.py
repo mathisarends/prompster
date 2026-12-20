@@ -23,13 +23,13 @@ from backend.features.auth.presentation.oauth_state_cookies import (
     SpotifyLoginOAuthStateCookies,
 )
 
-auth_router = APIRouter(
+router = APIRouter(
     prefix="/auth",
     tags=["auth"],
 )
 
 
-@auth_router.get(
+@router.get(
     "/google/login",
     response=CanonResponse.empty(
         status=status.HTTP_307_TEMPORARY_REDIRECT,
@@ -54,7 +54,7 @@ async def google_login(
     return redirect_response
 
 
-@auth_router.get("/google/callback", include_in_schema=False)
+@router.get("/google/callback", include_in_schema=False)
 async def google_callback(
     request: Request,
     google_auth_flow: Inject[GoogleOAuthFlow],
@@ -88,7 +88,7 @@ async def google_callback(
     return response
 
 
-@auth_router.get(
+@router.get(
     "/spotify/login",
     response=CanonResponse.empty(
         status=status.HTTP_307_TEMPORARY_REDIRECT,
@@ -113,7 +113,7 @@ async def spotify_login(
     return redirect_response
 
 
-@auth_router.get("/spotify/callback", include_in_schema=False)
+@router.get("/spotify/callback", include_in_schema=False)
 async def spotify_login_callback(
     request: Request,
     spotify_oauth_flow: Inject[SpotifyOAuthFlow],
@@ -150,7 +150,7 @@ async def spotify_login_callback(
     return response
 
 
-@auth_router.post("/logout", response=CanonResponse.empty())
+@router.post("/logout", response=CanonResponse.empty())
 async def logout(
     response: Response,
     auth_cookies: Inject[AuthCookies],
@@ -158,7 +158,7 @@ async def logout(
     auth_cookies.delete(response)
 
 
-@auth_router.post(
+@router.post(
     "/refresh",
     requires=refreshing_session,
     raises=[

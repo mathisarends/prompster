@@ -6,6 +6,7 @@ from backend.features.oauth_connections.application import (
     SpotifyConnectionNotFoundError,
     SpotifyTokenRevokedError,
 )
+from backend.features.session.application.access import get_authorized_session
 from backend.features.session.application.ports import (
     PlaylistMetadataGenerator,
     PlaylistMetadataTrack,
@@ -71,7 +72,9 @@ class SpotifyExport:
         self, *, session_id: UUID, user_id: UUID
     ) -> SpotifyExportPlan:
         await self._require_spotify_connection(user_id=user_id)
-        session = await self._get_authorized(session_id=session_id, user_id=user_id)
+        session = await get_authorized_session(
+            self._session_repository, session_id=session_id, user_id=user_id
+        )
         playlist = session.playlist
         if playlist is None or not playlist.tracks:
             raise EmptyPlaylistError(
@@ -192,11 +195,6 @@ class SpotifyExport:
             track_uris=track_uris,
         )
         return playlist_id
-
-    async def _get_authorized(self, *, session_id: UUID, user_id: UUID) -> Session:
-        session = await self._session_repository.get_by_id(session_id=session_id)
-        session.has_access(user_id)
-        return session
 
     def _build_name(self, generated_name: str) -> str:
         max_suffix = _NAME_MAX_LENGTH - len(_NAME_PREFIX)

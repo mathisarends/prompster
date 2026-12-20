@@ -3,7 +3,7 @@ from uuid import UUID
 
 from pydantic import Field, model_validator
 
-from backend.features.session.presentation.attachments.schema import (
+from backend.features.session.presentation.attachments import (
     ImageAttachmentReferenceRequest,
     SessionMessageAttachmentRequest,
 )

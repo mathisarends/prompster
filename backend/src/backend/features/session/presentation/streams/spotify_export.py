@@ -7,11 +7,9 @@ from uuid import UUID
 from pydantic import Field
 
 from backend.features.session.application import SpotifyExport
-from backend.features.session.presentation.playlist.mapper import (
-    to_spotify_playlist_export_response,
-)
-from backend.features.session.presentation.playlist.schema import (
+from backend.features.session.presentation.playlist import (
     SpotifyPlaylistExportResponse,
+    to_spotify_playlist_export_response,
 )
 from backend.features.spotify.application import SpotifyRetry, forward_retries_to
 from backend.presentation import Schema

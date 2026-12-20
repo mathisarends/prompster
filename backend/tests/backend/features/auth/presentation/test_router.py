@@ -9,8 +9,8 @@ from backend.features.auth.application.oauth import (
     GoogleCallbackResult,
     GoogleOAuthFlow,
 )
-from backend.features.auth.presentation.cookies import AuthCookies
-from backend.features.auth.presentation.oauth_state_cookies import (
+from backend.features.auth.presentation import (
+    AuthCookies,
     GoogleOAuthStateCookies,
 )
 from backend.features.auth.presentation.router import google_callback

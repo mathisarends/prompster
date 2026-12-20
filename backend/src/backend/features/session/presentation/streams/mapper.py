@@ -26,7 +26,7 @@ from backend.features.session.presentation.mapper import (
     to_tool_call_result_item_response,
     to_tool_call_sequence_response,
 )
-from backend.features.session.presentation.playlist.mapper import (
+from backend.features.session.presentation.playlist import (
     to_playlist_track_response,
 )
 from backend.features.session.presentation.schema import AssistantMessageEntryResponse

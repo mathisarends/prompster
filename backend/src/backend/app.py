@@ -7,7 +7,7 @@ from starlette.middleware import Middleware
 from backend.env import EnvSettings, LoggingLevelSettings
 from backend.features.auth.feature import feature as auth_feature
 from backend.features.health.feature import feature as health_feature
-from backend.features.health.presentation import health_router
+from backend.features.health.presentation import router as health_router
 from backend.features.llm.feature import feature as llm_feature
 from backend.features.oauth_connections.feature import (
     feature as oauth_connections_feature,

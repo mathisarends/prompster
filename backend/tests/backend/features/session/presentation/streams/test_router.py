@@ -13,7 +13,7 @@ from fastapi_canon.websockets import RpcRejection
 from fastapi_canon.websockets.testing import RpcTestClient, RpcTestError
 
 from backend.env import EnvSettings
-from backend.features.auth.presentation.authentication import AuthCookieSettings
+from backend.features.auth.presentation import AuthCookieSettings
 from backend.features.session.application import (
     ActiveRuns,
     AssistantMessageChunk,

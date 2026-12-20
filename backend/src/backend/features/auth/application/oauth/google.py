@@ -1,17 +1,13 @@
 import secrets
 
 from backend.features.auth.application.oauth.ports import GoogleOAuthProvider
+from backend.features.auth.application.oauth.profile import resolve_oauth_user
 from backend.features.auth.application.oauth.schemas import (
     GoogleAuthorizationRequest,
     GoogleCallbackResult,
 )
 from backend.features.auth.domain import InvalidCredentialsError
-from backend.features.user.domain import (
-    AuthIdentity,
-    AuthProvider,
-    User,
-    UserRepository,
-)
+from backend.features.user.domain import AuthProvider, UserRepository
 from backend.shared.authentication import AuthSession, TokenIssuer
 
 _STATE_TOKEN_BYTES = 32
@@ -84,42 +80,13 @@ class GoogleOAuthFlow:
         except ValueError as exc:
             raise InvalidCredentialsError("Invalid Google authorization code") from exc
 
-        existing_user = await self._user_repository.get_by_auth_identity(
+        display_name = (identity.name or "").strip() or "Google-Nutzer"
+        user = await resolve_oauth_user(
+            self._user_repository,
             provider=AuthProvider.GOOGLE,
             subject=identity.subject,
+            display_name=display_name,
+            profile_image_url=identity.profile_image_url,
         )
 
-        if existing_user is None:
-            raw_name = (identity.name or "").strip()
-            display_name = raw_name or "Google-Nutzer"
-            user = User.create(
-                name=display_name,
-                profile_image_url=identity.profile_image_url,
-            )
-            existing_user = await self._user_repository.create_with_auth_identity(
-                user=user,
-                auth_identity=AuthIdentity.create(
-                    user_id=user.id,
-                    provider=AuthProvider.GOOGLE,
-                    subject=identity.subject,
-                ),
-            )
-        else:
-            existing_user = await self._sync_profile_image(
-                user=existing_user,
-                profile_image_url=identity.profile_image_url,
-            )
-
-        return self._token_issuer.create_session(user_id=existing_user.id)
-
-    async def _sync_profile_image(
-        self,
-        *,
-        user: User,
-        profile_image_url: str | None,
-    ) -> User:
-        if profile_image_url is None or user.profile_image_url == profile_image_url:
-            return user
-
-        user.profile_image_url = profile_image_url
-        return await self._user_repository.update(user=user)
+        return self._token_issuer.create_session(user_id=user.id)

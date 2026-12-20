@@ -6,6 +6,8 @@ from types import MappingProxyType
 from typing import Self
 from uuid import UUID, uuid4
 
+from pydantic import JsonValue
+
 from backend.features.session.domain.errors import (
     ToolCallAlreadyResolvedError,
     ToolCallNotFoundError,
@@ -27,7 +29,7 @@ class ToolActionType(StrEnum):
 @dataclass(frozen=True, slots=True)
 class ToolFunction:
     name: str
-    arguments: Mapping[str, object]
+    arguments: Mapping[str, JsonValue]
     status_label: str | None = None
     action_type: ToolActionType | None = None
     is_onboarding_question: bool = False

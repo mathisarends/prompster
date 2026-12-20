@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from uuid import UUID
 
+from backend.features.session.application.access import get_authorized_session
 from backend.features.session.application.attachments import (
     ALLOWED_IMAGE_CONTENT_TYPES,
     MAX_IMAGE_ATTACHMENT_SIZE_BYTES,
@@ -135,7 +136,9 @@ class Conversation:
         image_attachments: list[ImageReference] | None = None,
         model_id: str | None = None,
     ) -> AsyncGenerator[Event]:
-        session = await self._get_authorized(session_id=session_id, user_id=user_id)
+        session = await get_authorized_session(
+            self._session_repository, session_id=session_id, user_id=user_id
+        )
         with self._active_runs.claim(session_id=session.id) as run:
             referenced_images = await self._promote_image_attachment_references(
                 user_id=user_id,
@@ -175,7 +178,9 @@ class Conversation:
         answer: str | None = None,
         answers: list[str] | None = None,
     ) -> Session:
-        session = await self._get_authorized(session_id=session_id, user_id=user_id)
+        session = await get_authorized_session(
+            self._session_repository, session_id=session_id, user_id=user_id
+        )
         session.answer_onboarding_question(
             question_id=question_id,
             answer=answer,
@@ -190,7 +195,9 @@ class Conversation:
         user_id: UUID,
         model_id: str | None = None,
     ) -> AsyncGenerator[Event]:
-        session = await self._get_authorized(session_id=session_id, user_id=user_id)
+        session = await get_authorized_session(
+            self._session_repository, session_id=session_id, user_id=user_id
+        )
         with self._active_runs.claim(session_id=session.id) as run:
             session.advance_to_building_phase()
             await self._persist_session(session=session)
@@ -213,7 +220,9 @@ class Conversation:
         user_id: UUID,
         command: RunCommand,
     ) -> bool:
-        await self._get_authorized(session_id=session_id, user_id=user_id)
+        await get_authorized_session(
+            self._session_repository, session_id=session_id, user_id=user_id
+        )
         return self._active_runs.send_if_running(session_id=session_id, command=command)
 
     def _maybe_start_title_generation(
@@ -432,11 +441,6 @@ class Conversation:
                 storage_key=image.storage_key,
             ):
                 raise InvalidImageAttachmentError("Image attachment was not found.")
-
-    async def _get_authorized(self, *, session_id: UUID, user_id: UUID) -> Session:
-        session = await self._session_repository.get_by_id(session_id=session_id)
-        session.has_access(user_id)
-        return session
 
     def _require_pending_tool_call_sequence(
         self, *, session: Session
