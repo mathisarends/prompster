@@ -95,6 +95,9 @@ jobs:
       - name: Check declared application errors
         run: uv run --package backend fastapi-canon check errors backend/src --strict --require-complete
 
+      - name: Inspect table ownership and foreign keys
+        run: uv run --package backend fastapi-canon db --config backend/pyproject.toml tables
+
       - name: Apply migrations to an empty database
         run: uv run --package backend fastapi-canon db --config backend/pyproject.toml upgrade head
 

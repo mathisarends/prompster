@@ -21,12 +21,13 @@ from backend.features.session.infrastructure.orm import (
 from backend.features.session.presentation import (
     SESSION_ERRORS,
     router,
-    session_rpc_router,
+    session_socket,
 )
 
 feature = Feature(
     name="session",
-    routers=[router, session_rpc_router],
+    routers=[router],
+    sockets=[session_socket],
     errors=SESSION_ERRORS,
     providers=[SessionProvider],
     integrations=[
