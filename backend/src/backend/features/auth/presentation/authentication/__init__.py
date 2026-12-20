@@ -5,8 +5,8 @@ from backend.features.auth.presentation.authentication.cookies import (
 from backend.features.auth.presentation.authentication.errors import (
     AUTHENTICATION_REQUIRED_ERROR,
 )
+from backend.features.auth.presentation.authentication.gate import AUTHENTICATED
 from backend.features.auth.presentation.authentication.http import (
-    AUTHENTICATED,
     AuthenticationProvider,
 )
 from backend.features.auth.presentation.authentication.websocket import (

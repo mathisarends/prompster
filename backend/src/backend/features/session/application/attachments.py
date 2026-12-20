@@ -11,6 +11,7 @@ ALLOWED_IMAGE_CONTENT_TYPES = frozenset({"image/png", "image/jpeg", "image/webp"
 MAX_IMAGE_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024
 MAX_IMAGE_ATTACHMENTS_PER_MESSAGE = 5
 _SIGNED_URL_TTL_SECONDS = 60 * 60 * 24
+_STASH_PREVIEW_TTL_SECONDS = 15 * 60
 
 
 class InvalidImageAttachmentError(Exception):
@@ -36,6 +37,7 @@ class ImageReference:
 @dataclass(frozen=True, slots=True)
 class StashedImage:
     id: UUID
+    url: str
     storage_key: str
     content_type: str
     file_name: str
@@ -66,7 +68,12 @@ class StashImage:
             content_type=content_type,
             content=image.content,
         )
+        url = await self._message_attachment_store.create_signed_url(
+            storage_key=stored.storage_key,
+            expires_in_seconds=_STASH_PREVIEW_TTL_SECONDS,
+        )
         return StashedImage(
+            url=url,
             id=attachment_id,
             storage_key=stored.storage_key,
             content_type=stored.content_type,

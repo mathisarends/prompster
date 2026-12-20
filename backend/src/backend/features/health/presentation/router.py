@@ -5,7 +5,7 @@ from backend.features.health.application import ReadinessCheck
 from backend.features.health.presentation.errors import (
     SERVICE_NOT_READY_ERROR,
 )
-from backend.features.health.presentation.schemas import (
+from backend.features.health.presentation.schema import (
     HealthResponse,
     ReadinessResponse,
 )

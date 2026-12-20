@@ -10,7 +10,7 @@ Encapsulates:
 - File storage for generated assets (S3 via obstore)
 - Spotify integration (OAuth token management, playlist creation)
 - PDF playlist deck generation (Typst + QR codes)
-- Streaming agent runs over typed Canon server-sent events
+- Streaming agent runs over typed Canon WebSocket RPC
 
 ### features
 
@@ -23,6 +23,35 @@ Encapsulates:
 
 Each feature registers its routers and providers in `feature.py`.
 The app assembles these registrations without making subpackage imports load the HTTP layer.
+
+### Presentation layout
+
+Start with a flat `presentation/` package. Add modules as needed.
+
+| Module | Responsibility |
+|---|---|
+| `router.py` | Declare routes, inject dependencies, call the application and return mapped results |
+| `schema.py` | Define request and response models, including wire-level validation |
+| `mapper.py` | Convert between application or domain values and API models |
+| `gate.py` | Define reusable access requirements, such as the shared gate in `auth/presentation/authentication/` |
+| `errors.py` | Map public exceptions to Canon Problem Details |
+
+Keep orchestration such as resolving a Spotify link before adding a track in
+`application/`. When a feature grows, group related routes and models under
+the same package. For example, `session/presentation/` contains `sessions/`,
+`playlist/`, `attachments/` and `streams/`. Its top-level router groups the
+HTTP endpoints. Shared entry models and mapping live one level above the
+groups so the session response and stream snapshots use the same wire format.
+Mirror these packages under `tests/backend/features/`.
+
+### HTTP authentication
+
+`Composition(prefix="/api/v1")` mounts the API while health checks stay at the root.
+Protected HTTP routers use `requires=AUTHENTICATED`. The gate and handlers share
+one request-scoped `AuthenticatedUser`, so the access cookie is validated once.
+The session feature groups its HTTP routers with `include=` to protect even
+the schema endpoint, which takes no user argument. Its WebSocket has a separate
+handshake policy. Login and refresh remain outside the access-cookie gate.
 
 ### architecture checks
 
@@ -50,7 +79,7 @@ design into this file or the README of the library.
 Agent runs and Spotify exports are message streams on one authenticated
 WebSocket, `/api/v1/sessions/rpc`. A client opens a single socket and
 multiplexes every stream over it; each stream names its session in its params.
-The channel is declared with `fastapi-canon`'s `RpcChannel` (`namespace="session"`):
+The channel is declared with `fastapi-canon`'s `WebSocketChannel` (`namespace="session"`):
 
 | Stream | Params | Events |
 |---|---|---|
@@ -86,8 +115,9 @@ Canon generates one RPC error type per declaration. The integration uses
 The stream code lives in `src/backend/features/session/presentation/streams/`:
 
 - `router.py` declares the `session` channel and mounts it on `session_rpc_router`.
+- `schema.py` defines method and stream parameters.
 - `events.py` defines the event payloads using `Schema` and camelCase wire names.
-- `stream.py`, `mappers.py`, and `spotify_export.py` adapt application events and export progress.
+- `stream.py`, `mapper.py`, and `spotify_export.py` adapt application events and export progress.
 
 `SpotifyExport.validate_and_plan` runs before any Spotify write, so domain errors end
 the stream before it changes a playlist. The Spotify client reports retries through a

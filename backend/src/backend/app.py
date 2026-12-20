@@ -2,7 +2,7 @@ import logging
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi_canon import APIRouter, Composition, ErrorOptions, Feature
+from fastapi_canon import Composition, ErrorOptions, Feature
 from starlette.middleware import Middleware
 
 from backend._logging import setup_logging
@@ -79,6 +79,6 @@ def _composition(env: EnvSettings) -> Composition:
         features=(_PLATFORM_FEATURE, *_FEATURES),
         integrations=(create_database(DatabaseSettings()),),
         errors=ErrorOptions(type_base="https://api.prompster.dev/problems"),
-        router_factory=lambda: APIRouter(prefix="/api/v1"),
+        prefix="/api/v1",
         middleware=outermost_to_innermost,
     )

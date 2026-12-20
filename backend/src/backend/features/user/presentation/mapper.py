@@ -1,5 +1,5 @@
 from backend.features.user.domain import User
-from backend.features.user.presentation.schemas import UserMeResponse
+from backend.features.user.presentation.schema import UserMeResponse
 
 
 def to_user_me_response(user: User) -> UserMeResponse:

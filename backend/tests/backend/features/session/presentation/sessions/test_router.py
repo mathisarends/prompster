@@ -1,24 +1,14 @@
 import asyncio
-from collections.abc import AsyncIterator
 from datetime import UTC, datetime
-from io import BytesIO
 from typing import cast
 from uuid import UUID
 
 from doubles.sessions import FakeMessageAttachmentStore
-from fastapi import UploadFile
-from starlette.datastructures import Headers
 
 from backend.features.session.application import (
     Conversation,
-    Event,
-    ImageReference,
-    ImageUpload,
-    MessageAttachment,
     ResolveImageUrls,
     Sessions,
-    StashedImage,
-    StashImage,
 )
 from backend.features.session.domain import (
     ImageAttachment,
@@ -26,18 +16,17 @@ from backend.features.session.domain import (
     UserCurationEvent,
     UserCurationEventType,
 )
-from backend.features.session.presentation.image_attachment_router import (
-    upload_image_attachment,
+from backend.features.session.presentation.playlist.schema import (
+    UserCurationEventTypeResponse,
 )
-from backend.features.session.presentation.router import (
+from backend.features.session.presentation.sessions.router import (
     create_session,
     get_session_by_id,
     restore_session_user_curation_event,
     submit_onboarding_answer,
 )
-from backend.features.session.presentation.schemas import (
+from backend.features.session.presentation.sessions.schema import (
     SubmitOnboardingAnswerRequest,
-    UserCurationEventTypeResponse,
 )
 from backend.shared.authentication import AuthenticatedUser
 
@@ -81,33 +70,9 @@ class _SessionConversationServiceStub:
     def __init__(self) -> None:
         self.received_session_id: UUID | None = None
         self.received_user_id: UUID | None = None
-        self.received_content: str | None = None
-        self.received_attachments: list[MessageAttachment] | None = None
-        self.received_image_attachments: list[ImageReference] | None = None
-        self.received_upload: ImageUpload | None = None
         self.received_question_id: UUID | None = None
         self.received_answer: str | None = None
         self.received_answers: list[str] | None = None
-        self.received_model_id: str | None = None
-
-    async def send_message(
-        self,
-        *,
-        session_id: UUID,
-        user_id: UUID,
-        content: str,
-        attachments: list[MessageAttachment] | None = None,
-        image_attachments: list[ImageReference] | None = None,
-        model_id: str | None = None,
-    ) -> AsyncIterator[Event]:
-        self.received_session_id = session_id
-        self.received_user_id = user_id
-        self.received_content = content
-        self.received_attachments = attachments
-        self.received_image_attachments = image_attachments
-        self.received_model_id = model_id
-        if False:
-            yield
 
     async def submit_onboarding_answer(
         self,
@@ -129,41 +94,6 @@ class _SessionConversationServiceStub:
             owner_id=user_id,
             id=session_id,
             created_at=_TEST_TIME,
-        )
-
-    async def complete_onboarding(
-        self,
-        *,
-        session_id: UUID,
-        user_id: UUID,
-        model_id: str | None = None,
-    ) -> AsyncIterator[Event]:
-        self.received_session_id = session_id
-        self.received_user_id = user_id
-        self.received_model_id = model_id
-        if False:
-            yield
-
-
-class _ImageAttachmentServiceStub:
-    def __init__(self) -> None:
-        self.received_user_id: UUID | None = None
-        self.received_upload: ImageUpload | None = None
-
-    async def __call__(
-        self,
-        *,
-        user_id: UUID,
-        image: ImageUpload,
-    ) -> StashedImage:
-        self.received_user_id = user_id
-        self.received_upload = image
-        return StashedImage(
-            id=UUID(int=1),
-            storage_key=f"users/{user_id}/stash/uploaded.png",
-            content_type=image.content_type,
-            file_name=image.file_name,
-            size_bytes=len(image.content),
         )
 
 
@@ -280,6 +210,34 @@ class TestCreateSessionRoute:
         assert response.title == ""
 
 
+class TestSubmitOnboardingAnswerRoute:
+    def test_routes_answer_to_conversation_service(self) -> None:
+        session_id = UUID(int=16)
+        user_id = UUID(int=17)
+        question_id = UUID(int=18)
+        service = _SessionConversationServiceStub()
+
+        response = asyncio.run(
+            submit_onboarding_answer(
+                session_id=session_id,
+                current_user=_signed_in(user_id),
+                body=SubmitOnboardingAnswerRequest(
+                    question_id=question_id,
+                    answer="Freunde",
+                ),
+                service=cast(Conversation, service),
+                resolve_image_urls=ResolveImageUrls(FakeMessageAttachmentStore()),
+            )
+        )
+
+        assert service.received_session_id == session_id
+        assert service.received_user_id == user_id
+        assert service.received_question_id == question_id
+        assert service.received_answer == "Freunde"
+        assert service.received_answers == []
+        assert response.id == session_id
+
+
 class TestRestoreUserCurationEventRoute:
     def test_restores_event_and_returns_updated_session(self) -> None:
         session_id = UUID(int=9)
@@ -315,60 +273,3 @@ class TestRestoreUserCurationEventRoute:
         assert response.unconsumed_user_curation_events == []
         assert response.playlist is not None
         assert all(t.id != track.id for t in response.playlist.tracks)
-
-
-class TestUploadImageAttachmentRoute:
-    def test_uploads_image_and_returns_reference(self) -> None:
-        user_id = UUID(int=15)
-        service = _ImageAttachmentServiceStub()
-        file = UploadFile(
-            file=BytesIO(b"1234"),
-            filename="shot.png",
-            headers=Headers({"content-type": "image/png"}),
-        )
-
-        response = asyncio.run(
-            upload_image_attachment(
-                current_user=_signed_in(user_id),
-                stash_image=cast(StashImage, service),
-                attachment_store=FakeMessageAttachmentStore(),
-                file=file,
-            )
-        )
-
-        assert service.received_user_id == user_id
-        assert service.received_upload is not None
-        assert service.received_upload.content == b"1234"
-        assert response.storage_key == f"users/{user_id}/stash/uploaded.png"
-        assert response.url == f"https://example.com/{response.storage_key}"
-        assert response.content_type == "image/png"
-        assert response.file_name == "shot.png"
-        assert response.size_bytes == 4
-
-
-class TestSubmitOnboardingAnswerRoute:
-    def test_routes_answer_to_conversation_service(self) -> None:
-        session_id = UUID(int=16)
-        user_id = UUID(int=17)
-        question_id = UUID(int=18)
-        service = _SessionConversationServiceStub()
-
-        response = asyncio.run(
-            submit_onboarding_answer(
-                session_id=session_id,
-                current_user=_signed_in(user_id),
-                body=SubmitOnboardingAnswerRequest(
-                    question_id=question_id,
-                    answer="Freunde",
-                ),
-                service=cast(Conversation, service),
-                resolve_image_urls=ResolveImageUrls(FakeMessageAttachmentStore()),
-            )
-        )
-
-        assert service.received_session_id == session_id
-        assert service.received_user_id == user_id
-        assert service.received_question_id == question_id
-        assert service.received_answer == "Freunde"
-        assert service.received_answers == []
-        assert response.id == session_id

@@ -44,7 +44,7 @@ from backend.features.session.presentation.streams.events import (
     ToolCallResolvedEvent,
     ToolCallSequenceAddedEvent,
 )
-from backend.features.session.presentation.streams.mappers import (
+from backend.features.session.presentation.streams.mapper import (
     to_session_stream_event,
 )
 

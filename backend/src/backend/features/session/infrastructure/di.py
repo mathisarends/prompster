@@ -9,6 +9,7 @@ from backend.features.llm.domain import LLMRegistry
 from backend.features.oauth_connections.application import GetSpotifyAccessToken
 from backend.features.session.application import (
     ActiveRuns,
+    AddSpotifyTrack,
     Conversation,
     ExportPlaylistPdf,
     MessageAttachmentStore,
@@ -50,6 +51,8 @@ from backend.shared.storage import ObjectStorage
 
 
 class SessionProvider(Provider):
+    add_spotify_track = provide(AddSpotifyTrack, scope=Scope.REQUEST)
+
     @provide(scope=Scope.APP)
     def provide_session_title_generator(
         self,

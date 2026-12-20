@@ -25,7 +25,7 @@ from backend.shared.authentication import (
 _USER_ID = UUID(int=7)
 _EXPIRES_AT = datetime(2100, 1, 1, tzinfo=UTC)
 
-guarded = APIRouter(policy=AUTHENTICATED)
+guarded = APIRouter(requires=AUTHENTICATED)
 open_router = APIRouter()
 
 
@@ -81,7 +81,7 @@ def test_injects_the_user_of_the_access_cookie() -> None:
     assert response.json() == {"id": str(_USER_ID)}
 
 
-def test_policy_and_route_share_one_token_validation_per_request() -> None:
+def test_gate_and_route_share_one_token_validation_per_request() -> None:
     tokens = _tokens()
     with _client(tokens) as client:
         client.get("/me", headers={"cookie": "access=token"})
@@ -89,7 +89,7 @@ def test_policy_and_route_share_one_token_validation_per_request() -> None:
     assert tokens.validate.mock_calls == [call("token", expected_type=TokenType.ACCESS)]
 
 
-def test_policy_guards_routes_without_a_user_parameter() -> None:
+def test_gate_guards_routes_without_a_user_parameter() -> None:
     with _client(_tokens()) as client:
         response = client.get("/ping")
 

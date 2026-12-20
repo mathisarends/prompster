@@ -176,7 +176,7 @@ requires-dist = [
     { name = "deck-pdf", editable = "libs/deck_pdf" },
     { name = "dishka", specifier = ">=1.10.1" },
     { name = "fastapi", specifier = ">=0.165.0" },
-    { name = "fastapi-canon", extras = ["websockets", "postgres", "migrations"], specifier = "==0.31.0" },
+    { name = "fastapi-canon", extras = ["websockets", "postgres", "migrations"], specifier = "==0.38.0" },
     { name = "harnessed", extras = ["openai"], specifier = "==0.37.0" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "obstore", specifier = ">=0.11.1" },
@@ -194,7 +194,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "fastapi-canon", extras = ["codegen"], specifier = "==0.31.0" },
+    { name = "fastapi-canon", extras = ["codegen"], specifier = "==0.38.0" },
     { name = "httpx2", specifier = ">=2.16.0,<3" },
     { name = "pytest", specifier = ">=9.0.3" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
@@ -538,7 +538,7 @@ wheels = [
 
 [[package]]
 name = "fastapi-canon"
-version = "0.31.0"
+version = "0.38.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "dishka" },
@@ -546,9 +546,9 @@ dependencies = [
     { name = "pydantic", version = "2.13.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
     { name = "pydantic", version = "2.14.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/4a/cd/a13d964050dd7a4456c36f10439a80f746d7d45fcc9495e4a33f5b3bcd0c/fastapi_canon-0.31.0.tar.gz", hash = "sha256:647bb8c717f02a24f555f4685421f641a47d0596ff5abc0ad2d8fa5c804a4839", size = 489923, upload-time = "2026-12-02T00:38:14.155Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/97/97/9ba0f6a3739517f844e6956cc7d2666240d2488617de89f67934529a6083/fastapi_canon-0.38.0.tar.gz", hash = "sha256:702980c24f74eb9b8e9371e9e26022aae57e5bd5ff0d43d2f5d2061d9dff1f9b", size = 447603, upload-time = "2026-12-19T17:06:46.933Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6a/d2/30092fb44c9710266dc788830415f7dceb7509f8f9050ca76d3a8a728c57/fastapi_canon-0.31.0-py3-none-any.whl", hash = "sha256:6360e4cb2b913513365b46db25a96d44bdcb2ea0e681053c3c1ac859ad2ddd29", size = 569382, upload-time = "2026-12-02T00:38:12.694Z" },
+    { url = "https://files.pythonhosted.org/packages/e1/44/5f7303df82cff6cfe1f2f31f9753a6e5f67ae6a2234a537fb43193dd1430/fastapi_canon-0.38.0-py3-none-any.whl", hash = "sha256:249212117a352b2d484d196fb7bc63d4ae17f1c3f04c84bfb3dc7d65d2e5ccc5", size = 522153, upload-time = "2026-12-19T17:06:45.466Z" },
 ]
 
 [package.optional-dependencies]

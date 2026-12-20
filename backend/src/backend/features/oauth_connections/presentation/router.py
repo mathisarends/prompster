@@ -11,7 +11,7 @@ from backend.features.oauth_connections.presentation.errors import (
     SPOTIFY_CONNECTION_NOT_FOUND_ERROR,
     SPOTIFY_TOKEN_REVOKED_ERROR,
 )
-from backend.features.oauth_connections.presentation.schemas import (
+from backend.features.oauth_connections.presentation.schema import (
     SpotifyAccessTokenResponse,
 )
 from backend.features.oauth_connections.presentation.spotify_oauth_state_cookies import (
@@ -22,7 +22,7 @@ from backend.shared.authentication import AuthenticatedUser
 spotify_oauth_router = APIRouter(
     prefix="/auth/spotify",
     tags=["spotify"],
-    policy=AUTHENTICATED,
+    requires=AUTHENTICATED,
 )
 
 

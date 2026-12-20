@@ -1,6 +1,6 @@
 {
   "generator": "fastapi-canon",
-  "generatorVersion": "0.31.0",
+  "generatorVersion": "0.38.0",
   "layoutVersion": 12,
   "language": "typescript",
   "contractSha256": "622f214706b8fcb5e2c7d1b7932c845c126c0b7c4b23dbc6f876ff6158da2af9",

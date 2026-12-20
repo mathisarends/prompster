@@ -9,7 +9,7 @@ from backend.features.spotify.domain import SpotifySearchType
 from backend.features.spotify.presentation.mapper import (
     to_spotify_unified_search_response,
 )
-from backend.features.spotify.presentation.schemas import (
+from backend.features.spotify.presentation.schema import (
     SpotifyUnifiedSearchResponse,
 )
 from backend.shared.authentication import AuthenticatedUser
@@ -17,7 +17,7 @@ from backend.shared.authentication import AuthenticatedUser
 spotify_router = APIRouter(
     prefix="/spotify",
     tags=["spotify"],
-    policy=AUTHENTICATED,
+    requires=AUTHENTICATED,
 )
 _DEFAULT_SEARCH_TYPES = (
     SpotifySearchType.TRACK,

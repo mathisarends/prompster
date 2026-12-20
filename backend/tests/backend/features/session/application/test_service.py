@@ -4,7 +4,11 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 import pytest
-from doubles.sessions import FakeMessageAttachmentStore, FakeSessionRepository
+from doubles.sessions import (
+    FakeMessageAttachmentStore,
+    FakeSessionRepository,
+    FakeSessionSummaryQuery,
+)
 
 from backend.features.session.application import (
     ActiveRun,
@@ -42,7 +46,6 @@ from backend.features.session.application import (
     Snapshot,
     StashImage,
     Summary,
-    SummaryQuery,
     SuspendedForInput,
     TitleGenerated,
     TitleGenerator,
@@ -72,41 +75,6 @@ from backend.features.session.domain import (
 )
 
 _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)
-
-
-class _SessionSummaryQueryStub(SummaryQuery):
-    def __init__(self, summaries: list[Summary]) -> None:
-        self._summaries = summaries
-        self.received_owner_id: UUID | None = None
-        self.received_query: str | None = None
-        self.received_limit: int | None = None
-        self.received_offset: int | None = None
-
-    async def list_for_owner(
-        self,
-        *,
-        owner_id: UUID,
-        limit: int,
-        offset: int,
-    ) -> list[Summary]:
-        self.received_owner_id = owner_id
-        self.received_limit = limit
-        self.received_offset = offset
-        return self._summaries
-
-    async def search_for_owner(
-        self,
-        *,
-        owner_id: UUID,
-        query: str,
-        limit: int,
-        offset: int,
-    ) -> list[Summary]:
-        self.received_owner_id = owner_id
-        self.received_query = query
-        self.received_limit = limit
-        self.received_offset = offset
-        return self._summaries
 
 
 class _SessionTitleGeneratorStub(TitleGenerator):
@@ -180,12 +148,12 @@ class _RunnerCancelledByFirstCommand(Runner):
 def _make_management_service(
     *,
     repository: FakeSessionRepository | None = None,
-    summary_query: _SessionSummaryQueryStub | None = None,
+    summary_query: FakeSessionSummaryQuery | None = None,
     message_attachment_store: FakeMessageAttachmentStore | None = None,
 ) -> Sessions:
     return Sessions(
         session_repository=repository or FakeSessionRepository(),
-        session_summary_query=summary_query or _SessionSummaryQueryStub(summaries=[]),
+        session_summary_query=summary_query or FakeSessionSummaryQuery(summaries=[]),
         message_attachment_store=message_attachment_store
         or FakeMessageAttachmentStore(),
     )
@@ -356,7 +324,7 @@ class TestSessionsList:
                 last_activity_at=datetime(2026, 1, 2, tzinfo=UTC),
             )
         ]
-        query = _SessionSummaryQueryStub(summaries=summaries)
+        query = FakeSessionSummaryQuery(summaries=summaries)
         service = _make_management_service(summary_query=query)
 
         result = asyncio.run(service.list(owner_id=owner_id, limit=10, offset=20))
@@ -368,7 +336,7 @@ class TestSessionsList:
 
     def test_searches_when_a_non_empty_query_is_provided(self) -> None:
         owner_id = UUID(int=19)
-        query = _SessionSummaryQueryStub(summaries=[])
+        query = FakeSessionSummaryQuery(summaries=[])
         service = _make_management_service(summary_query=query)
 
         asyncio.run(
@@ -420,7 +388,7 @@ class TestSessionsSearch:
                 last_activity_at=datetime(2026, 1, 2, tzinfo=UTC),
             )
         ]
-        query = _SessionSummaryQueryStub(summaries=summaries)
+        query = FakeSessionSummaryQuery(summaries=summaries)
         service = _make_management_service(summary_query=query)
 
         result = asyncio.run(
