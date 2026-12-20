@@ -5,6 +5,7 @@ import pytest
 
 from backend.features.session.domain import (
     DECIDE_FOR_ME_OPTION,
+    MAX_PLAYLIST_TRACKS,
     ArtistReferenceNotFoundError,
     AssistantMessage,
     CompletedCall,
@@ -18,6 +19,7 @@ from backend.features.session.domain import (
     Phase,
     Playlist,
     PlaylistReferenceNotFoundError,
+    PlaylistTrack,
     PlaylistTrackLimitExceededError,
     PlaylistTrackNotFoundError,
     Session,
@@ -477,6 +479,24 @@ class TestSessionDomainSession:
         assert without_cover.playlist_fingerprint is not None
         assert with_cover.playlist_fingerprint is not None
         assert without_cover.playlist_fingerprint != with_cover.playlist_fingerprint
+
+    def test_restoring_an_oversized_playlist_rejects_invalid_stored_data(
+        self, owner_id: UUID
+    ) -> None:
+        tracks = [
+            PlaylistTrack.create(title=f"Track {i}", artist="Muse", year=2006)
+            for i in range(MAX_PLAYLIST_TRACKS + 1)
+        ]
+
+        with pytest.raises(ValueError, match="Stored playlist"):
+            Session.restore(
+                id=UUID(int=2),
+                created_at=_TEST_TIME,
+                title="Roadtrip",
+                entries=[],
+                owner_id=owner_id,
+                playlist=Playlist.create(tracks=tracks),
+            )
 
     def test_add_track_raises_when_playlist_track_limit_is_reached(
         self, session: Session

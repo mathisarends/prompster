@@ -7,7 +7,6 @@ from backend.features.auth.presentation.authentication.errors import (
     AuthenticationRequiredError,
 )
 from backend.shared.authentication import (
-    AuthenticatedUser,
     SameSitePolicy,
     SessionExpiredError,
     SessionInvalidError,
@@ -32,35 +31,7 @@ class RefreshingUser:
     id: UUID
 
 
-def authenticate_by_access_cookie(
-    conn: HTTPConnection,
-    cookie_settings: AuthCookieSettings,
-    token_issuer: TokenIssuer,
-) -> AuthenticatedUser:
-    payload = _token_payload(
-        conn,
-        token_issuer,
-        cookie_name=cookie_settings.access_token_name,
-        expected_type=TokenType.ACCESS,
-    )
-    return AuthenticatedUser(id=payload.user_id, access_expires_at=payload.expires_at)
-
-
-def authenticate_by_refresh_cookie(
-    conn: HTTPConnection,
-    cookie_settings: AuthCookieSettings,
-    token_issuer: TokenIssuer,
-) -> RefreshingUser:
-    payload = _token_payload(
-        conn,
-        token_issuer,
-        cookie_name=cookie_settings.refresh_token_name,
-        expected_type=TokenType.REFRESH,
-    )
-    return RefreshingUser(id=payload.user_id)
-
-
-def _token_payload(
+def token_payload(
     conn: HTTPConnection,
     token_issuer: TokenIssuer,
     *,

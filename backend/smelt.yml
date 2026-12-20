@@ -10,7 +10,6 @@ architecture:
   shared:
     - backend.shared
     - backend.env
-    - backend._logging
   composition_root:
     - backend.main
     - backend.lifespan
@@ -58,11 +57,6 @@ architecture:
       session.infrastructure: [llm.application, llm.domain]
       session.presentation: [auth.presentation, spotify.application, spotify.domain]
       spotify.presentation: [auth.presentation]
-
-ignore:
-  - rule: layout/module-name-convention
-    paths: [src/backend/_logging.py]
-    reason: Keeps the app logging setup distinct from the stdlib logging module.
 
 overrides:
   - match: backend.features.*.presentation

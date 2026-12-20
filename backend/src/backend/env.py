@@ -1,4 +1,3 @@
-import logging
 from enum import StrEnum
 from typing import Literal
 
@@ -64,9 +63,8 @@ class LoggingLevelSettings(BaseSettings):
         return self.env == _EnvironmentMode.DEV
 
     @property
-    def effective_log_level(self) -> int:
-        log_level = self.log_level or ("DEBUG" if self.is_dev else "INFO")
-        return logging.getLevelNamesMapping()[log_level]
+    def effective_log_level(self) -> _LogLevel:
+        return self.log_level or ("DEBUG" if self.is_dev else "INFO")
 
     @field_validator("log_level", mode="before")
     @classmethod

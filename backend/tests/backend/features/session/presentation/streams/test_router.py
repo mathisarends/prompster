@@ -9,17 +9,11 @@ import pytest
 from dishka import Provider, Scope, provide
 from fastapi import FastAPI
 from fastapi_canon import Composition, Feature
-from fastapi_canon.integrations.websockets.testing import (
-    RpcTestClient,
-    RpcTestConnectionClosed,
-    RpcTestError,
-)
+from fastapi_canon.websockets import RpcRejection
+from fastapi_canon.websockets.testing import RpcTestClient, RpcTestError
 
 from backend.env import EnvSettings
-from backend.features.auth.presentation.authentication import (
-    AuthCookieSettings,
-    AuthenticationProvider,
-)
+from backend.features.auth.presentation.authentication import AuthCookieSettings
 from backend.features.session.application import (
     ActiveRuns,
     AssistantMessageChunk,
@@ -33,7 +27,10 @@ from backend.features.session.application import (
     TitleGenerator,
 )
 from backend.features.session.domain import (
+    EmptyPlaylistError,
     PendingToolCallsError,
+    PlaylistTrackLimitExceededError,
+    PlaylistTrackNotFoundError,
     Session,
     SessionNotFoundError,
     SessionRepository,
@@ -72,7 +69,7 @@ class _ConversationStub:
         return True
 
 
-def _tokens(expires_at: datetime | None = None) -> TokenIssuer:
+def _tokens(expires_at: datetime | None = None) -> Mock:
     tokens = Mock(spec=TokenIssuer)
     tokens.validate.return_value = TokenPayload(
         user_id=_USER_ID,
@@ -112,12 +109,11 @@ def _app(conversation: Provider, tokens: TokenIssuer | None = None) -> FastAPI:
         def exporter(self) -> SpotifyExport:
             return Mock(spec=SpotifyExport)
 
-    authentication_of_http_requests = AuthenticationProvider()
     feature = Feature(
         name="session",
         routers=[session_rpc_router],
         errors=SESSION_ERRORS,
-        providers=[Dependencies(), authentication_of_http_requests, conversation],
+        providers=[Dependencies(), conversation],
     )
     return Composition(features=[feature], prefix="/api/v1").build(FastAPI())
 
@@ -195,32 +191,47 @@ def test_invalid_params_are_rejected_before_the_stream_opens() -> None:
 
 
 @pytest.mark.parametrize(
-    ("headers", "tokens"),
+    ("headers", "tokens", "rejection"),
     [
-        ({"origin": _ORIGIN}, None),
-        ({"origin": "https://evil.test", "cookie": "access=token"}, None),
+        ({"origin": _ORIGIN}, None, RpcRejection.UNAUTHORIZED),
+        ({"cookie": "access=token"}, None, RpcRejection.FORBIDDEN),
+        (
+            {"origin": "https://evil.test", "cookie": "access=token"},
+            None,
+            RpcRejection.FORBIDDEN,
+        ),
         (
             _HEADERS,
             Mock(spec=TokenIssuer, validate=Mock(side_effect=SessionExpiredError)),
+            RpcRejection.UNAUTHORIZED,
         ),
+        (_HEADERS, _tokens(expires_at=_FAR_PAST), RpcRejection.UNAUTHORIZED),
     ],
-    ids=["missing-cookie", "foreign-origin", "expired-cookie"],
+    ids=[
+        "missing-cookie",
+        "missing-origin",
+        "foreign-origin",
+        "expired-cookie",
+        "expired-at-handshake",
+    ],
 )
-def test_handshakes_without_valid_credentials_are_rejected(headers, tokens) -> None:
+def test_handshakes_without_valid_credentials_are_rejected(
+    headers, tokens, rejection
+) -> None:
     app = _app(_conversation(_ConversationStub), tokens)
 
-    async def connect() -> None:
+    async def connect() -> RpcRejection:
         async with (
+            asyncio.timeout(5),
             app.router.lifespan_context(app),
             RpcTestClient(app, _PATH, headers=headers) as rpc,
         ):
-            await rpc.request(
-                "session.send_message.open",
-                {"sessionId": str(_SESSION_ID), "content": "Hallo"},
-            )
+            await rpc.socket.wait_handshake()
+            assert not rpc.socket.accepted
+            assert rpc.socket.rejection is not None
+            return rpc.socket.rejection[0]
 
-    with pytest.raises(RpcTestConnectionClosed):
-        asyncio.run(connect())
+    assert asyncio.run(connect()) == rejection
 
 
 @pytest.mark.parametrize(
@@ -228,6 +239,8 @@ def test_handshakes_without_valid_credentials_are_rejected(headers, tokens) -> N
     [
         (SessionNotFoundError("missing"), "session_not_found"),
         (PendingToolCallsError("pending"), "pending_tool_calls"),
+        (PlaylistTrackLimitExceededError(), "playlist_track_limit_exceeded"),
+        (PlaylistTrackNotFoundError(), "playlist_track_not_found"),
     ],
 )
 def test_declared_errors_end_the_stream_with_their_problem(error, code) -> None:
@@ -250,10 +263,13 @@ def test_declared_errors_end_the_stream_with_their_problem(error, code) -> None:
     assert frames[-1]["error"]["data"]["problem"]["code"] == code
 
 
-def test_undeclared_errors_end_the_stream_without_their_details() -> None:
+@pytest.mark.parametrize(
+    "error", [RuntimeError("sensitive detail"), EmptyPlaylistError("sensitive detail")]
+)
+def test_undeclared_errors_end_the_stream_without_their_details(error) -> None:
     class Failing:
         async def send_message(self, **kwargs) -> AsyncIterator:
-            raise RuntimeError("sensitive detail")
+            raise error
             yield
 
     app = _app(_conversation(Failing))
@@ -267,6 +283,8 @@ def test_undeclared_errors_end_the_stream_without_their_details() -> None:
     )
 
     assert frames[-1]["complete"] is False
+    assert frames[-1]["error"]["code"] == -32603
+    assert frames[-1]["error"]["data"]["problem"]["code"] == "internal_server_error"
     assert "sensitive detail" not in str(frames[-1]["error"])
 
 
@@ -417,23 +435,29 @@ def test_complete_onboarding_passes_the_model_to_the_service() -> None:
     }
 
 
-def test_the_socket_closes_when_the_access_cookie_expires() -> None:
-    app = _app(
-        _conversation(_ConversationStub),
-        _tokens(expires_at=_FAR_PAST),
-    )
+def test_the_socket_closes_when_the_access_cookie_expires(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    app = _app(_conversation(_ConversationStub), _tokens(expires_at=_FAR_FUTURE))
 
-    async def connect() -> object:
+    async def connect() -> str:
         async with (
             app.router.lifespan_context(app),
             RpcTestClient(app, _PATH, headers=_HEADERS) as rpc,
         ):
-            return await rpc.closed()
+            async with asyncio.timeout(5):
+                await rpc.socket.wait_handshake()
+            assert rpc.socket.accepted
+            loop = asyncio.get_running_loop()
+            clock = loop.time
+            advance = (_FAR_FUTURE - _FAR_PAST).total_seconds()
+            monkeypatch.setattr(loop, "time", lambda: clock() + advance)
+            async with asyncio.timeout(5):
+                close = await rpc.closed()
+            assert close is not None
+            return close[1]
 
-    close = asyncio.run(connect())
-
-    assert close is not None
-    assert close[1] == "credentials_expired"
+    assert asyncio.run(connect()) == "credentials_expired"
 
 
 @pytest.mark.parametrize(
@@ -484,6 +508,7 @@ def test_stop_run_reaches_the_turn_streaming_on_the_same_socket() -> None:
 
     runner.run.side_effect = runner_events
     active_runs = ActiveRuns()
+    tokens = _tokens()
     app = _app(
         _conversation(
             lambda: Conversation(
@@ -493,7 +518,8 @@ def test_stop_run_reaches_the_turn_streaming_on_the_same_socket() -> None:
                 message_attachment_store=Mock(spec=MessageAttachmentStore),
                 title_generator=Mock(spec=TitleGenerator),
             )
-        )
+        ),
+        tokens,
     )
 
     async def stop_while_streaming() -> list[dict[str, Any]]:
@@ -513,6 +539,7 @@ def test_stop_run_reaches_the_turn_streaming_on_the_same_socket() -> None:
 
     frames = asyncio.run(stop_while_streaming())
 
+    tokens.validate.assert_called_once()
     assert received == [RunCommand.STOP]
     assert frames[-2]["payload"]["type"] == "message.assistant_cancelled"
     assert frames[-1]["complete"] is True

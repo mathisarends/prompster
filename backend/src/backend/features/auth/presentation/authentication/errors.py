@@ -11,12 +11,12 @@ class ForbiddenOriginError(Exception):
 
 
 AUTHENTICATION_REQUIRED_ERROR = Error(
-    AuthenticationRequiredError,
+    error=AuthenticationRequiredError,
     status=status.HTTP_401_UNAUTHORIZED,
     code="authentication_required",
 )
 FORBIDDEN_ORIGIN_ERROR = Error(
-    ForbiddenOriginError,
+    error=ForbiddenOriginError,
     status=status.HTTP_403_FORBIDDEN,
     code="forbidden_origin",
 )

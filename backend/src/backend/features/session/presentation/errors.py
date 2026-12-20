@@ -32,126 +32,126 @@ from backend.features.spotify.domain import (
 )
 
 SESSION_NOT_FOUND_ERROR = Error(
-    SessionNotFoundError,
+    error=SessionNotFoundError,
     status=status.HTTP_404_NOT_FOUND,
     code="session_not_found",
 )
 INVALID_IMAGE_ATTACHMENT_ERROR = Error(
-    InvalidImageAttachmentError,
+    error=InvalidImageAttachmentError,
     status=status.HTTP_400_BAD_REQUEST,
     code="invalid_image_attachment",
 )
 SESSION_ACCESS_DENIED_ERROR = Error(
-    SessionAccessDeniedError,
+    error=SessionAccessDeniedError,
     status=status.HTTP_403_FORBIDDEN,
     code="session_access_denied",
 )
 INVALID_SESSION_PHASE_TRANSITION_ERROR = Error(
-    InvalidPhaseTransitionError,
+    error=InvalidPhaseTransitionError,
     status=status.HTTP_409_CONFLICT,
     code="invalid_session_phase_transition",
 )
 PLAYLIST_TRACK_NOT_FOUND_ERROR = Error(
-    PlaylistTrackNotFoundError,
+    error=PlaylistTrackNotFoundError,
     status=status.HTTP_404_NOT_FOUND,
     code="playlist_track_not_found",
 )
 PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR = Error(
-    PlaylistTrackLimitExceededError,
+    error=PlaylistTrackLimitExceededError,
     status=status.HTTP_409_CONFLICT,
     code="playlist_track_limit_exceeded",
 )
 _PLAYLIST_REFERENCE_NOT_FOUND_ERROR = Error(
-    PlaylistReferenceNotFoundError,
+    error=PlaylistReferenceNotFoundError,
     status=status.HTTP_404_NOT_FOUND,
     code="playlist_reference_not_found",
 )
 _ARTIST_REFERENCE_NOT_FOUND_ERROR = Error(
-    ArtistReferenceNotFoundError,
+    error=ArtistReferenceNotFoundError,
     status=status.HTTP_404_NOT_FOUND,
     code="artist_reference_not_found",
 )
 SESSION_PLAYLIST_EMPTY_ERROR = Error(
-    EmptyPlaylistError,
+    error=EmptyPlaylistError,
     status=status.HTTP_400_BAD_REQUEST,
     code="session_playlist_empty",
     title="Session playlist is empty",
 )
 SESSION_PLAYLIST_MISSING_SPOTIFY_TRACKS_ERROR = Error(
-    NoSpotifyTracksError,
+    error=NoSpotifyTracksError,
     status=status.HTTP_400_BAD_REQUEST,
     code="session_playlist_missing_spotify_tracks",
     title="Session playlist has no Spotify tracks",
 )
 SESSION_EXPORT_REQUIRES_SPOTIFY_CONNECTION_ERROR = Error(
-    SpotifyConnectionRequiredError,
+    error=SpotifyConnectionRequiredError,
     status=status.HTTP_409_CONFLICT,
     code="session_export_requires_spotify_connection",
     title="Spotify connection required",
 )
 _TOOL_CALL_NOT_FOUND_ERROR = Error(
-    ToolCallNotFoundError,
+    error=ToolCallNotFoundError,
     status=status.HTTP_404_NOT_FOUND,
     code="tool_call_not_found",
 )
 _TOOL_CALL_ALREADY_RESOLVED_ERROR = Error(
-    ToolCallAlreadyResolvedError,
+    error=ToolCallAlreadyResolvedError,
     status=status.HTTP_409_CONFLICT,
     code="tool_call_already_resolved",
 )
 _NO_PENDING_TOOL_CALL_SEQUENCE_ERROR = Error(
-    NoPendingToolCallSequenceError,
+    error=NoPendingToolCallSequenceError,
     status=status.HTTP_409_CONFLICT,
     code="no_pending_tool_call_sequence",
 )
 PENDING_TOOL_CALLS_ERROR = Error(
-    PendingToolCallsError,
+    error=PendingToolCallsError,
     status=status.HTTP_409_CONFLICT,
     code="pending_tool_calls",
     title="Pending tool calls exist",
 )
 SESSION_RUN_IN_PROGRESS_ERROR = Error(
-    RunInProgressError,
+    error=RunInProgressError,
     status=status.HTTP_409_CONFLICT,
     code="session_run_in_progress",
     title="Session is already running",
 )
 _NO_CURRENT_ASSISTANT_MESSAGE_ERROR = Error(
-    NoCurrentAssistantMessageError,
+    error=NoCurrentAssistantMessageError,
     status=status.HTTP_409_CONFLICT,
     code="no_current_assistant_message",
 )
 USER_CURATION_EVENT_NOT_FOUND_ERROR = Error(
-    UserCurationEventNotFoundError,
+    error=UserCurationEventNotFoundError,
     status=status.HTTP_404_NOT_FOUND,
     code="user_curation_event_not_found",
     title="Curation event not found",
 )
 USER_CURATION_EVENT_ALREADY_CONSUMED_ERROR = Error(
-    UserCurationEventAlreadyConsumedError,
+    error=UserCurationEventAlreadyConsumedError,
     status=status.HTTP_409_CONFLICT,
     code="user_curation_event_already_consumed",
     title="Curation event already consumed",
 )
 USER_CURATION_EVENT_MISSING_TRACK_YEAR_ERROR = Error(
-    UserCurationEventMissingTrackYearError,
+    error=UserCurationEventMissingTrackYearError,
     status=status.HTTP_409_CONFLICT,
     code="user_curation_event_missing_track_year",
     title="Curation event track year missing",
 )
 INVALID_SPOTIFY_TRACK_URI_ERROR = Error(
-    InvalidTrackUriError,
+    error=InvalidTrackUriError,
     status=status.HTTP_400_BAD_REQUEST,
     code="invalid_spotify_track_uri",
     title="Invalid Spotify track URI",
 )
 SPOTIFY_TRACK_NOT_FOUND_ERROR = Error(
-    TrackNotFoundError,
+    error=TrackNotFoundError,
     status=status.HTTP_404_NOT_FOUND,
     code="spotify_track_not_found",
 )
 SPOTIFY_TRACK_YEAR_MISSING_ERROR = Error(
-    TrackYearMissingError,
+    error=TrackYearMissingError,
     status=status.HTTP_409_CONFLICT,
     code="spotify_track_year_missing",
     title="Spotify track release year missing",

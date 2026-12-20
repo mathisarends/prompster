@@ -55,14 +55,23 @@ Put shared errors in the narrowest router's `raises` list. For example,
 `/sessions/{session_id}` and its playlist routes share the session lookup
 and access errors. Listing and creating sessions do not inherit them.
 
-### HTTP authentication
+### Authentication
 
 `Composition(prefix="/api/v1")` mounts the API while health checks stay at the root.
-Protected HTTP routers use `requires=AUTHENTICATED`. The gate and handlers share
-one request-scoped `AuthenticatedUser`, so the access cookie is validated once.
-The session feature groups its HTTP routers with `include=` to protect even
-the schema endpoint, which takes no user argument. Its WebSocket has a separate
-handshake policy. Login and refresh remain outside the access-cookie gate.
+Protected HTTP routers and the session WebSocket use the same `signed_in` gate.
+It validates the access cookie once per request or connection. Canon supplies the
+result to handlers via `Inject[AuthenticatedUser]`. The session router uses
+`include_routers` so even the schema endpoint, which takes no user argument,
+requires authentication. Login stays public. Only the refresh endpoint uses
+`refreshing_session`, which accepts the refresh cookie independently of the access cookie.
+
+### Access logs
+
+Canon writes JSON in production and console output in development. `LOG_LEVEL`
+controls Prompster and Canon logs (defaults to INFO in production and DEBUG in
+development). Dependencies default to WARNING. The browser can read the
+`X-Request-ID` response header and match it to `request_id` in the logs.
+WebSocket connections have a `connection_id` shared by their RPC requests.
 
 ### architecture checks
 
@@ -70,6 +79,8 @@ Run the workspace policy from the repository root:
 
 ```bash
 uvx --python 3.14 --from smelt-cli==0.26.0 smelt check --strict-coverage --fail-on warning
+uv run --package backend fastapi-canon check composition --app backend.main:app --fail-on warning
+uv run --package backend fastapi-canon check errors backend/src --strict --require-complete
 ```
 
 The commit hook checks staged changes and CI checks the full workspace.
@@ -109,19 +120,21 @@ long as the stream that started it, so a method reaches the turn only over the s
 that streams it. Without a running turn a method does nothing; the stream reports what
 it changed.
 
-`AUTHENTICATED_WEBSOCKET` (`backend.features.auth.presentation.authentication`) admits the handshake: it
-checks the `Origin` against the allowed frontend origins (browsers send cookies on
-cross-site handshakes and CORS does not cover WebSockets), reads the access cookie and
-closes the socket with `credentials_expired` when that cookie expires; the next stream
-renews the cookie on a new socket. Refused handshakes answer 401 or 403. Params are validated when a stream opens (`invalid_params`). Canon ends a
+`requires=[allowed_origin, signed_in]` checks the WebSocket origin before reading
+the access cookie. Browsers send cookies on cross-site handshakes and CORS does
+not cover WebSockets. A missing or foreign origin returns 403. A missing, invalid
+or expired credential returns 401. Both rejections appear in OpenRPC. The
+`expires_at` callback closes an open socket with `credentials_expired` when
+the access token expires. Params are validated when a stream opens (`invalid_params`). Canon ends a
 stream with `complete: true`, or with `complete: false` and the declared problem
 (`raises=`, reusing the HTTP `Error` declarations); undeclared failures become a
 generic internal error. Each message stream gets its own Dishka request scope,
 so a stream holds one transaction until it ends; cancelling it closes the
 application stream and cancels pending export tasks before the scope is
-released. Errors that all streams share are declared once on the channel, because
-Canon generates one RPC error type per declaration. The integration uses
-`fastapi-canon[websockets]`.
+released. Errors shared by all operations are declared once on the channel.
+Agent streams also declare missing tracks and playlist limits. A playlist that
+already exceeds the limit in storage indicates invalid persisted data. Only a
+change that would exceed the limit produces a public track limit conflict.
 
 The stream code lives in `src/backend/features/session/presentation/streams/`:
 

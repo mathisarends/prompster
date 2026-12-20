@@ -9,6 +9,8 @@ import type {
   InvalidImageAttachmentProblem,
   InvalidSessionPhaseTransitionProblem,
   PendingToolCallsProblem,
+  PlaylistTrackLimitExceededProblem,
+  PlaylistTrackNotFoundProblem,
   SessionAccessDeniedProblem,
   SessionExportRequiresSpotifyConnectionProblem,
   SessionNotFoundProblem,
@@ -23,14 +25,20 @@ export class SessionNotFoundError extends ProblemError<SessionNotFoundProblem> {
 export class SessionAccessDeniedError extends ProblemError<SessionAccessDeniedProblem> {
   static readonly code = "session_access_denied";
 }
-export class SessionRunInProgressError extends ProblemError<SessionRunInProgressProblem> {
-  static readonly code = "session_run_in_progress";
-}
 export class PendingToolCallsError extends ProblemError<PendingToolCallsProblem> {
   static readonly code = "pending_tool_calls";
 }
 export class InvalidImageAttachmentError extends ProblemError<InvalidImageAttachmentProblem> {
   static readonly code = "invalid_image_attachment";
+}
+export class SessionRunInProgressError extends ProblemError<SessionRunInProgressProblem> {
+  static readonly code = "session_run_in_progress";
+}
+export class PlaylistTrackLimitExceededError extends ProblemError<PlaylistTrackLimitExceededProblem> {
+  static readonly code = "playlist_track_limit_exceeded";
+}
+export class PlaylistTrackNotFoundError extends ProblemError<PlaylistTrackNotFoundProblem> {
+  static readonly code = "playlist_track_not_found";
 }
 export class InvalidSessionPhaseTransitionError extends ProblemError<InvalidSessionPhaseTransitionProblem> {
   static readonly code = "invalid_session_phase_transition";
@@ -51,9 +59,11 @@ const problemTypes: Readonly<
 > = {
   "https://api.prompster.dev/problems/session_not_found": SessionNotFoundError,
   "https://api.prompster.dev/problems/session_access_denied": SessionAccessDeniedError,
-  "https://api.prompster.dev/problems/session_run_in_progress": SessionRunInProgressError,
   "https://api.prompster.dev/problems/pending_tool_calls": PendingToolCallsError,
   "https://api.prompster.dev/problems/invalid_image_attachment": InvalidImageAttachmentError,
+  "https://api.prompster.dev/problems/session_run_in_progress": SessionRunInProgressError,
+  "https://api.prompster.dev/problems/playlist_track_limit_exceeded": PlaylistTrackLimitExceededError,
+  "https://api.prompster.dev/problems/playlist_track_not_found": PlaylistTrackNotFoundError,
   "https://api.prompster.dev/problems/invalid_session_phase_transition": InvalidSessionPhaseTransitionError,
   "https://api.prompster.dev/problems/session_playlist_empty": SessionPlaylistEmptyError,
   "https://api.prompster.dev/problems/session_playlist_missing_spotify_tracks": SessionPlaylistMissingSpotifyTracksError,

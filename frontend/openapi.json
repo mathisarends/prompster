@@ -514,22 +514,22 @@
               }
             }
           },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
-                }
-              }
-            }
-          },
           "422": {
             "description": "Request validation failed",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/RequestValidationProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
                 }
               }
             }
@@ -612,16 +612,6 @@
               }
             }
           },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Session not found",
             "content": {
@@ -648,6 +638,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/RequestValidationProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
                 }
               }
             }
@@ -701,16 +701,6 @@
               }
             }
           },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Session not found",
             "content": {
@@ -737,6 +727,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/RequestValidationProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
                 }
               }
             }
@@ -773,16 +773,6 @@
           "204": {
             "description": "No content"
           },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Session not found",
             "content": {
@@ -809,6 +799,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/RequestValidationProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
                 }
               }
             }
@@ -864,16 +864,6 @@
               }
             }
           },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Session not found",
             "content": {
@@ -914,6 +904,16 @@
               }
             }
           },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Internal Server Error",
             "content": {
@@ -927,11 +927,11 @@
         }
       }
     },
-    "/api/v1/sessions/{session_id}/tracks": {
+    "/api/v1/sessions/{session_id}/star": {
       "post": {
         "tags": ["sessions"],
-        "summary": "Add Session Playlist Track",
-        "operationId": "add_playlist_track",
+        "summary": "Star Session",
+        "operationId": "star_session",
         "parameters": [
           {
             "name": "session_id",
@@ -944,33 +944,13 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddPlaylistTrackRequest"
-              }
-            }
-          }
-        },
         "responses": {
-          "201": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlaylistTrackResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                  "$ref": "#/components/schemas/SessionResponse"
                 }
               }
             }
@@ -995,22 +975,22 @@
               }
             }
           },
-          "409": {
-            "description": "Playlist track limit exceeded",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlaylistTrackLimitExceededProblem"
-                }
-              }
-            }
-          },
           "422": {
             "description": "Request validation failed",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/RequestValidationProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
                 }
               }
             }
@@ -1028,11 +1008,11 @@
         }
       }
     },
-    "/api/v1/sessions/{session_id}/tracks/spotify": {
+    "/api/v1/sessions/{session_id}/unstar": {
       "post": {
         "tags": ["sessions"],
-        "summary": "Add Session Spotify Playlist Track",
-        "operationId": "add_spotify_playlist_track",
+        "summary": "Unstar Session",
+        "operationId": "unstar_session",
         "parameters": [
           {
             "name": "session_id",
@@ -1045,189 +1025,23 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddSpotifyPlaylistTrackRequest"
-              }
-            }
-          }
-        },
         "responses": {
-          "201": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlaylistTrackResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                  "$ref": "#/components/schemas/SessionResponse"
                 }
               }
             }
           },
           "404": {
-            "description": "Possible problems: Session not found, Spotify track not found",
+            "description": "Session not found",
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/SessionNotFoundProblem"
-                    },
-                    {
-                      "$ref": "#/components/schemas/SpotifyTrackNotFoundProblem"
-                    }
-                  ],
-                  "discriminator": {
-                    "propertyName": "type",
-                    "mapping": {
-                      "https://api.prompster.dev/problems/session_not_found": "#/components/schemas/SessionNotFoundProblem",
-                      "https://api.prompster.dev/problems/spotify_track_not_found": "#/components/schemas/SpotifyTrackNotFoundProblem"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Session access denied",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SessionAccessDeniedProblem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Possible problems: Playlist track limit exceeded, Spotify track release year missing",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/PlaylistTrackLimitExceededProblem"
-                    },
-                    {
-                      "$ref": "#/components/schemas/SpotifyTrackYearMissingProblem"
-                    }
-                  ],
-                  "discriminator": {
-                    "propertyName": "type",
-                    "mapping": {
-                      "https://api.prompster.dev/problems/playlist_track_limit_exceeded": "#/components/schemas/PlaylistTrackLimitExceededProblem",
-                      "https://api.prompster.dev/problems/spotify_track_year_missing": "#/components/schemas/SpotifyTrackYearMissingProblem"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid Spotify track URI",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidSpotifyTrackUriProblem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Request validation failed",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RequestValidationProblem"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal Server Error",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InternalServerProblem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/sessions/{session_id}/tracks/{track_id}": {
-      "delete": {
-        "tags": ["sessions"],
-        "summary": "Remove Session Playlist Track",
-        "operationId": "remove_playlist_track",
-        "parameters": [
-          {
-            "name": "session_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Session Id"
-            }
-          },
-          {
-            "name": "track_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Track Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No content"
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Possible problems: Session not found, Playlist track not found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/SessionNotFoundProblem"
-                    },
-                    {
-                      "$ref": "#/components/schemas/PlaylistTrackNotFoundProblem"
-                    }
-                  ],
-                  "discriminator": {
-                    "propertyName": "type",
-                    "mapping": {
-                      "https://api.prompster.dev/problems/session_not_found": "#/components/schemas/SessionNotFoundProblem",
-                      "https://api.prompster.dev/problems/playlist_track_not_found": "#/components/schemas/PlaylistTrackNotFoundProblem"
-                    }
-                  }
+                  "$ref": "#/components/schemas/SessionNotFoundProblem"
                 }
               }
             }
@@ -1248,6 +1062,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/RequestValidationProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
                 }
               }
             }
@@ -1303,24 +1127,17 @@
               }
             }
           },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
-                }
-              }
-            }
-          },
           "404": {
-            "description": "Possible problems: Session not found, Curation event not found",
+            "description": "Possible problems: Session not found, Playlist track not found, Curation event not found",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/SessionNotFoundProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PlaylistTrackNotFoundProblem"
                     },
                     {
                       "$ref": "#/components/schemas/UserCurationEventNotFoundProblem"
@@ -1330,6 +1147,7 @@
                     "propertyName": "type",
                     "mapping": {
                       "https://api.prompster.dev/problems/session_not_found": "#/components/schemas/SessionNotFoundProblem",
+                      "https://api.prompster.dev/problems/playlist_track_not_found": "#/components/schemas/PlaylistTrackNotFoundProblem",
                       "https://api.prompster.dev/problems/user_curation_event_not_found": "#/components/schemas/UserCurationEventNotFoundProblem"
                     }
                   }
@@ -1348,11 +1166,14 @@
             }
           },
           "409": {
-            "description": "Possible problems: Curation event already consumed, Curation event track year missing",
+            "description": "Possible problems: Playlist track limit exceeded, Curation event already consumed, Curation event track year missing",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PlaylistTrackLimitExceededProblem"
+                    },
                     {
                       "$ref": "#/components/schemas/UserCurationEventAlreadyConsumedProblem"
                     },
@@ -1363,6 +1184,7 @@
                   "discriminator": {
                     "propertyName": "type",
                     "mapping": {
+                      "https://api.prompster.dev/problems/playlist_track_limit_exceeded": "#/components/schemas/PlaylistTrackLimitExceededProblem",
                       "https://api.prompster.dev/problems/user_curation_event_already_consumed": "#/components/schemas/UserCurationEventAlreadyConsumedProblem",
                       "https://api.prompster.dev/problems/user_curation_event_missing_track_year": "#/components/schemas/UserCurationEventMissingTrackYearProblem"
                     }
@@ -1377,6 +1199,354 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/RequestValidationProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/{session_id}/tracks": {
+      "post": {
+        "tags": ["sessions"],
+        "summary": "Add Session Playlist Track",
+        "operationId": "add_playlist_track",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPlaylistTrackRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistTrackResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Playlist track limit exceeded",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistTrackLimitExceededProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request validation failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestValidationProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionNotFoundProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Session access denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionAccessDeniedProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/{session_id}/tracks/spotify": {
+      "post": {
+        "tags": ["sessions"],
+        "summary": "Add Session Spotify Playlist Track",
+        "operationId": "add_spotify_playlist_track",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSpotifyPlaylistTrackRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistTrackResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Possible problems: Playlist track limit exceeded, Spotify track release year missing",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PlaylistTrackLimitExceededProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SpotifyTrackYearMissingProblem"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "type",
+                    "mapping": {
+                      "https://api.prompster.dev/problems/playlist_track_limit_exceeded": "#/components/schemas/PlaylistTrackLimitExceededProblem",
+                      "https://api.prompster.dev/problems/spotify_track_year_missing": "#/components/schemas/SpotifyTrackYearMissingProblem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid Spotify track URI",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidSpotifyTrackUriProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Possible problems: Session not found, Spotify track not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/SessionNotFoundProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SpotifyTrackNotFoundProblem"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "type",
+                    "mapping": {
+                      "https://api.prompster.dev/problems/session_not_found": "#/components/schemas/SessionNotFoundProblem",
+                      "https://api.prompster.dev/problems/spotify_track_not_found": "#/components/schemas/SpotifyTrackNotFoundProblem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request validation failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestValidationProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Session access denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionAccessDeniedProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/{session_id}/tracks/{track_id}": {
+      "delete": {
+        "tags": ["sessions"],
+        "summary": "Remove Session Playlist Track",
+        "operationId": "remove_playlist_track",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "track_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Track Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "404": {
+            "description": "Possible problems: Session not found, Playlist track not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/SessionNotFoundProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PlaylistTrackNotFoundProblem"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "type",
+                    "mapping": {
+                      "https://api.prompster.dev/problems/session_not_found": "#/components/schemas/SessionNotFoundProblem",
+                      "https://api.prompster.dev/problems/playlist_track_not_found": "#/components/schemas/PlaylistTrackNotFoundProblem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request validation failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestValidationProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Session access denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionAccessDeniedProblem"
                 }
               }
             }
@@ -1448,36 +1618,6 @@
               }
             }
           },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Session not found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SessionNotFoundProblem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Session access denied",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SessionAccessDeniedProblem"
-                }
-              }
-            }
-          },
           "400": {
             "description": "Session playlist is empty",
             "content": {
@@ -1498,47 +1638,6 @@
               }
             }
           },
-          "500": {
-            "description": "Internal Server Error",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InternalServerProblem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/sessions/{session_id}/star": {
-      "post": {
-        "tags": ["sessions"],
-        "summary": "Star Session",
-        "operationId": "star_session",
-        "parameters": [
-          {
-            "name": "session_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Session Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SessionResponse"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Authentication required",
             "content": {
@@ -1565,97 +1664,6 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/SessionAccessDeniedProblem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Request validation failed",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RequestValidationProblem"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal Server Error",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InternalServerProblem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/sessions/{session_id}/unstar": {
-      "post": {
-        "tags": ["sessions"],
-        "summary": "Unstar Session",
-        "operationId": "unstar_session",
-        "parameters": [
-          {
-            "name": "session_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Session Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SessionResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Session not found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SessionNotFoundProblem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Session access denied",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SessionAccessDeniedProblem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Request validation failed",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RequestValidationProblem"
                 }
               }
             }
@@ -1699,16 +1707,6 @@
               }
             }
           },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
-                }
-              }
-            }
-          },
           "400": {
             "description": "Invalid image attachment",
             "content": {
@@ -1725,6 +1723,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/RequestValidationProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
                 }
               }
             }
@@ -1798,11 +1806,25 @@
             }
           },
           "401": {
-            "description": "Authentication required",
+            "description": "Possible problems: Authentication required, Invalid session",
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SessionInvalidProblem"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "type",
+                    "mapping": {
+                      "https://api.prompster.dev/problems/authentication_required": "#/components/schemas/AuthenticationRequiredProblem",
+                      "https://api.prompster.dev/problems/session_invalid": "#/components/schemas/SessionInvalidProblem"
+                    }
+                  }
                 }
               }
             }
@@ -1828,11 +1850,25 @@
             "description": "No content"
           },
           "401": {
-            "description": "Authentication required",
+            "description": "Possible problems: Authentication required, Invalid session",
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SessionInvalidProblem"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "type",
+                    "mapping": {
+                      "https://api.prompster.dev/problems/authentication_required": "#/components/schemas/AuthenticationRequiredProblem",
+                      "https://api.prompster.dev/problems/session_invalid": "#/components/schemas/SessionInvalidProblem"
+                    }
+                  }
                 }
               }
             }
@@ -1867,11 +1903,25 @@
             }
           },
           "401": {
-            "description": "Authentication required",
+            "description": "Possible problems: Authentication required, Invalid session",
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SessionInvalidProblem"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "type",
+                    "mapping": {
+                      "https://api.prompster.dev/problems/authentication_required": "#/components/schemas/AuthenticationRequiredProblem",
+                      "https://api.prompster.dev/problems/session_invalid": "#/components/schemas/SessionInvalidProblem"
+                    }
+                  }
                 }
               }
             }
@@ -4272,6 +4322,39 @@
           "code": {
             "type": "string",
             "const": "spotify_track_year_missing"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference"
+          }
+        },
+        "required": ["type", "title", "status", "code"],
+        "additionalProperties": true,
+        "x-canon-problem": true
+      },
+      "ForbiddenOriginProblem": {
+        "type": "object",
+        "title": "ForbiddenOriginProblem",
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference",
+            "const": "https://api.prompster.dev/problems/forbidden_origin"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "const": 403
+          },
+          "code": {
+            "type": "string",
+            "const": "forbidden_origin"
           },
           "detail": {
             "type": "string"

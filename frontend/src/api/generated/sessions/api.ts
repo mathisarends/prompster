@@ -69,6 +69,34 @@ export const submitOnboardingAnswer = (
     body: request,
   });
 
+export const starSession = (
+  sessionId: string,
+  options?: ApiRequestOptions,
+): Promise<SessionResponse> =>
+  apiFetch<SessionResponse>(`/api/v1/sessions/${encodeURIComponent(sessionId)}/star`, {
+    ...options,
+    method: "POST",
+  });
+
+export const unstarSession = (
+  sessionId: string,
+  options?: ApiRequestOptions,
+): Promise<SessionResponse> =>
+  apiFetch<SessionResponse>(`/api/v1/sessions/${encodeURIComponent(sessionId)}/unstar`, {
+    ...options,
+    method: "POST",
+  });
+
+export const restoreUserCurationEvent = (
+  sessionId: string,
+  eventId: string,
+  options?: ApiRequestOptions,
+): Promise<SessionResponse> =>
+  apiFetch<SessionResponse>(
+    `/api/v1/sessions/${encodeURIComponent(sessionId)}/curation-events/${encodeURIComponent(eventId)}/restore`,
+    { ...options, method: "POST" },
+  );
+
 export const addPlaylistTrack = (
   sessionId: string,
   request: AddPlaylistTrackRequest,
@@ -100,16 +128,6 @@ export const removePlaylistTrack = (
     { ...options, method: "DELETE" },
   );
 
-export const restoreUserCurationEvent = (
-  sessionId: string,
-  eventId: string,
-  options?: ApiRequestOptions,
-): Promise<SessionResponse> =>
-  apiFetch<SessionResponse>(
-    `/api/v1/sessions/${encodeURIComponent(sessionId)}/curation-events/${encodeURIComponent(eventId)}/restore`,
-    { ...options, method: "POST" },
-  );
-
 export const exportSessionPlaylist = (
   sessionId: string,
   params?: ExportSessionPlaylistParams,
@@ -119,22 +137,4 @@ export const exportSessionPlaylist = (
     ...options,
     method: "GET",
     query: params,
-  });
-
-export const starSession = (
-  sessionId: string,
-  options?: ApiRequestOptions,
-): Promise<SessionResponse> =>
-  apiFetch<SessionResponse>(`/api/v1/sessions/${encodeURIComponent(sessionId)}/star`, {
-    ...options,
-    method: "POST",
-  });
-
-export const unstarSession = (
-  sessionId: string,
-  options?: ApiRequestOptions,
-): Promise<SessionResponse> =>
-  apiFetch<SessionResponse>(`/api/v1/sessions/${encodeURIComponent(sessionId)}/unstar`, {
-    ...options,
-    method: "POST",
   });

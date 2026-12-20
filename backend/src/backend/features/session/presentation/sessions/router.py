@@ -10,6 +10,8 @@ from backend.features.session.application import (
 )
 from backend.features.session.presentation.errors import (
     INVALID_SESSION_PHASE_TRANSITION_ERROR,
+    PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
+    PLAYLIST_TRACK_NOT_FOUND_ERROR,
     SESSION_ACCESS_DENIED_ERROR,
     SESSION_NOT_FOUND_ERROR,
     USER_CURATION_EVENT_ALREADY_CONSUMED_ERROR,
@@ -72,7 +74,6 @@ session_router = APIRouter(
     prefix="/sessions/{session_id}",
     tags=["sessions"],
     raises=[SESSION_NOT_FOUND_ERROR, SESSION_ACCESS_DENIED_ERROR],
-    include=[playlist_router],
 )
 
 
@@ -167,6 +168,8 @@ async def delete_session(
     "/curation-events/{event_id}/restore",
     operation_id="restore_user_curation_event",
     raises=[
+        PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
+        PLAYLIST_TRACK_NOT_FOUND_ERROR,
         USER_CURATION_EVENT_NOT_FOUND_ERROR,
         USER_CURATION_EVENT_ALREADY_CONSUMED_ERROR,
         USER_CURATION_EVENT_MISSING_TRACK_YEAR_ERROR,
@@ -186,6 +189,8 @@ async def restore_session_user_curation_event(
     )
     return await present_session(session, resolve_image_urls)
 
+
+session_router.include_router(playlist_router)
 
 session_schema_router = APIRouter(
     prefix="/sessions",

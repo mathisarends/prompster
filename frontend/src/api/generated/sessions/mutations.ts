@@ -12,12 +12,12 @@ import {
   updateSession,
   deleteSession,
   submitOnboardingAnswer,
+  starSession,
+  unstarSession,
+  restoreUserCurationEvent,
   addPlaylistTrack,
   addSpotifyPlaylistTrack,
   removePlaylistTrack,
-  restoreUserCurationEvent,
-  starSession,
-  unstarSession,
 } from "./api";
 
 export const createSessionMutation = () =>
@@ -51,6 +51,29 @@ export const submitOnboardingAnswerMutation = () =>
     ) => submitOnboardingAnswer(variables[0], variables[1]),
   });
 
+export const starSessionMutation = () =>
+  mutationOptions({
+    mutationKey: ["sessions", "starSession"] as const,
+    mutationFn: (variables: Parameters<typeof starSession>[0]) => starSession(variables),
+  });
+
+export const unstarSessionMutation = () =>
+  mutationOptions({
+    mutationKey: ["sessions", "unstarSession"] as const,
+    mutationFn: (variables: Parameters<typeof unstarSession>[0]) => unstarSession(variables),
+  });
+
+export const restoreUserCurationEventMutation = () =>
+  mutationOptions({
+    mutationKey: ["sessions", "restoreUserCurationEvent"] as const,
+    mutationFn: (
+      variables: [
+        Parameters<typeof restoreUserCurationEvent>[0],
+        Parameters<typeof restoreUserCurationEvent>[1],
+      ],
+    ) => restoreUserCurationEvent(variables[0], variables[1]),
+  });
+
 export const addPlaylistTrackMutation = () =>
   mutationOptions({
     mutationKey: ["sessions", "addPlaylistTrack"] as const,
@@ -79,27 +102,4 @@ export const removePlaylistTrackMutation = () =>
         Parameters<typeof removePlaylistTrack>[1],
       ],
     ) => removePlaylistTrack(variables[0], variables[1]),
-  });
-
-export const restoreUserCurationEventMutation = () =>
-  mutationOptions({
-    mutationKey: ["sessions", "restoreUserCurationEvent"] as const,
-    mutationFn: (
-      variables: [
-        Parameters<typeof restoreUserCurationEvent>[0],
-        Parameters<typeof restoreUserCurationEvent>[1],
-      ],
-    ) => restoreUserCurationEvent(variables[0], variables[1]),
-  });
-
-export const starSessionMutation = () =>
-  mutationOptions({
-    mutationKey: ["sessions", "starSession"] as const,
-    mutationFn: (variables: Parameters<typeof starSession>[0]) => starSession(variables),
-  });
-
-export const unstarSessionMutation = () =>
-  mutationOptions({
-    mutationKey: ["sessions", "unstarSession"] as const,
-    mutationFn: (variables: Parameters<typeof unstarSession>[0]) => unstarSession(variables),
   });

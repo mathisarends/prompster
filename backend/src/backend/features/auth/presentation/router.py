@@ -9,8 +9,8 @@ from backend.features.auth.application import (
     SpotifyOAuthFlow,
 )
 from backend.features.auth.presentation.authentication import (
-    AUTHENTICATION_REQUIRED_ERROR,
     RefreshingUser,
+    refreshing_session,
 )
 from backend.features.auth.presentation.cookies import AuthCookies
 from backend.features.auth.presentation.errors import (
@@ -160,8 +160,8 @@ async def logout(
 
 @auth_router.post(
     "/refresh",
+    requires=refreshing_session,
     raises=[
-        AUTHENTICATION_REQUIRED_ERROR,
         SESSION_EXPIRED_ERROR,
         SESSION_INVALID_ERROR,
     ],

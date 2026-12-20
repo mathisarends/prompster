@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import Query
 from fastapi_canon import APIRouter, Inject
 
-from backend.features.auth.presentation.authentication import AUTHENTICATED
+from backend.features.auth.presentation.authentication import signed_in
 from backend.features.spotify.application import SpotifySearch
 from backend.features.spotify.domain import SpotifySearchType
 from backend.features.spotify.presentation.mapper import (
@@ -17,7 +17,7 @@ from backend.shared.authentication import AuthenticatedUser
 spotify_router = APIRouter(
     prefix="/spotify",
     tags=["spotify"],
-    requires=AUTHENTICATED,
+    requires=signed_in,
 )
 _DEFAULT_SEARCH_TYPES = (
     SpotifySearchType.TRACK,

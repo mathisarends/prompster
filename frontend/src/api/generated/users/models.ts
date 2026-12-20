@@ -28,6 +28,19 @@ export interface AuthenticationRequiredProblem {
 /**
  * RFC 9457 Problem Details with a stable application code.
  */
+export interface SessionInvalidProblem {
+  type: "https://api.prompster.dev/problems/session_invalid";
+  title: string;
+  status: 401;
+  code: "session_invalid";
+  detail?: string;
+  instance?: string;
+  [key: string]: unknown;
+}
+
+/**
+ * RFC 9457 Problem Details with a stable application code.
+ */
 export interface InternalServerProblem {
   type: "https://api.prompster.dev/problems/internal_server_error";
   title: string;

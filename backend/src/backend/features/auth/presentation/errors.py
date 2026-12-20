@@ -11,17 +11,17 @@ from backend.shared.authentication import (
 )
 
 _INVALID_CREDENTIALS_ERROR = Error(
-    InvalidCredentialsError,
+    error=InvalidCredentialsError,
     status=status.HTTP_401_UNAUTHORIZED,
     code="invalid_credentials",
 )
 SESSION_EXPIRED_ERROR = Error(
-    SessionExpiredError,
+    error=SessionExpiredError,
     status=status.HTTP_401_UNAUTHORIZED,
     code="session_expired",
 )
 SESSION_INVALID_ERROR = Error(
-    SessionInvalidError,
+    error=SessionInvalidError,
     status=status.HTTP_401_UNAUTHORIZED,
     code="session_invalid",
     title="Invalid session",

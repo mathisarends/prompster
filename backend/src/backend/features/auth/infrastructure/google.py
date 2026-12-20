@@ -69,7 +69,7 @@ class GoogleOAuthClient(GoogleOAuthProvider):
         if response.status_code >= 400:
             raise ValueError("Google token exchange failed")
 
-        token_payload = response.json()
+        token_payload: dict[str, object] = response.json()
         access_token = token_payload.get("access_token")
         if not isinstance(access_token, str) or not access_token:
             raise ValueError("Google token response did not include access token")

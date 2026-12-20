@@ -98,8 +98,7 @@ class Session(Aggregate):
         self._playlist_pdf_storage_key = playlist_pdf_storage_key
         self._playlist_pdf_fingerprint = playlist_pdf_fingerprint
 
-        if self._playlist is not None:
-            self._assert_track_limit(total_tracks=len(self._playlist.tracks))
+        self._validate_stored_playlist()
 
     @classmethod
     def create(cls, *, owner_id: UUID, title: str = "") -> Self:
@@ -679,6 +678,13 @@ class Session(Aggregate):
         )
         self._playlist.tracks.append(track)
         return track
+
+    def _validate_stored_playlist(self) -> None:
+        if (
+            self._playlist is not None
+            and len(self._playlist.tracks) > MAX_PLAYLIST_TRACKS
+        ):
+            raise ValueError(f"Stored playlist exceeds {MAX_PLAYLIST_TRACKS} tracks.")
 
     def _assert_track_limit(self, *, total_tracks: int) -> None:
         if total_tracks <= MAX_PLAYLIST_TRACKS:
