@@ -81,9 +81,10 @@ jobs:
         run: uv sync --all-packages --dev
 
       - name: Run backend tests
+        working-directory: backend
         env:
           TEST_POSTGRES_URI: ${{ env.DB_URI }}
-        run: uv run pytest backend/tests/ -v
+        run: uv run pytest tests/ -v
 
       - name: Run agent tests
         run: uv run --package agent pytest libs/agent/tests/ -v
