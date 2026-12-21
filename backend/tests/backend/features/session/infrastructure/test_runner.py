@@ -39,9 +39,6 @@ from backend.features.session.domain import (
     UserCurationEventType,
 )
 from backend.features.session.infrastructure.agent_input import BuildAgentInput
-from backend.features.session.infrastructure.checkpoints import (
-    SqlAgentCheckpointStore,
-)
 from backend.features.session.infrastructure.runner import AgentRunner
 
 _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)
@@ -161,14 +158,14 @@ class TestSendMessageConsumesCurationEvents:
         assert event.consumed is False
 
 
-class _MemoryCheckpointStore(SqlAgentCheckpointStore):
+class _MemoryCheckpointStore:
     def __init__(self) -> None:
         self.checkpoint: AgentCheckpoint | None = None
 
-    async def load(self, *, session_id: UUID) -> AgentCheckpoint | None:
+    async def load(self, session_id: UUID) -> AgentCheckpoint | None:
         return self.checkpoint
 
-    async def save(self, *, session_id: UUID, commit: AgentCommit) -> None:
+    async def save(self, session_id: UUID, commit: AgentCommit) -> None:
         state = commit.state
         if state is None:
             assert self.checkpoint is not None
@@ -199,7 +196,7 @@ def _replying_model(prompts: list[list[str]], reply: str) -> FunctionModel:
     return FunctionModel(stream_function=stream, model_name="scripted")
 
 
-def _runner(llm: FunctionModel, checkpoints: SqlAgentCheckpointStore) -> AgentRunner:
+def _runner(llm: FunctionModel, checkpoints: _MemoryCheckpointStore) -> AgentRunner:
     model = LLMModelInfo(
         id="scripted",
         provider_model="scripted",
@@ -210,7 +207,8 @@ def _runner(llm: FunctionModel, checkpoints: SqlAgentCheckpointStore) -> AgentRu
         chat_models=cast(ChatModels, None),
         spotify=cast(SpotifyClient, SimpleNamespace(http=_SpotifyHttp())),
         input_builder=BuildAgentInput(FakeMessageAttachmentStore()),
-        checkpoints=checkpoints,
+        load_checkpoint=checkpoints.load,
+        save_checkpoint=checkpoints.save,
         llm_registry=LLMRegistry(
             LLMConfig(version=1, default_model_id="scripted", models=(model,))
         ),

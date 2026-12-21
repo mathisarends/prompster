@@ -15,7 +15,7 @@
     "generate:api": "npm run api:generate",
     "download:openapi": "node scripts/download-openapi.mjs",
     "generate:rpc": "cd .. && uv run --package backend fastapi-canon generate --config codegen.toml",
-    "check:rpc": "cd .. && uv run --package backend fastapi-canon generate --config codegen.toml --check",
+    "check:rpc": "cd .. && uv run --package backend fastapi-canon generate --config codegen.toml --check --diff",
     "lint": "npm run typecheck && npm run format:check",
     "format": "node scripts/curly.mjs --write && prettier --write .",
     "format:check": "node scripts/curly.mjs --check && prettier --check .",

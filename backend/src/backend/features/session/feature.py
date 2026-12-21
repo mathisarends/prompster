@@ -1,7 +1,10 @@
 from fastapi_canon import Feature
 from fastapi_canon.integrations.database import Tables
 
-from backend.features.session.infrastructure.di import SessionProvider
+from backend.features.session.infrastructure.di import (
+    CheckpointProvider,
+    SessionProvider,
+)
 from backend.features.session.infrastructure.orm import (
     AgentCheckpointRow,
     ArtistReferenceRow,
@@ -29,7 +32,7 @@ feature = Feature(
     routers=[router],
     sockets=[session_socket],
     errors=SESSION_ERRORS,
-    providers=[SessionProvider],
+    providers=[SessionProvider, CheckpointProvider],
     integrations=[
         Tables(
             SessionRow,

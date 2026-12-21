@@ -1,8 +1,9 @@
 from deck_pdf import SPOTIFY_COVER_HOSTS, DeckRenderer, HttpCoverArtLoader
 from dishka import Provider, Scope, provide
+from fastapi_canon import Scoped
 from pydantic_ai.models import Model
 from spotifyify import SpotifyClient
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.features.llm.application import ChatModels
 from backend.features.llm.domain import LLMRegistry
@@ -29,7 +30,8 @@ from backend.features.session.infrastructure.attachments import (
     StorageMessageAttachmentStore,
 )
 from backend.features.session.infrastructure.checkpoints import (
-    SqlAgentCheckpointStore,
+    LoadAgentCheckpoint,
+    SaveAgentCheckpoint,
 )
 from backend.features.session.infrastructure.deck_pdf import (
     PdfPlaylistDeckGenerator,
@@ -48,6 +50,12 @@ from backend.features.session.infrastructure.titles import (
 from backend.features.spotify.application import SpotifyPlaylistCreator
 from backend.features.user.domain import UserRepository
 from backend.shared.storage import ObjectStorage
+
+
+class CheckpointProvider(Provider):
+    scope = Scope.REQUEST
+    load = provide(LoadAgentCheckpoint)
+    save = provide(SaveAgentCheckpoint)
 
 
 class SessionProvider(Provider):
@@ -75,13 +83,6 @@ class SessionProvider(Provider):
         return BuildAgentInput(message_attachment_store=message_attachment_store)
 
     @provide(scope=Scope.APP)
-    def provide_agent_checkpoint_store(
-        self,
-        session_factory: async_sessionmaker[AsyncSession],
-    ) -> SqlAgentCheckpointStore:
-        return SqlAgentCheckpointStore(session_factory=session_factory)
-
-    @provide(scope=Scope.APP)
     def provide_active_runs(self) -> ActiveRuns:
         return ActiveRuns()
 
@@ -92,8 +93,9 @@ class SessionProvider(Provider):
         chat_models: ChatModels,
         spotify: SpotifyClient,
         input_builder: BuildAgentInput,
-        checkpoints: SqlAgentCheckpointStore,
         *,
+        load_checkpoint: Scoped[LoadAgentCheckpoint],
+        save_checkpoint: Scoped[SaveAgentCheckpoint],
         llm_registry: LLMRegistry,
     ) -> Runner:
         return AgentRunner(
@@ -101,7 +103,8 @@ class SessionProvider(Provider):
             chat_models=chat_models,
             spotify=spotify,
             input_builder=input_builder,
-            checkpoints=checkpoints,
+            load_checkpoint=load_checkpoint,
+            save_checkpoint=save_checkpoint,
             llm_registry=llm_registry,
         )
 

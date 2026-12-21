@@ -1,7 +1,9 @@
+from importlib.metadata import version
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi_canon import Composition, ErrorOptions, Feature
-from fastapi_canon.logging import Logging
+from fastapi_canon import Composition, ErrorOptions, Feature, Service
+from fastapi_canon.logging import Logging, Redaction
 from starlette.middleware import Middleware
 
 from backend.env import EnvSettings, LoggingLevelSettings
@@ -72,8 +74,12 @@ def _composition(env: EnvSettings) -> Composition:
         integrations=(create_database(DatabaseSettings()),),
         errors=ErrorOptions(type_base="https://api.prompster.dev/problems"),
         prefix="/api/v1",
+        service=Service(
+            name="prompster", version=version("backend"), environment=env.env.value
+        ),
         logging=Logging(
-            service="prompster",
+            include_extra=("requested", "added", "track_count", "concerns"),
+            redaction=Redaction(query_params=("code", "state", "q", "query")),
             level=level,
             format="json" if env.is_prod else "console",
             overrides={"backend": level, "agent": level, "deck_pdf": level},

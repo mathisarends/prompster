@@ -81,6 +81,8 @@ jobs:
         run: uv sync --all-packages --dev
 
       - name: Run backend tests
+        env:
+          TEST_POSTGRES_URI: ${{ env.DB_URI }}
         run: uv run pytest backend/tests/ -v
 
       - name: Run agent tests
@@ -105,7 +107,7 @@ jobs:
         run: uv run --package backend fastapi-canon db --config backend/pyproject.toml check
 
       - name: Check stream contract and client
-        run: uv run --package backend fastapi-canon generate --config codegen.toml --check
+        run: uv run --package backend fastapi-canon generate --config codegen.toml --check --diff
 
       - name: Check OpenAPI document
         run: uv run --package backend python frontend/scripts/export-openapi.py --check

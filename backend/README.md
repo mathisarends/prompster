@@ -73,6 +73,12 @@ development). Dependencies default to WARNING. The browser can read the
 `X-Request-ID` response header and match it to `request_id` in the logs.
 WebSocket connections have a `connection_id` shared by their RPC requests.
 
+Production records identify the service as `prompster` and include the installed
+backend version, `ENV` and a per-process `service_instance_id`. Canon keeps the
+agent's `requested`, `added`, `track_count` and `concerns` counters. It masks
+OAuth callback parameters (`code`, `state`) and search terms (`q`, `query`) in
+URLs, including those in exception messages.
+
 ### architecture checks
 
 Run the workspace policy from the repository root:
@@ -137,6 +143,12 @@ Agent streams also declare missing tracks and playlist limits. A playlist that
 already exceeds the limit in storage indicates invalid persisted data. Only a
 change that would exceed the limit produces a public track limit conflict.
 
+The app-scoped agent runner receives `Scoped[LoadAgentCheckpoint]` and
+`Scoped[SaveAgentCheckpoint]`. Canon opens a short transaction per call, so
+a completed checkpoint survives cancellation of the surrounding stream.
+Set `TEST_POSTGRES_URI` to run the checkpoint integration test locally.
+Canon creates and removes a separate schema in that test database.
+
 The stream code lives in `src/backend/features/session/presentation/streams/`:
 
 - `router.py` declares `session_socket` with the origin and sign-in checks.
@@ -158,7 +170,7 @@ generated from `codegen.toml`:
 
 ```bash
 uv run --package backend fastapi-canon generate --config codegen.toml
-uv run --package backend fastapi-canon generate --config codegen.toml --check
+uv run --package backend fastapi-canon generate --config codegen.toml --check --diff
 ```
 
 From `frontend/`, the equivalent commands are `npm run generate:rpc` and
