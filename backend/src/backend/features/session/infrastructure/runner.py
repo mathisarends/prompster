@@ -1,9 +1,10 @@
 import asyncio
 import logging
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import aclosing, asynccontextmanager
+from uuid import UUID
 
-from agent import Agent, AgentCommit, Deck, DeckTrack, Spotify
+from agent import Agent, AgentCheckpoint, AgentCommit, Deck, DeckTrack, Spotify
 from agent import Phase as AgentPhase
 from pydantic_ai.models import Model
 from spotifyify import SpotifyClient
@@ -21,9 +22,6 @@ from backend.features.session.infrastructure.agent_events import (
     AgentRunEventMapper,
 )
 from backend.features.session.infrastructure.agent_input import BuildAgentInput
-from backend.features.session.infrastructure.checkpoints import (
-    SqlAgentCheckpointStore,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -35,14 +33,16 @@ class AgentRunner(Runner):
         chat_models: ChatModels,
         spotify: SpotifyClient,
         input_builder: BuildAgentInput,
-        checkpoints: SqlAgentCheckpointStore,
+        load_checkpoint: Callable[[UUID], Awaitable[AgentCheckpoint | None]],
+        save_checkpoint: Callable[[UUID, AgentCommit], Awaitable[None]],
         llm_registry: LLMRegistry,
     ) -> None:
         self._llm = llm
         self._chat_models = chat_models
         self._spotify = spotify
         self._input_builder = input_builder
-        self._checkpoints = checkpoints
+        self._load_checkpoint = load_checkpoint
+        self._save_checkpoint = save_checkpoint
         self._llm_registry = llm_registry
 
     async def run(
@@ -83,10 +83,10 @@ class AgentRunner(Runner):
             model_info = self._llm_registry.get(model_id)
             llm = self._chat_models.get(model_info)
 
-        checkpoint = await self._checkpoints.load(session_id=session.id)
+        checkpoint = await self._load_checkpoint(session.id)
 
         async def save(commit: AgentCommit) -> None:
-            await self._checkpoints.save(session_id=session.id, commit=commit)
+            await self._save_checkpoint(session.id, commit)
 
         return Agent(
             llm,
