@@ -7,7 +7,7 @@ from pydantic_ai.models import Model
 from backend.features.llm.application import ChatModels
 from backend.features.llm.domain import LLMRegistry
 from backend.features.llm.infrastructure.chat_models import LLMChatModels
-from backend.features.llm.infrastructure.model_registry_loader import (
+from backend.features.llm.infrastructure.registry_loader import (
     load_llm_registry,
 )
 from backend.features.llm.infrastructure.settings import LLMCredentials

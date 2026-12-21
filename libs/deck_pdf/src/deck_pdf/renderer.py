@@ -12,8 +12,7 @@ import qrcode.image.svg
 import typst
 
 from deck_pdf.card import DeckCard
-from deck_pdf.cover_art import CoverArt, CoverArtLoader
-from deck_pdf.cover_palette import CoverPalette
+from deck_pdf.cover import CoverArt, CoverArtLoader, CoverPalette
 
 _DECK_TEMPLATE = Path(__file__).parent / "deck.typ"
 _FONT_DIRECTORY = Path(__file__).parent / "fonts"

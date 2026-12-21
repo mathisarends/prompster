@@ -109,7 +109,9 @@ WebSocket-Mock des Session-Sockets (`tests/browser/session-rpc-mock.ts`) und
 prüfen Desktop sowie Mobil. Unter Windows nutzen sie installiertes Chrome;
 andernfalls einmal `npx playwright install chromium` ausführen. Echte OAuth-
 Provider, Spotify-Premium-Wiedergabe und Modellanbieter benötigen verbundene
-Konten und einen gesonderten Live-Test. CI prüft Formatierung, Typen, Build,
+Konten und einen gesonderten Live-Test.
+
+CI prüft Formatierung, Typen, Build,
 HTTP-Codegenerierung, vollständige Übersetzungen, Unit- und Browser-Tests; Backend-CI prüft zusätzlich die
 Spec und den generierten WebSocket-RPC-Client.
 
@@ -119,7 +121,9 @@ Deutsch und Englisch verwenden [Lit Localize im Runtime-Modus](https://lit.dev/d
 Die Sprachauswahl befindet sich ausschließlich in den Einstellungen und
 wechselt die Sprache ohne Neuladen. Beim Besuch der Einstellungen bleiben das
 Studio und seine Komponenten verbunden; offene Tabs, Entwürfe und Deckdaten bleiben
-erhalten. Die Reihenfolge beim Start ist: gespeicherte Auswahl unter
+erhalten.
+
+Die Reihenfolge beim Start ist: gespeicherte Auswahl unter
 `prompster.locale`, erste unterstützte Browsersprache (auch `en-GB`/`de-AT`),
 sonst Deutsch. Die Auswahl gilt für diesen Browser. Ohne Local Storage bleibt
 das Umschalten möglich; ein fehlgeschlagenes Sprachmodul blockiert den Start nicht.
@@ -131,6 +135,7 @@ Deutsche Quelltexte stehen in `msg(...)` direkt bei der jeweiligen Ansicht.
 Texte verwenden `msg(str\`… ${value} …\`)`, damit Übersetzungen Platzhalter
 umstellen können. Ganze Sätze übersetzen; Textteile nicht zusammenkleben.
 `msg()`beim Rendern oder in einer Funktion aufrufen, nicht einmalig auf Modulebene.
+
 Mehrzahlformen und wiederverwendbare dynamische Texte liegen in`src/shared/i18n/messages.ts`. Nutzertexte, Songtitel, Künstler und Antworten oder
 Statusbeschreibungen des Backends bleiben Inhalt und werden nicht umgeschrieben.
 Die UI-Sprache ändert weder den API-Vertrag noch die Sprache bestehender Chats
@@ -176,12 +181,17 @@ ersetzt das geöffnete Deck den Chat bis zum Schließen.
 Während der Agent arbeitet, zeigt die Playlist-Ansicht seine Arbeit in
 verfolgbarem Tempo: Die Suchanfragen werden in ein Suchfeld getippt, die Treffer
 klappen als Liste über der Playlist auf, und der Agent hakt dort ab, was er
-übernimmt. Danach schließt sich die Liste, die Songs landen einzeln im Deck,
+übernimmt.
+
+Danach schließt sich die Liste, die Songs landen einzeln im Deck,
 getauschte Titel werden neu geschrieben und umsortierte Zeilen gleiten an ihren
-Platz. Im Chat steht dazu jeder Tool-Aufruf als eigene Zeile; Suchen lassen sich
+Platz.
+
+Im Chat steht dazu jeder Tool-Aufruf als eigene Zeile; Suchen lassen sich
 aufklappen und zeigen, was sie gefunden haben. Der Chat hält dabei Schritt mit
 der Playlist: Ein Aufruf erscheint erst, wenn rechts seine Arbeit beginnt, und
 die Antwort erst, wenn sie gezeigt ist.
+
 `src/features/deck/choreography/` leitet diese Schritte aus den Ereignissen des
 Session-Streams ab; das Backend sendet dafür nichts Zusätzliches. Staut sich
 Arbeit, steigt das Tempo. Mit „Bewegung reduzieren“ entfällt die Inszenierung
@@ -205,8 +215,10 @@ Dialoge, wiederholte Tastenereignisse, AltGr und laufende IME-Eingaben werden be
 Die quadratischen Karten folgen dem „Zeitkapsel“-Design aus `deck.typ`: Das
 Albumcover steckt im Medium seiner Zeit (LP bis 1981, Kassette bis 1991, CD bis
 2007, danach Stream), und die Kartenfarben stammen aus dem Cover selbst. Die
-Regeln dafür stehen in `card-design.ts` und müssen zu `cover_palette.py` und
-`deck.typ` im Backend passen. Die verdeckte Seite ist dieselbe Karte vor der
+Regeln dafür stehen in `card-design.ts` und müssen zu `cover/palette.py` und
+`deck.typ` im Backend passen.
+
+Die verdeckte Seite ist dieselbe Karte vor der
 Auflösung: Der lokal erzeugte Spotify-QR-Code sitzt an der Stelle des Covers,
 Künstler, Titel und Jahr sind Platzhalter. Die druckfertige Datei mit
 Schnittmarken kommt weiterhin vom PDF-Generator.
@@ -216,9 +228,13 @@ Das Mikrofon übernimmt den Ablauf aus der Referenz: Browser-Spracherkennung
 ausgewählten Sprache (`de-DE` oder `en-US`),
 anschließend Übernehmen oder Verwerfen. In Chrome ist dies die
 [Web-Speech-Anbindung](https://developer.chrome.com/blog/voice-driven-web-apps-introduction-to-the-web-speech-api/),
-keine separate Google-Cloud-API. Erkanntes wird erst nach Bestätigung an den
+keine separate Google-Cloud-API.
+
+Erkanntes wird erst nach Bestätigung an den
 Entwurf angehängt und nie automatisch gesendet. Abbrechen, Session-Wechsel, der
-Besuch der Einstellungen und Unmount beenden die Aufnahme und verwerfen verspätete Events. HTTPS bzw.
+Besuch der Einstellungen und Unmount beenden die Aufnahme und verwerfen verspätete Events.
+
+HTTPS bzw.
 localhost, Mikrofonfreigabe und ein unterstützender Browser sind erforderlich;
 die Erkennung kann den Dienst des Browsers über das Netzwerk verwenden.
 Eine laufende Aufnahme behält ihre Sprache bis zum Ende; die nächste Aufnahme

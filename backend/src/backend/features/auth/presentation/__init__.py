@@ -5,12 +5,12 @@ from backend.features.auth.presentation.authentication import (
 )
 from backend.features.auth.presentation.cookies import AuthCookies
 from backend.features.auth.presentation.errors import AUTH_ERRORS, SESSION_INVALID_ERROR
-from backend.features.auth.presentation.oauth_state_cookies import (
+from backend.features.auth.presentation.router import router
+from backend.features.auth.presentation.state_cookies import (
     GoogleOAuthStateCookies,
     OAuthStateCookies,
     SpotifyLoginOAuthStateCookies,
 )
-from backend.features.auth.presentation.router import router
 
 __all__ = [
     "AUTH_ERRORS",

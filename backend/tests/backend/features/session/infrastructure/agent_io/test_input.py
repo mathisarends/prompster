@@ -14,7 +14,7 @@ from backend.features.session.domain import (
 from backend.features.session.domain import (
     UserCurationEventType as DomainCurationEventType,
 )
-from backend.features.session.infrastructure.agent_input import (
+from backend.features.session.infrastructure.agent_io.input import (
     AgentInput,
     BuildAgentInput,
 )

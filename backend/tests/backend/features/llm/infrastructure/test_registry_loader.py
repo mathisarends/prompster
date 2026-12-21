@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from backend.features.llm.infrastructure.model_registry_loader import (
+from backend.features.llm.infrastructure.registry_loader import (
     load_llm_registry,
 )
 

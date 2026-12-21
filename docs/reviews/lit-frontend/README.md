@@ -1,7 +1,9 @@
 # Lit frontend: review gallery
 
 Recorded on 2026-11-25 from the Zeitkapsel card design with turning cards (based on `b2b563a`) in Chrome. Desktop:
-1440 × 960; mobile: 390 × 844. The screenshots and videos use controlled HTTP
+1440 × 960; mobile: 390 × 844.
+
+The screenshots and videos use controlled HTTP
 and WebSocket fixtures plus a simulated browser speech-recognition service.
 They demonstrate layout, navigation, dictation controls and interactions;
 they do not demonstrate live AI, OAuth, Spotify playback, real microphone
@@ -61,16 +63,23 @@ The 17 screenshots show the black, T3-inspired theme built on shared design
 tokens (`src/style.css`) and the Inter typeface. The sidebar lists decks as plain
 titles with a favorite marker. The library shows each deck with Spotify-style
 artwork: a 2×2 mosaic of its first four distinct album covers, a single cover,
-or a neutral placeholder. The workspace uses pill tabs, a Spotify-like track
+or a neutral placeholder.
+
+The workspace uses pill tabs, a Spotify-like track
 table with album art, and a browser player bar that becomes a mini player in
 narrow panels. Track actions appear on hover instead of reserving a column.
+
 The composer shows the concrete model label and OpenAI mark; GPT 6 Luna is the
 default, and the desktop walkthrough selects GPT 6 Sol. Codex variants remain
-distinguishable by their model labels. Language selection is available
+distinguishable by their model labels.
+
+Language selection is available
 exclusively in settings. Visiting settings preserves the chat draft and selected
 deck tab, while stopping active dictation. The language switch updates the
 interface while preserving the fixture's original German conversation and deck
-name. The cards use the Zeitkapsel design of the printed deck: the cover in
+name.
+
+The cards use the Zeitkapsel design of the printed deck: the cover in
 the medium of its era (LP, cassette, CD or stream) and colours read from it. Album art in
 the fixtures is loaded from public catalogue URLs; the fixture account has no
 Spotify Premium, so the player shows its Premium notice.

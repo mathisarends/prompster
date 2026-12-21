@@ -14,7 +14,7 @@ from backend.features.oauth_connections.presentation.errors import (
 from backend.features.oauth_connections.presentation.schema import (
     SpotifyAccessTokenResponse,
 )
-from backend.features.oauth_connections.presentation.spotify_oauth_state_cookies import (
+from backend.features.oauth_connections.presentation.state_cookies import (
     SpotifyOAuthStateCookies,
 )
 from backend.shared.authentication import AuthenticatedUser

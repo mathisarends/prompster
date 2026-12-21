@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.30.0/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.31.0/smelt.schema.json
 # Shared policy for the uv workspace. Member architectures live in
 # backend/smelt.yml, libs/agent/smelt.yml and libs/deck_pdf/smelt.yml.
 #
@@ -27,7 +27,7 @@ architecture:
       only: [backend.features.oauth_connections.infrastructure.cipher]
       reason: Stored OAuth tokens are encrypted and decrypted in one place.
     harnessed:
-      only: [agent.**, backend.features.session.infrastructure.agent_events]
+      only: [agent.**, backend.features.session.infrastructure.agent_io.events]
       reason: The backend translates agent events once and stays independent of the runtime.
     jwt:
       only: [backend.features.auth.infrastructure.jwt]
@@ -40,7 +40,7 @@ architecture:
       only: [deck_pdf.renderer]
       reason: The renderer owns the Typst template and its QR codes.
     PIL:
-      only: [deck_pdf.cover_art, deck_pdf.cover_palette]
+      only: [deck_pdf.cover.art, deck_pdf.cover.palette]
       reason: Image decoding stays with the cover modules.
     pydantic_ai:
       only:
@@ -64,7 +64,7 @@ architecture:
         - backend.platform.database.orm
       reason: Tables are defined in orm modules; repositories query them with SQLAlchemy.
     yaml:
-      only: [backend.features.llm.infrastructure.model_registry_loader]
+      only: [backend.features.llm.infrastructure.registry_loader]
       reason: The model registry is the only YAML file the app reads.
 
 style:
@@ -86,6 +86,25 @@ style:
   type_dispatch: {style: match, min_branches: 3}
   forbidden_names: [utils, helpers, common, misc, manager, managers]
   file_naming: {compose_basename: compose}
+docs:
+  # Human documentation. Agent skills are installed by their tools and prompts
+  # under libs/agent/src are read by the model.
+  markdown:
+    - README.md
+    - backend/README.md
+    - frontend/README.md
+    - "libs/*/README.md"
+    - "docs/**/*.md"
+  budgets:
+    README.md: 800
+    backend/README.md: 1700
+    frontend/README.md: 1700
+    libs/agent/README.md: 800
+    libs/deck_pdf/README.md: 300
+    docs/getting-started.md: 1000
+    docs/migration.md: 500
+    docs/reviews/lit-frontend/README.md: 900
+
 tests:
   layout: mirror
   mirror: '{root}/{path}/test_{module}.py'
@@ -124,6 +143,8 @@ rules:
   layout/forbidden-docstring: error
   layout/module-docstring-convention: error
   layout/redundant-comment: on
+  layout/duplicate-module-prefix: error
+  layout/excess-module-name-parts: error
   layout/workspace-layout-convention: on
 
   # Visibility.
@@ -155,6 +176,7 @@ rules:
 
   # Typing and security.
   pydantic/prefer-secret-type: error
+  pydantic/type-adapter-naming-convention: error
   idioms/fallback-on-falsy-value: error
   typing/deprecated-async-contextmanager-return: error
   typing/forbidden-future-annotations: error
@@ -222,6 +244,10 @@ rules:
   tests/redundant-parametrization: error
   tests/real-time-wait: error
   tests/missing-skip-reason: on
+
+  # Documentation: every covered page has a word budget and short paragraphs.
+  docs/missing-document-budget: error
+  docs/excess-paragraph-words: {severity: error, max: 60}
 
   # Type-checker and linter suppressions need a local reason.
   meta/missing-tool-suppression-reason: on

@@ -39,7 +39,9 @@ Start with a flat `presentation/` package. Add modules as needed.
 Keep orchestration such as resolving a Spotify link before adding a track in
 `application/`. When a feature grows, group related routes and models under
 the same package. For example, `session/presentation/` contains `sessions/`,
-`playlist/`, `attachments/` and `streams/`. Its top-level router groups the
+`playlist/`, `attachments/` and `streams/`.
+
+Its top-level router groups the
 HTTP endpoints. Shared entry models and mapping live one level above the
 groups so the session response and stream snapshots use the same wire format.
 Mirror these packages under `tests/backend/features/`.
@@ -60,7 +62,9 @@ and access errors. Listing and creating sessions do not inherit them.
 `Composition(prefix="/api/v1")` mounts the API while health checks stay at the root.
 Protected HTTP routers and the session WebSocket use the same `signed_in` gate.
 It validates the access cookie once per request or connection. Canon supplies the
-result to handlers via `Inject[AuthenticatedUser]`. The session router uses
+result to handlers via `Inject[AuthenticatedUser]`.
+
+The session router uses
 `include_routers` so even the schema endpoint, which takes no user argument,
 requires authentication. Login stays public. Only the refresh endpoint uses
 `refreshing_session`, which accepts the refresh cookie independently of the access cookie.
@@ -84,7 +88,7 @@ URLs, including those in exception messages.
 Run the workspace policy from the repository root:
 
 ```bash
-uvx --python 3.14 --from smelt-cli==0.30.0 smelt check --strict-coverage --fail-on warning
+uvx --python 3.14 --from smelt-cli==0.31.0 smelt check --strict-coverage --fail-on warning
 uv run --package backend fastapi-canon check composition --app backend.main:app --fail-on warning
 uv run --package backend fastapi-canon check errors backend/src --strict --require-complete
 ```
@@ -131,14 +135,18 @@ the access cookie. Browsers send cookies on cross-site handshakes and CORS does
 not cover WebSockets. A missing or foreign origin returns 403. A missing, invalid
 or expired credential returns 401. Both rejections appear in OpenRPC. The
 `expires_at` callback closes an open socket with `credentials_expired` when
-the access token expires. Params are validated when a stream opens (`invalid_params`). Canon ends a
+the access token expires.
+
+Params are validated when a stream opens (`invalid_params`). Canon ends a
 stream with `complete: true`, or with `complete: false` and the declared problem
 (`raises=`, reusing the HTTP `Error` declarations). Undeclared failures return
 JSON-RPC error `-32603` with `data.code = "internal_error"` and no problem details.
+
 Each message stream gets its own Dishka request scope and holds one transaction
 until it ends. Cancelling it closes the
 application stream and cancels pending export tasks before the scope is
 released. Errors shared by all operations are declared once on the socket.
+
 Agent streams also declare missing tracks and playlist limits. A playlist that
 already exceeds the limit in storage indicates invalid persisted data. Only a
 change that would exceed the limit produces a public track limit conflict.
@@ -176,7 +184,9 @@ uv run --package backend fastapi-canon generate --config codegen.toml --check --
 From `frontend/`, the equivalent commands are `npm run generate:rpc` and
 `npm run check:rpc`. Commit the contracts and the generated client in
 `frontend/src/api/session-rpc/` together; the CI check rejects stale generated
-files. The frontend keeps one lazily opened socket per tab
+files.
+
+The frontend keeps one lazily opened socket per tab
 (`src/shared/api/session-rpc.ts`) and consumes each stream as a typed async
 iterable; an `AbortSignal` cancels a stream. Streams are commands, so the
 client does not reconnect them automatically; a refused handshake renews the

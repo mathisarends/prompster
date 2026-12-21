@@ -17,8 +17,8 @@ from backend.features.auth.presentation.errors import (
     SESSION_EXPIRED_ERROR,
     SESSION_INVALID_ERROR,
 )
-from backend.features.auth.presentation.oauth_popup import OAuthPopupResponse
-from backend.features.auth.presentation.oauth_state_cookies import (
+from backend.features.auth.presentation.popup import OAuthPopupResponse
+from backend.features.auth.presentation.state_cookies import (
     GoogleOAuthStateCookies,
     SpotifyLoginOAuthStateCookies,
 )

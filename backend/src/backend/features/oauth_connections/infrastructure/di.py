@@ -24,7 +24,7 @@ from backend.features.oauth_connections.infrastructure.repository import (
 from backend.features.oauth_connections.infrastructure.settings import (
     SpotifyAuthSettings,
 )
-from backend.features.oauth_connections.presentation.spotify_oauth_state_cookies import (
+from backend.features.oauth_connections.presentation.state_cookies import (
     SpotifyOAuthStateCookies,
 )
 
