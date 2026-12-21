@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.30.0/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.31.0/smelt.schema.json
 project:
   exclude:
     "migrations/**": Alembic revisions are immutable history and run outside the app.

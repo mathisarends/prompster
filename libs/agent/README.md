@@ -60,11 +60,15 @@ The backend skips text deltas marked as progress. The completed reply uses `answ
 
 `CheckpointStore` maps Harnessed commits to the existing two JSONB columns. Save each `AgentCommit` atomically. Replace `execution` with the journal since the latest snapshot and replace `state` only when the commit supplies a new snapshot. The snapshot includes the deck's track catalog. A paused checkpoint reopens idle, ready for the next message.
 
-The reader also accepts split checkpoints from the previous 0.26 Git pin, which stored the conversation separately from the open turn. It checks the checksum of the original state before harnessed upgrades it. The next write upgrades them. Back up the checkpoint table before deployment and upgrade readers before enabling new writes, since the old application cannot read the new format.
+The reader also accepts split checkpoints from the previous 0.26 Git pin, which stored the conversation separately from the open turn. It checks the checksum of the original state before harnessed upgrades it. The next write upgrades them.
+
+Back up the checkpoint table before deployment and upgrade readers before enabling new writes, since the old application cannot read the new format.
 
 ### spotify
 
-Agent runs only have an app token. In Spotify's Development Mode search pages hold at most 10 items and `playlists.items()` needs a user token, so playlists are read over the legacy `/playlists/{id}/tracks` route, one page per tool call to keep results small. Research tools run in parallel and share one client. A closed `SpotifyClient` cannot reopen, so `Spotify` closes only a client it created itself.
+Agent runs only have an app token. In Spotify's Development Mode search pages hold at most 10 items and `playlists.items()` needs a user token, so playlists are read over the legacy `/playlists/{id}/tracks` route, one page per tool call to keep results small.
+
+Research tools run in parallel and share one client. A closed `SpotifyClient` cannot reopen, so `Spotify` closes only a client it created itself.
 
 ### context management
 

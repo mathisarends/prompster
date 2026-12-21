@@ -27,7 +27,7 @@ function assertClose(actual: number, expected: number, tolerance: number): void 
   );
 }
 
-// The expected values match backend test_cover_palette.py: both sides must agree.
+// The expected values match deck_pdf cover/test_palette.py: both sides must agree.
 const solidCovers: { colour: Rgb; hue: number; saturation: number }[] = [
   { colour: [220, 30, 30], hue: 0, saturation: 0.76 },
   { colour: [30, 200, 60], hue: 131, saturation: 0.74 },

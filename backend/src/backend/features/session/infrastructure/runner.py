@@ -18,10 +18,10 @@ from backend.features.session.application import (
     RunnerEvent,
 )
 from backend.features.session.domain import MAX_PLAYLIST_TRACKS, Playlist, Session
-from backend.features.session.infrastructure.agent_events import (
+from backend.features.session.infrastructure.agent_io.events import (
     AgentRunEventMapper,
 )
-from backend.features.session.infrastructure.agent_input import BuildAgentInput
+from backend.features.session.infrastructure.agent_io.input import BuildAgentInput
 
 logger = logging.getLogger(__name__)
 

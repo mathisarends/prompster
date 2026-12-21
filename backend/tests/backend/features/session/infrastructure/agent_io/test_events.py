@@ -39,7 +39,7 @@ from backend.features.session.application import (
     RunnerToolCallStarted,
 )
 from backend.features.session.domain import RunStatus, ToolActionType
-from backend.features.session.infrastructure.agent_events import (
+from backend.features.session.infrastructure.agent_io.events import (
     AgentRunEventMapper,
 )
 

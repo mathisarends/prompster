@@ -1,4 +1,4 @@
-from backend.features.session.application.add_spotify_track import AddSpotifyTrack
+from backend.features.session.application.add_track import AddSpotifyTrack
 from backend.features.session.application.attachments import (
     ImageReference,
     ImageUpload,

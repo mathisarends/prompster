@@ -38,7 +38,7 @@ from backend.features.session.domain import (
     UserCurationEvent,
     UserCurationEventType,
 )
-from backend.features.session.infrastructure.agent_input import BuildAgentInput
+from backend.features.session.infrastructure.agent_io.input import BuildAgentInput
 from backend.features.session.infrastructure.runner import AgentRunner
 
 _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)

@@ -25,7 +25,7 @@ from backend.features.session.application import (
     TitleGenerator,
 )
 from backend.features.session.domain import SessionRepository
-from backend.features.session.infrastructure.agent_input import BuildAgentInput
+from backend.features.session.infrastructure.agent_io.input import BuildAgentInput
 from backend.features.session.infrastructure.attachments import (
     StorageMessageAttachmentStore,
 )

@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 import httpx
 from PIL import Image, UnidentifiedImageError
 
-from deck_pdf.cover_palette import CoverPalette
+from deck_pdf.cover.palette import CoverPalette
 
 logger = logging.getLogger(__name__)
 
