@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -51,7 +51,7 @@ class LLMModelInfo(BaseModel):
     input_token_limit: int = Field(default=272_000, gt=0)
 
     @model_validator(mode="after")
-    def default_reasoning_effort_is_supported(self) -> LLMModelInfo:
+    def default_reasoning_effort_is_supported(self) -> Self:
         default = self.defaults.reasoning_effort
         if default is not None and default not in self.capabilities.reasoning_effort:
             msg = (
@@ -70,7 +70,7 @@ class LLMConfig(BaseModel):
     models: tuple[LLMModelInfo, ...] = Field(min_length=1)
 
     @model_validator(mode="after")
-    def model_ids_are_unique_and_default_is_enabled(self) -> LLMConfig:
+    def model_ids_are_unique_and_default_is_enabled(self) -> Self:
         ids = [model.id for model in self.models]
         if len(ids) != len(set(ids)):
             raise ValueError("LLM model ids must be unique.")

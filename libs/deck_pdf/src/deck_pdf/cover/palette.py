@@ -1,6 +1,7 @@
 import colorsys
 import math
 from dataclasses import dataclass
+from typing import Self
 
 from PIL import Image
 
@@ -45,11 +46,11 @@ class CoverPalette:
         return cls(hue_degrees=dominant.hue_degrees, saturation=saturation)
 
     @classmethod
-    def neutral(cls) -> CoverPalette:
+    def neutral(cls) -> Self:
         return cls(hue_degrees=0.0, saturation=0.0)
 
     @classmethod
-    def fallback_for_year(cls, year: int) -> CoverPalette:
+    def fallback_for_year(cls, year: int) -> Self:
         hue_degrees = float(year * _FALLBACK_HUE_STEP_DEGREES % 360)
         return cls(hue_degrees=hue_degrees, saturation=_FALLBACK_SATURATION)
 
