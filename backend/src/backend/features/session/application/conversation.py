@@ -908,7 +908,7 @@ class Conversation:
         )
         events = list(finished_events)
         question_id = None
-        suspended_options = list(event.options or [])
+        suspended_options = tuple(event.options or [])
         recommended_option = event.recommended_option
         if event.question is not None:
             question = session.add_onboarding_question(
@@ -920,7 +920,7 @@ class Conversation:
                 is_last_question=event.is_last_question,
             )
             question_id = question.id
-            suspended_options = list(question.options)
+            suspended_options = question.options
             recommended_option = question.recommended_option
         events.append(
             SuspendedForInput(

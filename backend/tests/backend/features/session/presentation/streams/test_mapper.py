@@ -227,7 +227,7 @@ class TestEventMapper:
                 kind="onboarding_question",
                 question="Fuer wen ist die Playlist?",
                 hint="Enge Zielgruppen machen das Deck spitzer.",
-                options=["Freunde", "Familie"],
+                options=("Freunde", "Familie"),
                 question_id=UUID(int=10),
                 is_last_question=True,
             )

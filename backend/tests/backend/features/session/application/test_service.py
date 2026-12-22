@@ -1135,7 +1135,7 @@ class TestSessionsSendMessage:
             suspended_events[0].hint
             == "Schmalere Jahrzehnte erhoehen die Wiedererkennbarkeit."
         )
-        assert suspended_events[0].options == ["80er", "90er", DECIDE_FOR_ME_OPTION]
+        assert suspended_events[0].options == ("80er", "90er", DECIDE_FOR_ME_OPTION)
 
     def test_onboarding_tool_call_events_are_not_persisted_or_emitted(self) -> None:
         owner_id = UUID(int=46)

@@ -19,7 +19,7 @@ class ObjectStorageProvider(Provider):
         return S3ObjectStorage.connect(
             endpoint_url=credentials.endpoint_url,
             access_key=credentials.access_key,
-            secret_key=credentials.secret_key,
+            secret_key=credentials.secret_key.get_secret_value(),
             bucket=config.storage_bucket_name,
             public_endpoint_url=credentials.public_endpoint_url,
         )

@@ -4,6 +4,7 @@ import logging
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Self
 from urllib.parse import urlsplit
 
 import httpx
@@ -28,7 +29,7 @@ class CoverArt:
     palette: CoverPalette
 
     @classmethod
-    def from_image_bytes(cls, data: bytes) -> CoverArt | None:
+    def from_image_bytes(cls, data: bytes) -> Self | None:
         try:
             with Image.open(io.BytesIO(data)) as source:
                 image = source.convert("RGB")
