@@ -193,6 +193,7 @@ rules:
   typing/literal-duplicates-enum: error
   typing/prefer-named-mapping-key: error
   typing/prefer-narrow-string-parameter: error
+  typing/prefer-self-return: error
   typing/untyped-dict-field: error
   typing/untyped-dict-return: error
 
@@ -230,6 +231,7 @@ rules:
   tests/duplicate-test-double: error
   tests/string-patch-target: error
   tests/forbidden-mock: error
+  tests/forbidden-test-import: error
   tests/excess-patches: {severity: error, max: 3}
   tests/missing-outcome-check: error
   tests/vacuous-assertion: error
