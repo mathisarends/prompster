@@ -1,10 +1,11 @@
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class S3StorageCredentials(BaseSettings):
     endpoint_url: str
     access_key: str
-    secret_key: str
+    secret_key: SecretStr
     public_endpoint_url: str | None = None
 
     model_config = SettingsConfigDict(env_prefix="S3_")
