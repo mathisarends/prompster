@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.31.0/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.32.0/smelt.schema.json
 project:
   exclude:
     "migrations/**": Alembic revisions are immutable history and run outside the app.
@@ -65,11 +65,17 @@ overrides:
         pydantic.BaseModel: backend.presentation.schema.Schema
     rules:
       modeling/prefer-project-base-class: error
+  # Stream events are told apart by type, HTTP session entries by kind.
+  - match: backend.features.session.presentation.streams
+    style:
+      discriminator_name: type
 
 rules:
   api/missing-facade-export: error
   fastapi-canon/contract-in-router: error
   fastapi-canon/prefer-empty-response: error
+  fastapi-canon/redundant-channel-name: error
+  fastapi-canon/redundant-server-name: error
   fastapi/missing-route-contract: error
   fastapi/redundant-router-name: error
 debt: .smelt/debt.json

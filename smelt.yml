@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.31.0/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.32.0/smelt.schema.json
 # Shared policy for the uv workspace. Member architectures live in
 # backend/smelt.yml, libs/agent/smelt.yml and libs/deck_pdf/smelt.yml.
 #
@@ -173,14 +173,18 @@ rules:
   modeling/parallel-mapping-fields: error
   modeling/prefer-str-enum-alias: error
   modeling/prefer-str-enum-dispatch: error
+  modeling/duplicate-str-enum: error
+  modeling/mutually-exclusive-boolean-parameters: error
 
   # Typing and security.
   pydantic/prefer-secret-type: error
   pydantic/type-adapter-naming-convention: error
+  pydantic/mutable-field-in-frozen-model: error
   idioms/fallback-on-falsy-value: error
   typing/deprecated-async-contextmanager-return: error
   typing/forbidden-future-annotations: error
   typing/duplicate-literal-type: error
+  typing/duplicate-annotated-type: error
   typing/implicit-keyword-contract: error
   modeling/anonymous-tuple-record: error
   typing/prefer-inline-type-parameters: error
