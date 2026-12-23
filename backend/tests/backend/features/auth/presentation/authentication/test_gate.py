@@ -5,7 +5,7 @@ from uuid import UUID
 from dishka import Provider, Scope, provide
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from fastapi_canon import APIRouter, Composition, Feature, Inject
+from fastapi_canon import Composition, Feature, Inject, Router
 
 from backend.features.auth.presentation.authentication import (
     AUTHENTICATION_REQUIRED_ERROR,
@@ -25,8 +25,8 @@ from backend.shared.authentication import (
 _USER_ID = UUID(int=7)
 _EXPIRES_AT = datetime(2100, 1, 1, tzinfo=UTC)
 
-guarded = APIRouter(requires=signed_in)
-open_router = APIRouter()
+guarded = Router(requires=signed_in)
+open_router = Router()
 
 
 @guarded.get("/me")

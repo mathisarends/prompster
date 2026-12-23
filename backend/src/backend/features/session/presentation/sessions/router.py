@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from fastapi import Query, status
-from fastapi_canon import APIRouter, CanonResponse, Inject
+from fastapi_canon import CanonResponse, Inject, Router
 
 from backend.features.session.application import (
     Conversation,
@@ -34,7 +34,7 @@ from backend.features.session.presentation.sessions.schema import (
 )
 from backend.shared.authentication import AuthenticatedUser
 
-sessions_router = APIRouter(
+sessions_router = Router(
     prefix="/sessions",
     tags=["sessions"],
 )
@@ -70,7 +70,7 @@ async def create_session(
     return await present_session(session, resolve_image_urls)
 
 
-session_router = APIRouter(
+session_router = Router(
     prefix="/sessions/{session_id}",
     tags=["sessions"],
     raises=[SESSION_NOT_FOUND_ERROR, SESSION_ACCESS_DENIED_ERROR],
@@ -192,7 +192,7 @@ async def restore_session_user_curation_event(
 
 session_router.include_router(playlist.router)
 
-session_schema_router = APIRouter(
+session_schema_router = Router(
     prefix="/sessions",
     tags=["session_schemas"],
 )

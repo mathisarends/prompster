@@ -3,6 +3,7 @@ from importlib.metadata import version
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_canon import Composition, ErrorOptions, Feature, Service
+from fastapi_canon.integrations import AppIntegrations
 from fastapi_canon.logging import Logging, Redaction
 from starlette.middleware import Middleware
 
@@ -71,7 +72,7 @@ def _composition(env: EnvSettings) -> Composition:
     )
     return Composition(
         features=(_PLATFORM_FEATURE, *_FEATURES),
-        integrations=(create_database(DatabaseSettings()),),
+        integrations=AppIntegrations(database=create_database(DatabaseSettings())),
         errors=ErrorOptions(type_base="https://api.prompster.dev/problems"),
         prefix="/api/v1",
         service=Service(

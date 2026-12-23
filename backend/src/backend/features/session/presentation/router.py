@@ -1,4 +1,4 @@
-from fastapi_canon import APIRouter
+from fastapi_canon import Router
 
 from backend.features.auth.presentation import signed_in
 from backend.features.session.presentation import attachments
@@ -8,7 +8,7 @@ from backend.features.session.presentation.sessions.router import (
     sessions_router,
 )
 
-router = APIRouter(requires=signed_in)
+router = Router(requires=signed_in)
 router.include_routers(
     sessions_router,
     session_router,

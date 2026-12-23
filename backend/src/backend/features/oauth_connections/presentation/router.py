@@ -1,6 +1,6 @@
 from fastapi import Response, status
 from fastapi.responses import RedirectResponse
-from fastapi_canon import APIRouter, CanonResponse, Inject
+from fastapi_canon import CanonResponse, Inject, Router
 
 from backend.features.auth.presentation import signed_in
 from backend.features.oauth_connections.application import (
@@ -19,7 +19,7 @@ from backend.features.oauth_connections.presentation.state_cookies import (
 )
 from backend.shared.authentication import AuthenticatedUser
 
-router = APIRouter(
+router = Router(
     prefix="/auth/spotify",
     tags=["spotify"],
     requires=signed_in,

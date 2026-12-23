@@ -1,4 +1,4 @@
-from fastapi_canon import APIRouter, Inject
+from fastapi_canon import Inject, Router
 
 from backend.features.llm.domain import LLMRegistry
 from backend.features.llm.presentation.mapper import to_llm_options_response
@@ -6,7 +6,7 @@ from backend.features.llm.presentation.schema import (
     LLMOptionsResponse,
 )
 
-router = APIRouter(
+router = Router(
     prefix="/llm-options",
     tags=["llm-options"],
 )

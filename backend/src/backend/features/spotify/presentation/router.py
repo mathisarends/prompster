@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import Query
-from fastapi_canon import APIRouter, Inject
+from fastapi_canon import Inject, Router
 
 from backend.features.auth.presentation import signed_in
 from backend.features.spotify.application import SpotifySearch
@@ -14,7 +14,7 @@ from backend.features.spotify.presentation.schema import (
 )
 from backend.shared.authentication import AuthenticatedUser
 
-router = APIRouter(
+router = Router(
     prefix="/spotify",
     tags=["spotify"],
     requires=signed_in,

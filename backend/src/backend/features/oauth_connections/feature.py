@@ -1,5 +1,5 @@
 from fastapi_canon import Feature
-from fastapi_canon.integrations.database import Tables
+from fastapi_canon.integrations import FeatureIntegrations
 
 from backend.features.oauth_connections.infrastructure import OAuthConnectionsProvider
 from backend.features.oauth_connections.infrastructure.orm import OAuthConnectionRow
@@ -9,5 +9,5 @@ feature = Feature(
     name="oauth_connections",
     routers=[router],
     providers=[OAuthConnectionsProvider],
-    integrations=[Tables(OAuthConnectionRow)],
+    integrations=FeatureIntegrations(tables=[OAuthConnectionRow]),
 )
