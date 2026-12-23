@@ -9,8 +9,11 @@ import pytest
 from dishka import Provider, Scope, provide
 from fastapi import FastAPI
 from fastapi_canon import Composition, Feature
-from fastapi_canon.websockets import RpcRejection
-from fastapi_canon.websockets.testing import RpcTestClient, RpcTestError
+from fastapi_canon.websockets.testing import (
+    CallFailed,
+    HandshakeRejected,
+    WebSocketTestClient,
+)
 
 from backend.env import EnvSettings
 from backend.features.auth.presentation import AuthCookieSettings
@@ -123,7 +126,7 @@ async def _frames_until_stream_ends(
 ) -> list[dict[str, Any]]:
     async with (
         app.router.lifespan_context(app),
-        RpcTestClient(app, _PATH, headers=client.get("headers", _HEADERS)) as rpc,
+        WebSocketTestClient(app, _PATH, headers=client.get("headers", _HEADERS)) as rpc,
     ):
         opened = await rpc.request(f"{method}.open", params)
         frames = []
@@ -177,35 +180,37 @@ def test_invalid_params_are_rejected_before_the_stream_opens() -> None:
     async def open_invalid() -> None:
         async with (
             app.router.lifespan_context(app),
-            RpcTestClient(app, _PATH, headers=_HEADERS) as rpc,
+            WebSocketTestClient(app, _PATH, headers=_HEADERS) as rpc,
         ):
             await rpc.request(
                 "session.send_message.open",
                 {"sessionId": str(_SESSION_ID), "content": ""},
             )
 
-    with pytest.raises(RpcTestError) as error:
+    with pytest.raises(CallFailed) as error:
         asyncio.run(open_invalid())
 
     assert error.value.code == "invalid_params"
 
 
 @pytest.mark.parametrize(
-    ("headers", "tokens", "rejection"),
+    ("headers", "tokens", "status", "code"),
     [
-        ({"origin": _ORIGIN}, None, RpcRejection.UNAUTHORIZED),
-        ({"cookie": "access=token"}, None, RpcRejection.FORBIDDEN),
+        ({"origin": _ORIGIN}, None, 401, "authentication_required"),
+        ({"cookie": "access=token"}, None, 403, "forbidden_origin"),
         (
             {"origin": "https://evil.test", "cookie": "access=token"},
             None,
-            RpcRejection.FORBIDDEN,
+            403,
+            "forbidden_origin",
         ),
         (
             _HEADERS,
             Mock(spec=TokenIssuer, validate=Mock(side_effect=SessionExpiredError)),
-            RpcRejection.UNAUTHORIZED,
+            401,
+            "authentication_required",
         ),
-        (_HEADERS, _tokens(expires_at=_FAR_PAST), RpcRejection.UNAUTHORIZED),
+        (_HEADERS, _tokens(expires_at=_FAR_PAST), 401, "authentication_required"),
     ],
     ids=[
         "missing-cookie",
@@ -216,22 +221,24 @@ def test_invalid_params_are_rejected_before_the_stream_opens() -> None:
     ],
 )
 def test_handshakes_without_valid_credentials_are_rejected(
-    headers, tokens, rejection
+    headers, tokens, status, code
 ) -> None:
     app = _app(_conversation(_ConversationStub), tokens)
 
-    async def connect() -> RpcRejection:
+    async def connect() -> None:
         async with (
             asyncio.timeout(5),
             app.router.lifespan_context(app),
-            RpcTestClient(app, _PATH, headers=headers) as rpc,
+            WebSocketTestClient(app, _PATH, headers=headers),
         ):
-            await rpc.socket.wait_handshake()
-            assert not rpc.socket.accepted
-            assert rpc.socket.rejection is not None
-            return rpc.socket.rejection[0]
+            pass
 
-    assert asyncio.run(connect()) == rejection
+    with pytest.raises(HandshakeRejected) as rejected:
+        asyncio.run(connect())
+
+    assert rejected.value.status_code == status
+    assert rejected.value.problem is not None
+    assert rejected.value.problem.code == code
 
 
 @pytest.mark.parametrize(
@@ -328,7 +335,7 @@ def test_cancelling_the_stream_closes_runner_and_awaits_title_task() -> None:
     async def run() -> dict[str, Any]:
         async with (
             app.router.lifespan_context(app),
-            RpcTestClient(app, _PATH, headers=_HEADERS) as rpc,
+            WebSocketTestClient(app, _PATH, headers=_HEADERS) as rpc,
         ):
             opened = await rpc.request(
                 "session.send_message.open",
@@ -444,11 +451,8 @@ def test_the_socket_closes_when_the_access_cookie_expires(
     async def connect() -> str:
         async with (
             app.router.lifespan_context(app),
-            RpcTestClient(app, _PATH, headers=_HEADERS) as rpc,
+            WebSocketTestClient(app, _PATH, headers=_HEADERS) as rpc,
         ):
-            async with asyncio.timeout(5):
-                await rpc.socket.wait_handshake()
-            assert rpc.socket.accepted
             loop = asyncio.get_running_loop()
             clock = loop.time
             advance = (_FAR_FUTURE - _FAR_PAST).total_seconds()
@@ -478,7 +482,7 @@ def test_run_controls_send_their_command_for_the_authenticated_user(
     async def call() -> Any:
         async with (
             app.router.lifespan_context(app),
-            RpcTestClient(app, _PATH, headers=_HEADERS) as rpc,
+            WebSocketTestClient(app, _PATH, headers=_HEADERS) as rpc,
         ):
             return await rpc.request(method, {"sessionId": str(_SESSION_ID)})
 
@@ -526,7 +530,7 @@ def test_stop_run_reaches_the_turn_streaming_on_the_same_socket() -> None:
     async def stop_while_streaming() -> list[dict[str, Any]]:
         async with (
             app.router.lifespan_context(app),
-            RpcTestClient(app, _PATH, headers=_HEADERS) as rpc,
+            WebSocketTestClient(app, _PATH, headers=_HEADERS) as rpc,
         ):
             await rpc.request(
                 "session.send_message.open",

@@ -2023,20 +2023,20 @@
         {
           "code": -32000,
           "message": "Session not found",
+          "x-canon-code": "session_not_found",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionNotFoundProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found",
-          "x-rpckit-code": "session_not_found"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found"
         },
         {
           "code": -32000,
           "message": "Session access denied",
+          "x-canon-code": "session_access_denied",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionAccessDeniedProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
-          "x-rpckit-code": "session_access_denied"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied"
         }
       ],
       "name": "session.stop_run",
@@ -2080,7 +2080,7 @@
               "title": "Authentication required"
             }
           ],
-          "x-rpckit-transport": {
+          "x-canon-transport": {
             "frameType": "text",
             "messageEncoding": "json",
             "type": "websocket"
@@ -2101,20 +2101,20 @@
         {
           "code": -32000,
           "message": "Session not found",
+          "x-canon-code": "session_not_found",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionNotFoundProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found",
-          "x-rpckit-code": "session_not_found"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found"
         },
         {
           "code": -32000,
           "message": "Session access denied",
+          "x-canon-code": "session_access_denied",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionAccessDeniedProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
-          "x-rpckit-code": "session_access_denied"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied"
         }
       ],
       "name": "session.pause_run",
@@ -2158,7 +2158,7 @@
               "title": "Authentication required"
             }
           ],
-          "x-rpckit-transport": {
+          "x-canon-transport": {
             "frameType": "text",
             "messageEncoding": "json",
             "type": "websocket"
@@ -2178,20 +2178,20 @@
         {
           "code": -32000,
           "message": "Session not found",
+          "x-canon-code": "session_not_found",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionNotFoundProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found",
-          "x-rpckit-code": "session_not_found"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found"
         },
         {
           "code": -32000,
           "message": "Session access denied",
+          "x-canon-code": "session_access_denied",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionAccessDeniedProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
-          "x-rpckit-code": "session_access_denied"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied"
         }
       ],
       "name": "session.resume_run",
@@ -2235,7 +2235,7 @@
               "title": "Authentication required"
             }
           ],
-          "x-rpckit-transport": {
+          "x-canon-transport": {
             "frameType": "text",
             "messageEncoding": "json",
             "type": "websocket"
@@ -2274,7 +2274,7 @@
           "title": "Authentication required"
         }
       ],
-      "x-rpckit-transport": {
+      "x-canon-transport": {
         "frameType": "text",
         "messageEncoding": "json",
         "type": "websocket"
@@ -2293,7 +2293,7 @@
   "x-rpc-request-cancellation": {
     "error": {
       "code": -32800,
-      "x-rpckit-code": "request_cancelled"
+      "x-canon-code": "request_cancelled"
     },
     "method": "$/cancelRequest",
     "notification": true,
@@ -2333,65 +2333,65 @@
         {
           "code": -32000,
           "message": "Session not found",
+          "x-canon-code": "session_not_found",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionNotFoundProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found",
-          "x-rpckit-code": "session_not_found"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found"
         },
         {
           "code": -32000,
           "message": "Session access denied",
+          "x-canon-code": "session_access_denied",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionAccessDeniedProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
-          "x-rpckit-code": "session_access_denied"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied"
         },
         {
           "code": -32000,
           "message": "Pending tool calls exist",
+          "x-canon-code": "pending_tool_calls",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/PendingToolCallsProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/pending_tool_calls",
-          "x-rpckit-code": "pending_tool_calls"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/pending_tool_calls"
         },
         {
           "code": -32000,
           "message": "Invalid image attachment",
+          "x-canon-code": "invalid_image_attachment",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/InvalidImageAttachmentProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/invalid_image_attachment",
-          "x-rpckit-code": "invalid_image_attachment"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/invalid_image_attachment"
         },
         {
           "code": -32000,
           "message": "Session is already running",
+          "x-canon-code": "session_run_in_progress",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionRunInProgressProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_in_progress",
-          "x-rpckit-code": "session_run_in_progress"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_in_progress"
         },
         {
           "code": -32000,
           "message": "Playlist track limit exceeded",
+          "x-canon-code": "playlist_track_limit_exceeded",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/PlaylistTrackLimitExceededProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/playlist_track_limit_exceeded",
-          "x-rpckit-code": "playlist_track_limit_exceeded"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/playlist_track_limit_exceeded"
         },
         {
           "code": -32000,
           "message": "Playlist track not found",
+          "x-canon-code": "playlist_track_not_found",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/PlaylistTrackNotFoundProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/playlist_track_not_found",
-          "x-rpckit-code": "playlist_track_not_found"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/playlist_track_not_found"
         }
       ],
       "id": "streamId",
@@ -2512,7 +2512,7 @@
               "title": "Authentication required"
             }
           ],
-          "x-rpckit-transport": {
+          "x-canon-transport": {
             "frameType": "text",
             "messageEncoding": "json",
             "type": "websocket"
@@ -2529,56 +2529,56 @@
         {
           "code": -32000,
           "message": "Session not found",
+          "x-canon-code": "session_not_found",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionNotFoundProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found",
-          "x-rpckit-code": "session_not_found"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found"
         },
         {
           "code": -32000,
           "message": "Session access denied",
+          "x-canon-code": "session_access_denied",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionAccessDeniedProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
-          "x-rpckit-code": "session_access_denied"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied"
         },
         {
           "code": -32000,
           "message": "Invalid session phase transition",
+          "x-canon-code": "invalid_session_phase_transition",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/InvalidSessionPhaseTransitionProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/invalid_session_phase_transition",
-          "x-rpckit-code": "invalid_session_phase_transition"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/invalid_session_phase_transition"
         },
         {
           "code": -32000,
           "message": "Session is already running",
+          "x-canon-code": "session_run_in_progress",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionRunInProgressProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_in_progress",
-          "x-rpckit-code": "session_run_in_progress"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_in_progress"
         },
         {
           "code": -32000,
           "message": "Playlist track limit exceeded",
+          "x-canon-code": "playlist_track_limit_exceeded",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/PlaylistTrackLimitExceededProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/playlist_track_limit_exceeded",
-          "x-rpckit-code": "playlist_track_limit_exceeded"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/playlist_track_limit_exceeded"
         },
         {
           "code": -32000,
           "message": "Playlist track not found",
+          "x-canon-code": "playlist_track_not_found",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/PlaylistTrackNotFoundProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/playlist_track_not_found",
-          "x-rpckit-code": "playlist_track_not_found"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/playlist_track_not_found"
         }
       ],
       "id": "streamId",
@@ -2699,7 +2699,7 @@
               "title": "Authentication required"
             }
           ],
-          "x-rpckit-transport": {
+          "x-canon-transport": {
             "frameType": "text",
             "messageEncoding": "json",
             "type": "websocket"
@@ -2716,47 +2716,47 @@
         {
           "code": -32000,
           "message": "Session not found",
+          "x-canon-code": "session_not_found",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionNotFoundProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found",
-          "x-rpckit-code": "session_not_found"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found"
         },
         {
           "code": -32000,
           "message": "Session access denied",
+          "x-canon-code": "session_access_denied",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionAccessDeniedProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied",
-          "x-rpckit-code": "session_access_denied"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied"
         },
         {
           "code": -32000,
           "message": "Session playlist is empty",
+          "x-canon-code": "session_playlist_empty",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionPlaylistEmptyProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_playlist_empty",
-          "x-rpckit-code": "session_playlist_empty"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_playlist_empty"
         },
         {
           "code": -32000,
           "message": "Session playlist has no Spotify tracks",
+          "x-canon-code": "session_playlist_missing_spotify_tracks",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionPlaylistMissingSpotifyTracksProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_playlist_missing_spotify_tracks",
-          "x-rpckit-code": "session_playlist_missing_spotify_tracks"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_playlist_missing_spotify_tracks"
         },
         {
           "code": -32000,
           "message": "Spotify connection required",
+          "x-canon-code": "session_export_requires_spotify_connection",
           "x-canon-problem-schema": {
             "$ref": "#/components/schemas/SessionExportRequiresSpotifyConnectionProblem"
           },
-          "x-canon-problem-type": "https://api.prompster.dev/problems/session_export_requires_spotify_connection",
-          "x-rpckit-code": "session_export_requires_spotify_connection"
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_export_requires_spotify_connection"
         }
       ],
       "id": "streamId",
@@ -2809,7 +2809,7 @@
               "title": "Authentication required"
             }
           ],
-          "x-rpckit-transport": {
+          "x-canon-transport": {
             "frameType": "text",
             "messageEncoding": "json",
             "type": "websocket"

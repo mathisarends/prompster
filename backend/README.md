@@ -111,7 +111,8 @@ design into this file or the README of the library.
 Agent runs and Spotify exports are message streams on one authenticated
 WebSocket, `/api/v1/sessions/rpc`. A client opens a single socket and
 multiplexes every stream over it; each stream names its session in its params.
-The session feature registers a `WebSocket` with `default_namespace="session"`.
+The session feature declares its handlers on `WebSocketNamespace("session")` and
+serves them with one `WebSocket`.
 
 | Stream | Params | Events |
 |---|---|---|
@@ -139,13 +140,15 @@ the access token expires.
 
 Params are validated when a stream opens (`invalid_params`). Canon ends a
 stream with `complete: true`, or with `complete: false` and the declared problem
-(`raises=`, reusing the HTTP `Error` declarations). Undeclared failures return
-JSON-RPC error `-32603` with `data.code = "internal_error"` and no problem details.
+in `error.data.problem` (`raises=`, reusing the HTTP `Error` declarations).
+Undeclared failures return JSON-RPC error `-32603` with
+`data.code = "internal_error"` and no problem details.
 
 Each message stream gets its own Dishka request scope and holds one transaction
 until it ends. Cancelling it closes the
 application stream and cancels pending export tasks before the scope is
-released. Errors shared by all operations are declared once on the socket.
+released. Errors shared by all operations are declared once on the namespace.
+On the socket, `raises=` would also promise them for the handshake.
 
 Agent streams also declare missing tracks and playlist limits. A playlist that
 already exceeds the limit in storage indicates invalid persisted data. Only a
