@@ -1000,7 +1000,7 @@
               ]
             },
             "type": "object",
-            "x-rpc-max-bytes": 4096
+            "x-canon-max-bytes": 4096
           },
           "method": {
             "const": "session.pause_run",
@@ -1120,7 +1120,7 @@
               ]
             },
             "type": "object",
-            "x-rpc-max-bytes": 4096
+            "x-canon-max-bytes": 4096
           },
           "method": {
             "const": "session.resume_run",
@@ -1301,7 +1301,7 @@
               ]
             },
             "type": "object",
-            "x-rpc-max-bytes": 4096
+            "x-canon-max-bytes": 4096
           },
           "method": {
             "const": "session.stop_run",
@@ -2088,11 +2088,11 @@
         }
       ],
       "summary": "Stop the running turn now, cancelling its current step.",
-      "x-rpc-idempotent": true,
-      "x-rpc-params-schema": {
+      "x-canon-idempotent": true,
+      "x-canon-params-schema": {
         "$ref": "#/components/schemas/SessionRunParams"
       },
-      "x-rpc-request-schema": {
+      "x-canon-request-schema": {
         "$ref": "#/components/schemas/SessionStop_runRequest"
       }
     },
@@ -2166,10 +2166,10 @@
         }
       ],
       "summary": "Pause the running turn once its current step ends.",
-      "x-rpc-params-schema": {
+      "x-canon-params-schema": {
         "$ref": "#/components/schemas/SessionRunParams"
       },
-      "x-rpc-request-schema": {
+      "x-canon-request-schema": {
         "$ref": "#/components/schemas/SessionPause_runRequest"
       }
     },
@@ -2243,10 +2243,10 @@
         }
       ],
       "summary": "Resume a paused turn.",
-      "x-rpc-params-schema": {
+      "x-canon-params-schema": {
         "$ref": "#/components/schemas/SessionRunParams"
       },
-      "x-rpc-request-schema": {
+      "x-canon-request-schema": {
         "$ref": "#/components/schemas/SessionResume_runRequest"
       }
     }
@@ -2282,15 +2282,15 @@
     }
   ],
   "x-canon-application": true,
-  "x-rpc-heartbeat": {
+  "x-canon-heartbeat": {
     "method": "$/ping",
     "params": {},
     "result": null
   },
-  "x-rpc-notification-types": [],
-  "x-rpc-notifications": [],
-  "x-rpc-protocol-version": 1,
-  "x-rpc-request-cancellation": {
+  "x-canon-notification-types": [],
+  "x-canon-notifications": [],
+  "x-canon-protocol-version": 1,
+  "x-canon-request-cancellation": {
     "error": {
       "code": -32800,
       "x-canon-code": "request_cancelled"
@@ -2313,7 +2313,7 @@
       "type": "object"
     }
   },
-  "x-rpc-request-metadata": {
+  "x-canon-request-metadata": {
     "allowedKeys": [
       "traceparent",
       "tracestate",
@@ -2324,7 +2324,7 @@
     "member": "meta",
     "version": 1
   },
-  "x-rpc-streams": [
+  "x-canon-streams": [
     {
       "cancel": "session.send_message.cancel",
       "direction": "server-to-client",

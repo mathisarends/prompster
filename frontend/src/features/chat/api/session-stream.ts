@@ -1,5 +1,5 @@
 import { msg } from "@lit/localize";
-import type { RpcStream, SendMessageParams, Session } from "@/api/session-rpc";
+import type { SendMessageParams, Session, WebSocketStream } from "@/api/session-rpc";
 import {
   callStreamingSocket,
   openSessionStream,
@@ -18,7 +18,7 @@ type StreamSessionOptions = {
 
 /** Feeds every event to `onEvent`; the stream ends when the turn is done. */
 const consume = async (
-  open: (session: Session) => Promise<RpcStream<SessionStreamEvent>>,
+  open: (session: Session) => Promise<WebSocketStream<SessionStreamEvent>>,
   onEvent: StreamSessionOptions["onEvent"],
 ): Promise<void> => {
   try {

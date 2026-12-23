@@ -58,7 +58,7 @@ def test_access_logs_correlate_problems_without_logging_credentials(
 
 def test_session_streams_are_served_over_one_websocket() -> None:
     openrpc = export_contracts(app, kinds=("openrpc",)).openrpc
-    cancels = {stream["cancel"] for stream in openrpc["x-rpc-streams"]}
+    cancels = {stream["cancel"] for stream in openrpc["x-canon-streams"]}
 
     assert [server["url"] for server in openrpc["servers"]] == [
         "{baseUrl}/api/v1/sessions/rpc"

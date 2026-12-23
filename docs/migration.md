@@ -4,7 +4,7 @@
 
 - Die Datenbank ist eine `fastapi-canon`-Integration (`Database`), erstellt in
   `backend/src/backend/platform/database/di.py`. Die Features melden ihre
-  Tabellen über `FeatureIntegrations(tables=[...])` an; daraus setzt Canon die
+  Tabellen über `Feature(tables=[...])` an; daraus setzt Canon die
   Metadata für Autogenerate und Prüfungen zusammen.
 - Migrationen liegen in `backend/migrations/versions`. `backend/migrations/env.py`
   ruft nur `run_alembic_environment()` auf.

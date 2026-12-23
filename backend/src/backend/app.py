@@ -3,11 +3,10 @@ from importlib.metadata import version
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_canon import Composition, ErrorOptions, Feature, Service
-from fastapi_canon.integrations import AppIntegrations
 from fastapi_canon.logging import Logging, Redaction
 from starlette.middleware import Middleware
 
-from backend.env import EnvSettings, LoggingLevelSettings
+from backend.env import EnvSettings, LoggingLevelSettings, LogSecretSettings
 from backend.features.auth.feature import feature as auth_feature
 from backend.features.health.feature import feature as health_feature
 from backend.features.health.presentation import router as health_router
@@ -72,7 +71,7 @@ def _composition(env: EnvSettings) -> Composition:
     )
     return Composition(
         features=(_PLATFORM_FEATURE, *_FEATURES),
-        integrations=AppIntegrations(database=create_database(DatabaseSettings())),
+        database=create_database(DatabaseSettings()),
         errors=ErrorOptions(type_base="https://api.prompster.dev/problems"),
         prefix="/api/v1",
         service=Service(
@@ -80,7 +79,10 @@ def _composition(env: EnvSettings) -> Composition:
         ),
         logging=Logging(
             include_extra=("requested", "added", "track_count", "concerns"),
-            redaction=Redaction(query_params=("code", "state", "q", "query")),
+            redaction=Redaction(
+                secrets=LogSecretSettings().maskable,
+                query_params=("code", "state", "q", "query"),
+            ),
             level=level,
             format="json" if env.is_prod else "console",
             exclusive=env.is_prod,

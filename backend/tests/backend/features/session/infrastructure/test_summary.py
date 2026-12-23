@@ -5,7 +5,6 @@ from uuid import UUID
 import pytest
 import pytest_asyncio
 from fastapi_canon import Composition, Feature
-from fastapi_canon.integrations import AppIntegrations, FeatureIntegrations
 from fastapi_canon.integrations.database import Database
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,13 +25,9 @@ _OWNER_ID = UUID(int=1)
 async def orm() -> AsyncIterator[AsyncSession]:
     feature = Feature(
         name="session",
-        integrations=FeatureIntegrations(
-            tables=[SessionRow, PlaylistRow, PlaylistTrackRow]
-        ),
+        tables=[SessionRow, PlaylistRow, PlaylistTrackRow],
     )
-    composition = Composition(
-        features=[feature], integrations=AppIntegrations(database=Database.for_test())
-    )
+    composition = Composition(features=[feature], database=Database.for_test())
     async with composition.container() as container, container() as request:
         yield await request.get(AsyncSession)
 

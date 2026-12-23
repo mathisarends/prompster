@@ -1,7 +1,7 @@
 from enum import StrEnum
-from typing import Literal
+from typing import Final, Literal
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,6 +9,8 @@ class _EnvironmentMode(StrEnum):
     DEV = "dev"
     PROD = "prod"
 
+
+_MIN_MASKABLE_SECRET_LENGTH: Final = 8
 
 _LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
@@ -76,3 +78,36 @@ class LoggingLevelSettings(BaseSettings):
         if not normalized:
             return None
         return normalized
+
+
+class LogSecretSettings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        populate_by_name=True,
+    )
+
+    jwt_secret: SecretStr | None = None
+    google_client_secret: SecretStr | None = None
+    spotify_client_secret: SecretStr | None = None
+    spotify_token_encryption_key: SecretStr | None = None
+    openai_api_key: SecretStr | None = None
+    s3_secret_key: SecretStr | None = None
+
+    @property
+    def maskable(self) -> list[SecretStr]:
+        configured = (
+            self.jwt_secret,
+            self.google_client_secret,
+            self.spotify_client_secret,
+            self.spotify_token_encryption_key,
+            self.openai_api_key,
+            self.s3_secret_key,
+        )
+        return [
+            secret
+            for secret in configured
+            if secret is not None
+            and len(secret.get_secret_value().strip()) >= _MIN_MASKABLE_SECRET_LENGTH
+        ]
