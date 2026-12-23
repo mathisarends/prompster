@@ -1,14 +1,14 @@
 import {
   ProblemError,
-  RpcConnectError,
   SessionRpcClient,
-  type RpcStream,
+  WebSocketConnectError,
   type Session,
+  type WebSocketStream,
 } from "@api/session-rpc";
 import { refreshAuthentication, resolveApiBaseUrl } from "@api/request";
 
 /** Every item a session stream can deliver. */
-export type StreamItem<S> = S extends RpcStream<infer Item> ? Item : never;
+export type StreamItem<S> = S extends WebSocketStream<infer Item> ? Item : never;
 
 /** An update of a running turn, from sending a message or completing onboarding. */
 export type SessionStreamEvent = StreamItem<Awaited<ReturnType<Session["sendMessage"]>>>;
@@ -49,13 +49,13 @@ const reconnect = (): Promise<SessionRpcClient> => {
  * expired, so the cookie is renewed once and the stream opened on a new socket,
  * like REST calls retry after a 401.
  */
-export async function openSessionStream<S extends RpcStream<unknown>>(
+export async function openSessionStream<S extends WebSocketStream<unknown>>(
   open: (session: Session) => Promise<S>,
 ): Promise<S> {
   try {
     return await open((await (connection ?? connect())).session);
   } catch (error) {
-    if (!(error instanceof RpcConnectError)) {
+    if (!(error instanceof WebSocketConnectError)) {
       throw error;
     }
     await refreshAuthentication();

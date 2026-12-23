@@ -1,9 +1,9 @@
 {
   "generator": "fastapi-canon",
-  "generatorVersion": "0.43.0",
+  "generatorVersion": "0.44.0",
   "layoutVersion": 12,
   "language": "typescript",
-  "contractSha256": "e03fdcb728c025d478eb7ad99ccbbafe75c2633a2e490a805f2780202920cb7c",
+  "contractSha256": "a119cd103b9a076155014e18d45314d488714412a025a694d5f6a735ef72c581",
   "files": [
     ".canon-websockets-sdk.json",
     "client.ts",
