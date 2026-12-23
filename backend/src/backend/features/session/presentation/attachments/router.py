@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import File, UploadFile, status
-from fastapi_canon import APIRouter, Inject
+from fastapi_canon import Inject, Router
 
 from backend.features.session.application import (
     ImageUpload,
@@ -18,7 +18,7 @@ from backend.features.session.presentation.errors import (
 )
 from backend.shared.authentication import AuthenticatedUser
 
-router = APIRouter(
+router = Router(
     prefix="/image-attachments",
     tags=["image-attachments"],
 )

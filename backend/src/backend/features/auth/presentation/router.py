@@ -1,6 +1,6 @@
 from fastapi import Query, Request, Response, status
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi_canon import APIRouter, CanonResponse, Inject
+from fastapi_canon import CanonResponse, Inject, Router
 
 from backend.env import EnvSettings
 from backend.features.auth.application import (
@@ -23,7 +23,7 @@ from backend.features.auth.presentation.state_cookies import (
     SpotifyLoginOAuthStateCookies,
 )
 
-router = APIRouter(
+router = Router(
     prefix="/auth",
     tags=["auth"],
 )

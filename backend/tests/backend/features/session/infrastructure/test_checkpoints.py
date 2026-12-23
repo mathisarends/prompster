@@ -5,7 +5,8 @@ from uuid import UUID
 import pytest
 from agent import AgentCheckpoint, AgentCommit
 from fastapi_canon import Composition, Feature, Scoped
-from fastapi_canon.integrations.database import Database, Tables
+from fastapi_canon.integrations import AppIntegrations, FeatureIntegrations
+from fastapi_canon.integrations.database import Database
 from sqlalchemy import Column, MetaData, Table, Uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,10 +27,11 @@ async def test_checkpoint_survives_stream_rollback_and_journal_only_updates() ->
     feature = Feature(
         name="session",
         providers=[CheckpointProvider],
-        integrations=[Tables(sessions, AgentCheckpointRow)],
+        integrations=FeatureIntegrations(tables=[sessions, AgentCheckpointRow]),
     )
     composition = Composition(
-        features=[feature], integrations=[Database.for_test(url=url)]
+        features=[feature],
+        integrations=AppIntegrations(database=Database.for_test(url=url)),
     )
     session_id = UUID(int=1)
     async with composition.container() as container:

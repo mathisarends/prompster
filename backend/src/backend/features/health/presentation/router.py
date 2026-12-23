@@ -1,4 +1,4 @@
-from fastapi_canon import APIRouter, Inject
+from fastapi_canon import Inject, Router
 
 from backend.features.health.application import ReadinessCheck
 from backend.features.health.presentation.errors import (
@@ -9,7 +9,7 @@ from backend.features.health.presentation.schema import (
     ReadinessResponse,
 )
 
-router = APIRouter(
+router = Router(
     tags=["system"],
 )
 

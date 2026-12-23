@@ -4,8 +4,8 @@
 
 - Die Datenbank ist eine `fastapi-canon`-Integration (`Database`), erstellt in
   `backend/src/backend/platform/database/di.py`. Die Features melden ihre
-  Tabellen über `Tables(...)` an; daraus setzt Canon die Metadata für
-  Autogenerate und Prüfungen zusammen.
+  Tabellen über `FeatureIntegrations(tables=[...])` an; daraus setzt Canon die
+  Metadata für Autogenerate und Prüfungen zusammen.
 - Migrationen liegen in `backend/migrations/versions`. `backend/migrations/env.py`
   ruft nur `run_alembic_environment()` auf.
 - `fastapi-canon db` liest sein Ziel (`backend.main:app`) aus
@@ -42,7 +42,7 @@ Oder alles zusammen starten (backend wartet auf erfolgreiche Migration):
 ## Neue Migration erstellen
 
 1. Modell in `infrastructure/orm.py` des Features ändern. Eine neue Tabelle in
-   `Tables(...)` des Features eintragen, dem sie gehört (`feature.py` des
+   `tables=[...]` des Features eintragen, dem sie gehört (`feature.py` des
    Features, z. B. `backend/src/backend/features/session/feature.py`).
 2. Revision erzeugen:
    uv run --package backend fastapi-canon db --config backend/pyproject.toml revision --autogenerate -m "describe_change"

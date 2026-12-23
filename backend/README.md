@@ -83,6 +83,11 @@ agent's `requested`, `added`, `track_count` and `concerns` counters. It masks
 OAuth callback parameters (`code`, `state`) and search terms (`q`, `query`) in
 URLs, including those in exception messages.
 
+In production Canon also detaches Uvicorn's own log handlers. Uvicorn reports
+unhandled exceptions itself, so its plain-text traceback would bypass this masking.
+Uvicorn logs as a dependency from `WARNING` on, so its startup lines and
+connection events are missing there.
+
 ### architecture checks
 
 Run the workspace policy from the repository root:
@@ -111,7 +116,8 @@ design into this file or the README of the library.
 Agent runs and Spotify exports are message streams on one authenticated
 WebSocket, `/api/v1/sessions/rpc`. A client opens a single socket and
 multiplexes every stream over it; each stream names its session in its params.
-The session feature registers a `WebSocket` with `default_namespace="session"`.
+The session feature declares its handlers on `WebSocketNamespace("session")` and
+serves them with one `WebSocket`.
 
 | Stream | Params | Events |
 |---|---|---|
@@ -139,13 +145,15 @@ the access token expires.
 
 Params are validated when a stream opens (`invalid_params`). Canon ends a
 stream with `complete: true`, or with `complete: false` and the declared problem
-(`raises=`, reusing the HTTP `Error` declarations). Undeclared failures return
-JSON-RPC error `-32603` with `data.code = "internal_error"` and no problem details.
+in `error.data.problem` (`raises=`, reusing the HTTP `Error` declarations).
+Undeclared failures return JSON-RPC error `-32603` with
+`data.code = "internal_error"` and no problem details.
 
 Each message stream gets its own Dishka request scope and holds one transaction
 until it ends. Cancelling it closes the
 application stream and cancels pending export tasks before the scope is
-released. Errors shared by all operations are declared once on the socket.
+released. Errors shared by all operations are declared once on the namespace.
+On the socket, `raises=` would also promise them for the handshake.
 
 Agent streams also declare missing tracks and playlist limits. A playlist that
 already exceeds the limit in storage indicates invalid persisted data. Only a
@@ -157,9 +165,10 @@ a completed checkpoint survives cancellation of the surrounding stream.
 Set `TEST_POSTGRES_URI` to run the checkpoint integration test locally.
 Canon creates and removes a separate schema in that test database.
 
-The stream code lives in `src/backend/features/session/presentation/streams/`:
+`src/backend/features/session/presentation/socket.py` declares `session_socket` with
+its path and the origin and sign-in checks. The handlers live next to it in `streams/`:
 
-- `router.py` declares `session_socket` with the origin and sign-in checks.
+- `namespace.py` declares `session_namespace` with its stream and method handlers.
 - `schema.py` defines method and stream parameters.
 - `events.py` defines the event payloads using `Schema` and camelCase wire names.
 - `stream.py`, `mapper.py`, and `spotify_export.py` adapt application events and export progress.

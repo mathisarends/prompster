@@ -4336,6 +4336,39 @@
         "additionalProperties": true,
         "x-canon-problem": true
       },
+      "ForbiddenOriginProblem": {
+        "type": "object",
+        "title": "ForbiddenOriginProblem",
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference",
+            "const": "https://api.prompster.dev/problems/forbidden_origin"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "const": 403
+          },
+          "code": {
+            "type": "string",
+            "const": "forbidden_origin"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference"
+          }
+        },
+        "required": ["type", "title", "status", "code"],
+        "additionalProperties": true,
+        "x-canon-problem": true
+      },
       "RequestValidationProblem": {
         "type": "object",
         "title": "RequestValidationProblem",

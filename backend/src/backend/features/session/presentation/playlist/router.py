@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from fastapi import Query, Response, status
-from fastapi_canon import APIRouter, CanonResponse, Inject
+from fastapi_canon import CanonResponse, Inject, Router
 
 from backend.features.session.application import (
     AddSpotifyTrack,
@@ -26,7 +26,7 @@ from backend.features.session.presentation.playlist.schema import (
 )
 from backend.shared.authentication import AuthenticatedUser
 
-router = APIRouter()
+router = Router()
 
 
 @router.post(

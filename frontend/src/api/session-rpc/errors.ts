@@ -53,7 +53,6 @@ export class SessionExportRequiresSpotifyConnectionError extends ProblemError<Se
   static readonly code = "session_export_requires_spotify_connection";
 }
 
-const errorTypes: Readonly<Record<string, typeof RpcRemoteError>> = {};
 const problemTypes: Readonly<
   Record<string, new (problem: any) => ProblemError>
 > = {
@@ -77,11 +76,10 @@ export function errorFromResponse(
   details?: unknown,
   problem?: unknown,
 ): RpcRemoteError | ProblemError {
-  if (problem !== undefined) {
-    const parsed = parseProblem(problem, true);
-    const ErrorType = problemTypes[parsed.type] ?? ProblemError<Problem>;
-    return new ErrorType(parsed);
+  if (problem === undefined) {
+    return new RpcRemoteError(rpcCode, code, message, details);
   }
-  const ErrorType = errorTypes[code] ?? RpcRemoteError;
-  return new ErrorType(rpcCode, code, message, details);
+  const parsed = parseProblem(problem, true);
+  const ErrorType = problemTypes[parsed.type] ?? ProblemError<Problem>;
+  return new ErrorType(parsed);
 }
