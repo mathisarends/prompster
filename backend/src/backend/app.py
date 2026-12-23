@@ -83,6 +83,7 @@ def _composition(env: EnvSettings) -> Composition:
             redaction=Redaction(query_params=("code", "state", "q", "query")),
             level=level,
             format="json" if env.is_prod else "console",
+            exclusive=env.is_prod,
             overrides={"backend": level, "agent": level, "deck_pdf": level},
         ),
         middleware=(cors,),

@@ -83,6 +83,11 @@ agent's `requested`, `added`, `track_count` and `concerns` counters. It masks
 OAuth callback parameters (`code`, `state`) and search terms (`q`, `query`) in
 URLs, including those in exception messages.
 
+In production Canon also detaches Uvicorn's own log handlers. Uvicorn reports
+unhandled exceptions itself, so its plain-text traceback would bypass this masking.
+Uvicorn logs as a dependency from `WARNING` on, so its startup lines and
+connection events are missing there.
+
 ### architecture checks
 
 Run the workspace policy from the repository root:
