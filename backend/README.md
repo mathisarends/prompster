@@ -93,7 +93,7 @@ connection events are missing there.
 Run the workspace policy from the repository root:
 
 ```bash
-uvx --python 3.14 --from smelt-cli==0.33.0 smelt check --strict-coverage --fail-on warning
+uvx --python 3.14 --from smelt-cli==0.34.0 smelt check --strict-coverage --fail-on warning
 uv run --package backend fastapi-canon check composition --app backend.main:app --fail-on warning
 uv run --package backend fastapi-canon check errors backend/src --strict --require-complete
 ```

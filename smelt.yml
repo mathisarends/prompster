@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.33.0/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.34.0/smelt.schema.json
 # Shared policy for the uv workspace. Member architectures live in
 # backend/smelt.yml, libs/agent/smelt.yml and libs/deck_pdf/smelt.yml.
 #
@@ -180,6 +180,7 @@ rules:
   pydantic/prefer-secret-type: error
   pydantic/type-adapter-naming-convention: error
   pydantic/mutable-field-in-frozen-model: error
+  pydantic/prefer-copy-replace: error
   idioms/fallback-on-falsy-value: error
   typing/deprecated-async-contextmanager-return: error
   typing/forbidden-future-annotations: error
@@ -194,6 +195,7 @@ rules:
   typing/prefer-named-mapping-key: error
   typing/prefer-narrow-string-parameter: error
   typing/prefer-self-return: error
+  typing/redundant-optional-collection: error
   typing/untyped-dict-field: error
   typing/untyped-dict-return: error
 
@@ -213,6 +215,7 @@ rules:
   complexity/forbidden-generator-unpacking: error
 
   # Idioms.
+  idioms/forbidden-broad-suppress: error
   idioms/duplicate-narrowing-assert: error
   idioms/bundled-instance-assignment: error
   idioms/prefer-match-type-dispatch: error

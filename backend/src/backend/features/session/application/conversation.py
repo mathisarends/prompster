@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator, Callable, Sequence
 from contextlib import aclosing
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -132,8 +132,8 @@ class Conversation:
         session_id: UUID,
         user_id: UUID,
         content: str,
-        attachments: list[MessageAttachment] | None = None,
-        image_attachments: list[ImageReference] | None = None,
+        attachments: Sequence[MessageAttachment] = (),
+        image_attachments: Sequence[ImageReference] = (),
         model_id: str | None = None,
     ) -> AsyncGenerator[Event]:
         session = await get_authorized_session(
@@ -143,15 +143,11 @@ class Conversation:
             referenced_images = await self._promote_image_attachment_references(
                 user_id=user_id,
                 session_id=session.id,
-                image_attachments=image_attachments
-                if image_attachments is not None
-                else [],
+                image_attachments=image_attachments,
             )
             session.add_user_message(
                 content=content,
-                attachments=self._to_user_message_attachments(
-                    attachments if attachments is not None else []
-                ),
+                attachments=self._to_user_message_attachments(attachments),
                 image_attachments=referenced_images,
             )
             title_task = self._maybe_start_title_generation(
@@ -345,7 +341,7 @@ class Conversation:
 
     def _to_user_message_attachments(
         self,
-        attachments: list[MessageAttachment],
+        attachments: Sequence[MessageAttachment],
     ) -> list[UserMessageAttachment]:
         return [
             UserMessageAttachment(
@@ -364,7 +360,7 @@ class Conversation:
         *,
         user_id: UUID,
         session_id: UUID,
-        image_attachments: list[ImageReference],
+        image_attachments: Sequence[ImageReference],
     ) -> list[ImageAttachment]:
         await self._validate_image_attachment_references(
             user_id=user_id,
@@ -396,7 +392,7 @@ class Conversation:
         self,
         *,
         user_id: UUID,
-        image_attachments: list[ImageReference],
+        image_attachments: Sequence[ImageReference],
     ) -> None:
         if len(image_attachments) > MAX_IMAGE_ATTACHMENTS_PER_MESSAGE:
             raise InvalidImageAttachmentError(

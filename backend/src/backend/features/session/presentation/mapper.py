@@ -42,7 +42,7 @@ from backend.features.session.presentation.schema import (
 def to_session_response(
     session: Session,
     *,
-    image_urls_by_storage_key: Mapping[str, str] | None = None,
+    image_urls_by_storage_key: Mapping[str, str] = {},
 ) -> SessionResponse:
     entries = [
         to_entry_response(
@@ -85,7 +85,7 @@ def to_session_response(
 def to_entry_response(
     entry: Entry,
     *,
-    image_urls_by_storage_key: Mapping[str, str] | None = None,
+    image_urls_by_storage_key: Mapping[str, str] = {},
 ) -> SessionEntryResponse:
     match entry:
         case UserMessage():

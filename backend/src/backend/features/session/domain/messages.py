@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Self
@@ -188,28 +189,24 @@ class UserMessage(Entity):
         id: UUID,
         created_at: datetime,
         content: str,
-        attachments: list[UserMessageAttachment] | None = None,
-        image_attachments: list[ImageAttachment] | None = None,
-        user_curation_events: list[UserCurationEvent] | None = None,
+        attachments: Sequence[UserMessageAttachment] = (),
+        image_attachments: Sequence[ImageAttachment] = (),
+        user_curation_events: Sequence[UserCurationEvent] = (),
     ) -> None:
         super().__init__(id=id, created_at=created_at)
         self.content = content
-        self.attachments = tuple(attachments if attachments is not None else [])
-        self.image_attachments = tuple(
-            image_attachments if image_attachments is not None else []
-        )
-        self.user_curation_events = tuple(
-            user_curation_events if user_curation_events is not None else []
-        )
+        self.attachments = tuple(attachments)
+        self.image_attachments = tuple(image_attachments)
+        self.user_curation_events = tuple(user_curation_events)
 
     @classmethod
     def create(
         cls,
         *,
         content: str,
-        attachments: list[UserMessageAttachment] | None = None,
-        image_attachments: list[ImageAttachment] | None = None,
-        user_curation_events: list[UserCurationEvent] | None = None,
+        attachments: Sequence[UserMessageAttachment] = (),
+        image_attachments: Sequence[ImageAttachment] = (),
+        user_curation_events: Sequence[UserCurationEvent] = (),
     ) -> Self:
         return cls(
             id=uuid4(),
@@ -227,9 +224,9 @@ class UserMessage(Entity):
         id: UUID,
         created_at: datetime,
         content: str,
-        attachments: list[UserMessageAttachment] | None = None,
-        image_attachments: list[ImageAttachment] | None = None,
-        user_curation_events: list[UserCurationEvent] | None = None,
+        attachments: Sequence[UserMessageAttachment] = (),
+        image_attachments: Sequence[ImageAttachment] = (),
+        user_curation_events: Sequence[UserCurationEvent] = (),
     ) -> Self:
         return cls(
             id=id,

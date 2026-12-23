@@ -64,15 +64,12 @@ def to_user_message_attachment_response(
 def to_image_attachment_urls(
     attachments: tuple[ImageAttachment, ...],
     *,
-    image_urls_by_storage_key: Mapping[str, str] | None = None,
+    image_urls_by_storage_key: Mapping[str, str] = {},
 ) -> list[str]:
-    urls_by_storage_key = (
-        image_urls_by_storage_key if image_urls_by_storage_key is not None else {}
-    )
     return [
         url
         for attachment in attachments
-        if (url := urls_by_storage_key.get(attachment.storage_key)) is not None
+        if (url := image_urls_by_storage_key.get(attachment.storage_key)) is not None
     ]
 
 
