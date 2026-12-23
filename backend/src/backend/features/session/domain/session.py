@@ -68,11 +68,11 @@ class Session(Aggregate):
         owner_id: UUID,
         is_starred: bool = False,
         playlist: Playlist | None = None,
-        user_curation_events: list[UserCurationEvent] | None = None,
-        playlist_references: list[PlaylistReference] | None = None,
-        artist_references: list[ArtistReference] | None = None,
+        user_curation_events: Sequence[UserCurationEvent] = (),
+        playlist_references: Sequence[PlaylistReference] = (),
+        artist_references: Sequence[ArtistReference] = (),
         phase: Phase = Phase.ONBOARDING,
-        onboarding_questions: list[OnboardingQuestion] | None = None,
+        onboarding_questions: Sequence[OnboardingQuestion] = (),
         playlist_pdf_storage_key: str | None = None,
         playlist_pdf_fingerprint: str | None = None,
     ) -> None:
@@ -82,19 +82,11 @@ class Session(Aggregate):
         self._owner_id = owner_id
         self._is_starred = is_starred
         self._playlist = playlist
-        self._user_curation_events: list[UserCurationEvent] = (
-            user_curation_events if user_curation_events is not None else []
-        )
-        self._playlist_references: list[PlaylistReference] = (
-            playlist_references if playlist_references is not None else []
-        )
-        self._artist_references: list[ArtistReference] = (
-            artist_references if artist_references is not None else []
-        )
+        self._user_curation_events = list(user_curation_events)
+        self._playlist_references = list(playlist_references)
+        self._artist_references = list(artist_references)
         self._phase = phase
-        self._onboarding_questions: list[OnboardingQuestion] = (
-            onboarding_questions if onboarding_questions is not None else []
-        )
+        self._onboarding_questions = list(onboarding_questions)
         self._playlist_pdf_storage_key = playlist_pdf_storage_key
         self._playlist_pdf_fingerprint = playlist_pdf_fingerprint
 
@@ -121,11 +113,11 @@ class Session(Aggregate):
         owner_id: UUID,
         is_starred: bool = False,
         playlist: Playlist | None = None,
-        user_curation_events: list[UserCurationEvent] | None = None,
-        playlist_references: list[PlaylistReference] | None = None,
-        artist_references: list[ArtistReference] | None = None,
+        user_curation_events: Sequence[UserCurationEvent] = (),
+        playlist_references: Sequence[PlaylistReference] = (),
+        artist_references: Sequence[ArtistReference] = (),
         phase: Phase = Phase.ONBOARDING,
-        onboarding_questions: list[OnboardingQuestion] | None = None,
+        onboarding_questions: Sequence[OnboardingQuestion] = (),
         playlist_pdf_storage_key: str | None = None,
         playlist_pdf_fingerprint: str | None = None,
     ) -> Self:
@@ -447,8 +439,8 @@ class Session(Aggregate):
     def add_user_message(
         self,
         content: str,
-        attachments: list[UserMessageAttachment] | None = None,
-        image_attachments: list[ImageAttachment] | None = None,
+        attachments: Sequence[UserMessageAttachment] = (),
+        image_attachments: Sequence[ImageAttachment] = (),
     ) -> UserMessage:
         if self._find_pending_tool_call_sequence() is not None:
             raise PendingToolCallsError(
