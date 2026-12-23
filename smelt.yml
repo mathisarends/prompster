@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.33.0/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.34.0/smelt.schema.json
 # Shared policy for the uv workspace. Member architectures live in
 # backend/smelt.yml, libs/agent/smelt.yml and libs/deck_pdf/smelt.yml.
 #
