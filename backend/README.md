@@ -165,9 +165,10 @@ a completed checkpoint survives cancellation of the surrounding stream.
 Set `TEST_POSTGRES_URI` to run the checkpoint integration test locally.
 Canon creates and removes a separate schema in that test database.
 
-The stream code lives in `src/backend/features/session/presentation/streams/`:
+`src/backend/features/session/presentation/socket.py` declares `session_socket` with
+its path and the origin and sign-in checks. The handlers live next to it in `streams/`:
 
-- `router.py` declares `session_socket` with the origin and sign-in checks.
+- `namespace.py` declares `session_namespace` with its stream and method handlers.
 - `schema.py` defines method and stream parameters.
 - `events.py` defines the event payloads using `Schema` and camelCase wire names.
 - `stream.py`, `mapper.py`, and `spotify_export.py` adapt application events and export progress.

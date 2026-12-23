@@ -1,8 +1,7 @@
 from collections.abc import AsyncIterator
 
-from fastapi_canon import Inject, WebSocket, WebSocketNamespace
+from fastapi_canon import Inject, WebSocketNamespace
 
-from backend.features.auth.presentation import allowed_origin, signed_in
 from backend.features.session.application import (
     Conversation,
     RunCommand,
@@ -45,12 +44,12 @@ _AGENT_RUN_ERRORS = (
     PLAYLIST_TRACK_NOT_FOUND_ERROR,
 )
 
-_session = WebSocketNamespace(
+session_namespace = WebSocketNamespace(
     "session", raises=[SESSION_NOT_FOUND_ERROR, SESSION_ACCESS_DENIED_ERROR]
 )
 
 
-@_session.stream(
+@session_namespace.stream(
     summary="Send a message and stream the resulting session updates.",
     raises=(
         PENDING_TOOL_CALLS_ERROR,
@@ -77,7 +76,7 @@ async def send_message(
         yield event
 
 
-@_session.stream(
+@session_namespace.stream(
     summary="Complete onboarding and stream the resulting session updates.",
     raises=(
         INVALID_SESSION_PHASE_TRANSITION_ERROR,
@@ -98,7 +97,7 @@ async def complete_onboarding(
         yield event
 
 
-@_session.stream(
+@session_namespace.stream(
     summary="Export the session playlist with retry updates and the final playlist.",
     raises=(
         SESSION_PLAYLIST_EMPTY_ERROR,
@@ -118,7 +117,7 @@ async def export_spotify(
         yield event
 
 
-@_session.method(
+@session_namespace.method(
     summary="Stop the running turn now, cancelling its current step.",
     idempotent=True,
 )
@@ -134,7 +133,7 @@ async def stop_run(
     )
 
 
-@_session.method(summary="Pause the running turn once its current step ends.")
+@session_namespace.method(summary="Pause the running turn once its current step ends.")
 async def pause_run(
     params: SessionRunParams,
     current_user: Inject[AuthenticatedUser],
@@ -147,7 +146,7 @@ async def pause_run(
     )
 
 
-@_session.method(summary="Resume a paused turn.")
+@session_namespace.method(summary="Resume a paused turn.")
 async def resume_run(
     params: SessionRunParams,
     current_user: Inject[AuthenticatedUser],
@@ -158,12 +157,3 @@ async def resume_run(
         user_id=current_user.id,
         command=RunCommand.RESUME,
     )
-
-
-session_socket = WebSocket(
-    "/sessions/rpc",
-    namespaces=[_session],
-    name="session_rpc",
-    summary="Session message streams.",
-    requires=[allowed_origin, signed_in],
-)
