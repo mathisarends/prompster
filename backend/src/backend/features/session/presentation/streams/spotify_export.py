@@ -53,7 +53,7 @@ async def spotify_export_events(
     try:
         plan = await exporter.validate_and_plan(session_id=session_id, user_id=user_id)
         retries: asyncio.Queue[SpotifyRetry] = asyncio.Queue()
-        with forward_retries_to(retries.put_nowait):
+        with forward_retries_to(retries):
             execution = asyncio.create_task(exporter.write_to_spotify(plan))
             while not execution.done():
                 getter = asyncio.create_task(retries.get())

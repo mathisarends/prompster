@@ -8,6 +8,8 @@ import type { Problem } from "./problem.js";
 import type {
   InvalidImageAttachmentProblem,
   InvalidSessionPhaseTransitionProblem,
+  NoCurrentAssistantMessageProblem,
+  NoPendingToolCallSequenceProblem,
   PendingToolCallsProblem,
   PlaylistTrackLimitExceededProblem,
   PlaylistTrackNotFoundProblem,
@@ -17,6 +19,8 @@ import type {
   SessionPlaylistEmptyProblem,
   SessionPlaylistMissingSpotifyTracksProblem,
   SessionRunInProgressProblem,
+  ToolCallAlreadyResolvedProblem,
+  ToolCallNotFoundProblem,
 } from "./models.js";
 
 export class SessionNotFoundError extends ProblemError<SessionNotFoundProblem> {
@@ -39,6 +43,18 @@ export class PlaylistTrackLimitExceededError extends ProblemError<PlaylistTrackL
 }
 export class PlaylistTrackNotFoundError extends ProblemError<PlaylistTrackNotFoundProblem> {
   static readonly code = "playlist_track_not_found";
+}
+export class NoCurrentAssistantMessageError extends ProblemError<NoCurrentAssistantMessageProblem> {
+  static readonly code = "no_current_assistant_message";
+}
+export class NoPendingToolCallSequenceError extends ProblemError<NoPendingToolCallSequenceProblem> {
+  static readonly code = "no_pending_tool_call_sequence";
+}
+export class ToolCallAlreadyResolvedError extends ProblemError<ToolCallAlreadyResolvedProblem> {
+  static readonly code = "tool_call_already_resolved";
+}
+export class ToolCallNotFoundError extends ProblemError<ToolCallNotFoundProblem> {
+  static readonly code = "tool_call_not_found";
 }
 export class InvalidSessionPhaseTransitionError extends ProblemError<InvalidSessionPhaseTransitionProblem> {
   static readonly code = "invalid_session_phase_transition";
@@ -63,6 +79,10 @@ const problemTypes: Readonly<
   "https://api.prompster.dev/problems/session_run_in_progress": SessionRunInProgressError,
   "https://api.prompster.dev/problems/playlist_track_limit_exceeded": PlaylistTrackLimitExceededError,
   "https://api.prompster.dev/problems/playlist_track_not_found": PlaylistTrackNotFoundError,
+  "https://api.prompster.dev/problems/no_current_assistant_message": NoCurrentAssistantMessageError,
+  "https://api.prompster.dev/problems/no_pending_tool_call_sequence": NoPendingToolCallSequenceError,
+  "https://api.prompster.dev/problems/tool_call_already_resolved": ToolCallAlreadyResolvedError,
+  "https://api.prompster.dev/problems/tool_call_not_found": ToolCallNotFoundError,
   "https://api.prompster.dev/problems/invalid_session_phase_transition": InvalidSessionPhaseTransitionError,
   "https://api.prompster.dev/problems/session_playlist_empty": SessionPlaylistEmptyError,
   "https://api.prompster.dev/problems/session_playlist_missing_spotify_tracks": SessionPlaylistMissingSpotifyTracksError,

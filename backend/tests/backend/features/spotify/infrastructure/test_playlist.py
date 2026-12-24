@@ -176,11 +176,11 @@ class TestSpotifyifyPlaylistCreator:
         ]
         assert all(callable(session_call[1]) for session_call in spotify.session_calls)
 
-    def test_reports_client_retries_to_the_active_sink(self) -> None:
+    def test_reports_client_retries_to_the_active_queue(self) -> None:
         service = _make_playlist_creator()
-        retries: list[SpotifyRetry] = []
+        retries: asyncio.Queue[SpotifyRetry] = asyncio.Queue()
 
-        with forward_retries_to(retries.append):
+        with forward_retries_to(retries):
             asyncio.run(
                 service.replace_playlist_tracks(
                     access_token="token-123",
@@ -189,9 +189,10 @@ class TestSpotifyifyPlaylistCreator:
                 )
             )
 
-        assert retries == [
-            SpotifyRetry(attempt=1, max_attempts=3, retry_in_seconds=2.0)
-        ]
+        assert retries.get_nowait() == SpotifyRetry(
+            attempt=1, max_attempts=3, retry_in_seconds=2.0
+        )
+        assert retries.empty()
 
 
 class TestSpotifyClientContract:

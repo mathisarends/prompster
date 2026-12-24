@@ -14,6 +14,8 @@ from backend.features.session.presentation.attachments import (
 from backend.features.session.presentation.errors import (
     INVALID_IMAGE_ATTACHMENT_ERROR,
     INVALID_SESSION_PHASE_TRANSITION_ERROR,
+    NO_CURRENT_ASSISTANT_MESSAGE_ERROR,
+    NO_PENDING_TOOL_CALL_SEQUENCE_ERROR,
     PENDING_TOOL_CALLS_ERROR,
     PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
     PLAYLIST_TRACK_NOT_FOUND_ERROR,
@@ -23,6 +25,8 @@ from backend.features.session.presentation.errors import (
     SESSION_PLAYLIST_EMPTY_ERROR,
     SESSION_PLAYLIST_MISSING_SPOTIFY_TRACKS_ERROR,
     SESSION_RUN_IN_PROGRESS_ERROR,
+    TOOL_CALL_ALREADY_RESOLVED_ERROR,
+    TOOL_CALL_NOT_FOUND_ERROR,
 )
 from backend.features.session.presentation.streams.events import SessionStreamEvent
 from backend.features.session.presentation.streams.schema import (
@@ -42,6 +46,10 @@ _AGENT_RUN_ERRORS = (
     SESSION_RUN_IN_PROGRESS_ERROR,
     PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
     PLAYLIST_TRACK_NOT_FOUND_ERROR,
+    NO_CURRENT_ASSISTANT_MESSAGE_ERROR,
+    NO_PENDING_TOOL_CALL_SEQUENCE_ERROR,
+    TOOL_CALL_ALREADY_RESOLVED_ERROR,
+    TOOL_CALL_NOT_FOUND_ERROR,
 )
 
 session_namespace = WebSocketNamespace(

@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 import pytest
+from doubles.scopes import FakeServiceScope
 from doubles.sessions import FakeSessionRepository
 from doubles.users import FakeUserRepository
 
@@ -121,8 +122,8 @@ class TestSessionSpotifyPlaylistExporter:
         token_service = _TokenServiceStub()
 
         exporter = SpotifyExport(
-            session_repository=repository,
-            user_repository=user_repository,
+            sessions=FakeServiceScope(repository),
+            users=FakeServiceScope(user_repository),
             metadata_generator=metadata_generator,
             spotify_playlist_creator=spotify_playlist_creator,
             get_spotify_access_token=token_service,  # type: ignore[arg-type] -- The fake implements the async token lookup.
@@ -173,8 +174,8 @@ class TestSessionSpotifyPlaylistExporter:
         spotify_playlist_creator = _SpotifyPlaylistCreatorStub()
 
         exporter = SpotifyExport(
-            session_repository=repository,
-            user_repository=user_repository,
+            sessions=FakeServiceScope(repository),
+            users=FakeServiceScope(user_repository),
             metadata_generator=_MetadataGeneratorStub(),
             spotify_playlist_creator=spotify_playlist_creator,
             get_spotify_access_token=_TokenServiceStub(),  # type: ignore[arg-type] -- The fake implements the async token lookup.
@@ -208,13 +209,15 @@ class TestSessionSpotifyPlaylistExporter:
         )
 
         exporter = SpotifyExport(
-            session_repository=FakeSessionRepository(session),
-            user_repository=FakeUserRepository(
-                user=User.restore(
-                    id=owner_id,
-                    created_at=_TEST_TIME,
-                    name="Mathis",
-                    spotify=SpotifyAccount.connected_with(is_premium=True),
+            sessions=FakeServiceScope(FakeSessionRepository(session)),
+            users=FakeServiceScope(
+                FakeUserRepository(
+                    user=User.restore(
+                        id=owner_id,
+                        created_at=_TEST_TIME,
+                        name="Mathis",
+                        spotify=SpotifyAccount.connected_with(is_premium=True),
+                    )
                 )
             ),
             metadata_generator=_MetadataGeneratorStub(),
@@ -231,13 +234,15 @@ class TestSessionSpotifyPlaylistExporter:
             asyncio.run(exporter.export(session_id=session.id, user_id=owner_id))
 
         exporter_with_missing_connection = SpotifyExport(
-            session_repository=FakeSessionRepository(session),
-            user_repository=FakeUserRepository(
-                user=User.restore(
-                    id=owner_id,
-                    created_at=_TEST_TIME,
-                    name="Mathis",
-                    spotify=SpotifyAccount.connected_with(is_premium=True),
+            sessions=FakeServiceScope(FakeSessionRepository(session)),
+            users=FakeServiceScope(
+                FakeUserRepository(
+                    user=User.restore(
+                        id=owner_id,
+                        created_at=_TEST_TIME,
+                        name="Mathis",
+                        spotify=SpotifyAccount.connected_with(is_premium=True),
+                    )
                 )
             ),
             metadata_generator=_MetadataGeneratorStub(),

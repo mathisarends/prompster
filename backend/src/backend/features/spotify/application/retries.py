@@ -1,4 +1,5 @@
-from collections.abc import Callable, Iterator
+from asyncio import Queue
+from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -11,23 +12,21 @@ class SpotifyRetry:
     retry_in_seconds: float
 
 
-type RetrySink = Callable[[SpotifyRetry], None]
-
-_retry_sink: ContextVar[RetrySink | None] = ContextVar(
-    "spotify_retry_sink", default=None
+_retry_queue: ContextVar[Queue[SpotifyRetry] | None] = ContextVar(
+    "spotify_retry_queue", default=None
 )
 
 
 def report_retry(retry: SpotifyRetry) -> None:
-    sink = _retry_sink.get()
-    if sink is not None:
-        sink(retry)
+    queue = _retry_queue.get()
+    if queue is not None:
+        queue.put_nowait(retry)
 
 
 @contextmanager
-def forward_retries_to(sink: RetrySink) -> Iterator[None]:
-    token = _retry_sink.set(sink)
+def forward_retries_to(queue: Queue[SpotifyRetry]) -> Iterator[None]:
+    token = _retry_queue.set(queue)
     try:
         yield
     finally:
-        _retry_sink.reset(token)
+        _retry_queue.reset(token)

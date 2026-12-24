@@ -154,11 +154,19 @@ in `error.data.problem` (`raises=`, reusing the HTTP `Error` declarations).
 Undeclared failures return JSON-RPC error `-32603` with
 `data.code = "internal_error"` and no problem details.
 
-Each message stream gets its own Dishka request scope and holds one transaction
-until it ends. Cancelling it closes the
+Each message stream gets its own Dishka request scope. Cancelling it closes the
 application stream and cancels pending export tasks before the scope is
 released. Errors shared by all operations are declared once on the namespace.
 On the socket, `raises=` would also promise them for the handshake.
+
+A stream holds no database connection while the model or Spotify works.
+`Conversation` and `SpotifyExport` open a `ServiceScope[SessionRepository]` to load and
+another to save. A turn claims the session before it loads it, so it never starts from
+a stale copy.
+
+A turn is stored once, at its end, so a failed or cancelled turn leaves the session
+untouched. `Session.adopt_edits_made_during_turn` keeps what the user renamed, starred
+or added meanwhile.
 
 Agent streams also declare missing tracks and playlist limits. A playlist that
 already exceeds the limit in storage indicates invalid persisted data. Only a
@@ -181,8 +189,8 @@ its path and the origin and sign-in checks. The handlers live next to it in `str
 `SpotifyExport.validate_and_plan` runs before any Spotify write, so domain errors end
 the stream before it changes a playlist. The Spotify client reports retries through a
 synchronous hook deep inside an awaited request. `forward_retries_to` keeps the
-receiver in a `ContextVar`, which reaches the worker task of the export without passing
-a callback through the application layer.
+receiving queue in a `ContextVar`, which reaches the worker task of the export without
+passing it through the application layer.
 
 Python modules use absolute imports. Relative imports are reserved for package
 exports in `__init__.py`.
@@ -203,8 +211,8 @@ files.
 The frontend keeps one lazily opened socket per tab
 (`src/shared/api/session-rpc.ts`) and consumes each stream as a typed async
 iterable; an `AbortSignal` cancels a stream. Streams are commands, so the
-client does not reconnect them automatically; a refused handshake renews the
-session cookie once and retries on a new socket.
+client does not reconnect them automatically. `onCredentialsExpired` renews the
+session cookie once after a refused handshake, before any stream is opened.
 
 ### platform
 

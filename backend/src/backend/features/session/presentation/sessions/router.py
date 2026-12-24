@@ -10,7 +10,6 @@ from backend.features.session.application import (
 )
 from backend.features.session.presentation import playlist
 from backend.features.session.presentation.errors import (
-    INVALID_SESSION_PHASE_TRANSITION_ERROR,
     PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
     PLAYLIST_TRACK_NOT_FOUND_ERROR,
     SESSION_ACCESS_DENIED_ERROR,
@@ -91,9 +90,7 @@ async def get_session_by_id(
     return await present_session(session, resolve_image_urls)
 
 
-@session_router.post(
-    "/onboarding-answer", raises=[INVALID_SESSION_PHASE_TRANSITION_ERROR]
-)
+@session_router.post("/onboarding-answer")
 async def submit_onboarding_answer(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],

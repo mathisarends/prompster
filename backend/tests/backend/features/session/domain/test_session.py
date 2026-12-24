@@ -49,6 +49,17 @@ def session(owner_id: UUID) -> Session:
     return Session.create(title="Roadtrip", owner_id=owner_id)
 
 
+@pytest.fixture
+def stored(session: Session) -> Session:
+    return Session.restore(
+        id=session.id,
+        created_at=session.created_at,
+        title=session.title,
+        entries=[],
+        owner_id=session.owner_id,
+    )
+
+
 def make_pending_call(call_id: str = "tc-1") -> PendingCall:
     return PendingCall(
         id=call_id,
@@ -765,6 +776,55 @@ class TestSessionDomainSession:
         assert session.user_curation_events == ()
         assert session.playlist is not None
         assert all(t.id != track.id for t in session.playlist.tracks)
+
+    def test_turn_adopts_a_rename_and_star_made_meanwhile(
+        self, session: Session, stored: Session
+    ) -> None:
+        stored.title = "Umbenannt"
+        stored.star()
+
+        session.adopt_edits_made_during_turn(stored, deck_before=None)
+
+        assert session.title == "Umbenannt"
+        assert session.is_starred is True
+
+    def test_turn_keeps_its_generated_title_when_none_is_stored(
+        self, session: Session, stored: Session
+    ) -> None:
+        stored.title = ""
+
+        session.adopt_edits_made_during_turn(stored, deck_before=None)
+
+        assert session.title == "Roadtrip"
+
+    def test_turn_that_left_the_deck_alone_adopts_tracks_added_meanwhile(
+        self, session: Session, stored: Session
+    ) -> None:
+        track = stored.add_track(title="Starlight", artist="Muse", year=2006)
+
+        session.adopt_edits_made_during_turn(
+            stored, deck_before=session.playlist_fingerprint
+        )
+
+        assert session.playlist is not None
+        assert session.playlist.tracks == [track]
+        assert session.user_curation_events == stored.user_curation_events
+
+    def test_turn_that_changed_the_deck_keeps_its_own_tracks(
+        self, session: Session, stored: Session
+    ) -> None:
+        deck_before = session.playlist_fingerprint
+        track = session.add_track(title="Starlight", artist="Muse", year=2006)
+        stored.add_track(title="Umbrella", artist="Rihanna", year=2007)
+
+        session.adopt_edits_made_during_turn(stored, deck_before=deck_before)
+
+        assert session.playlist is not None
+        assert session.playlist.tracks == [track]
+        assert [event.track_title for event in session.user_curation_events] == [
+            "Starlight",
+            "Umbrella",
+        ]
 
     def test_restore_user_curation_event_for_track_removed_readds_track(
         self, session: Session

@@ -164,16 +164,13 @@
             "description": "No content"
           },
           "401": {
-            "description": "Possible problems: Authentication required, Session expired, Invalid session",
+            "description": "Possible problems: Authentication required, Invalid session",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/AuthenticationRequiredProblem"
-                    },
-                    {
-                      "$ref": "#/components/schemas/SessionExpiredProblem"
                     },
                     {
                       "$ref": "#/components/schemas/SessionInvalidProblem"
@@ -183,7 +180,6 @@
                     "propertyName": "type",
                     "mapping": {
                       "https://api.prompster.dev/problems/authentication_required": "#/components/schemas/AuthenticationRequiredProblem",
-                      "https://api.prompster.dev/problems/session_expired": "#/components/schemas/SessionExpiredProblem",
                       "https://api.prompster.dev/problems/session_invalid": "#/components/schemas/SessionInvalidProblem"
                     }
                   }
@@ -880,16 +876,6 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/SessionAccessDeniedProblem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Invalid session phase transition",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidSessionPhaseTransitionProblem"
                 }
               }
             }
@@ -2111,19 +2097,6 @@
         "title": "EntryKindSchema",
         "description": "Schema-only model to expose EntryKind in OpenAPI."
       },
-      "HTTPValidationError": {
-        "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "type": "array",
-            "title": "Detail"
-          }
-        },
-        "type": "object",
-        "title": "HTTPValidationError"
-      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -3276,42 +3249,6 @@
         "type": "object",
         "required": ["id", "content", "createdAt"],
         "title": "UserMessageEntryResponse"
-      },
-      "ValidationError": {
-        "properties": {
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "type": "array",
-            "title": "Location"
-          },
-          "msg": {
-            "type": "string",
-            "title": "Message"
-          },
-          "type": {
-            "type": "string",
-            "title": "Error Type"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "ctx": {
-            "type": "object",
-            "title": "Context"
-          }
-        },
-        "type": "object",
-        "required": ["loc", "msg", "type"],
-        "title": "ValidationError"
       },
       "Problem": {
         "type": "object",
