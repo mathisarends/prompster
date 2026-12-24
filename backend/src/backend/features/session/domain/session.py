@@ -526,6 +526,23 @@ class Session(Aggregate):
         self._reconstruct_onboarding_history()
         self._phase = Phase.BUILD
 
+    def adopt_edits_made_during_turn(
+        self, stored: Session, *, deck_before: str | None
+    ) -> None:
+        self._title = stored.title if stored.title.strip() else self._title
+        self._is_starred = stored.is_starred
+        self._playlist_pdf_storage_key = stored.playlist_pdf_storage_key
+        self._playlist_pdf_fingerprint = stored.playlist_pdf_fingerprint
+        if self.playlist_fingerprint == deck_before:
+            self._playlist = stored.playlist
+
+        known_event_ids = {event.id for event in self._user_curation_events}
+        self._user_curation_events.extend(
+            event
+            for event in stored.user_curation_events
+            if event.id not in known_event_ids
+        )
+
     def has_access(self, user_id: UUID) -> None:
         if self.owner_id != user_id:
             raise SessionAccessDeniedError(

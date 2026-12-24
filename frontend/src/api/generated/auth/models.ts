@@ -33,19 +33,6 @@ export interface AuthenticationRequiredProblem {
 /**
  * RFC 9457 Problem Details with a stable application code.
  */
-export interface SessionExpiredProblem {
-  type: "https://api.prompster.dev/problems/session_expired";
-  title: string;
-  status: 401;
-  code: "session_expired";
-  detail?: string;
-  instance?: string;
-  [key: string]: unknown;
-}
-
-/**
- * RFC 9457 Problem Details with a stable application code.
- */
 export interface SessionInvalidProblem {
   type: "https://api.prompster.dev/problems/session_invalid";
   title: string;

@@ -9,31 +9,12 @@ import type {
 } from "../core.js";
 import { routes, notifications } from "../routes.js";
 import type {
-  AssistantMessageCancelledEvent,
-  AssistantMessageChunkEvent,
-  AssistantMessageCompletedEvent,
-  AssistantMessageStartedEvent,
   CompleteOnboardingParams,
-  ContextCompactedEvent,
   ExportSpotifyParams,
-  OnboardingQuestionAskedEvent,
-  PlaylistSetEvent,
-  PlaylistTrackAddedEvent,
-  PlaylistTrackRemovedEvent,
-  PlaylistTrackReplacedEvent,
-  RunStatusChangedEvent,
   SendMessageParams,
   SessionRunParams,
-  SessionSnapshotEvent,
-  SpotifyExportCompletedEvent,
-  SpotifyExportRetryEvent,
-  SuspendedForInputEvent,
-  TitleGeneratedEvent,
-  ToolCallFailedEvent,
-  ToolCallResolvedEvent,
-  ToolCallRetryEvent,
-  ToolCallSequenceAddedEvent,
-  ToolCallSequenceCompletedEvent,
+  SessionStreamEvent,
+  SpotifyExportEvent,
 } from "../models.js";
 
 export class Session {
@@ -69,36 +50,45 @@ export class Session {
   /** Send a message and stream the resulting session updates. */
   sendMessage(
     params: SendMessageParams,
-    options?: { readonly signal?: AbortSignal },
-  ): Promise<WebSocketStream<SessionSnapshotEvent | TitleGeneratedEvent | AssistantMessageStartedEvent | AssistantMessageChunkEvent | AssistantMessageCompletedEvent | AssistantMessageCancelledEvent | ToolCallSequenceAddedEvent | ToolCallResolvedEvent | ToolCallFailedEvent | ToolCallRetryEvent | ToolCallSequenceCompletedEvent | ContextCompactedEvent | RunStatusChangedEvent | PlaylistSetEvent | PlaylistTrackAddedEvent | PlaylistTrackRemovedEvent | PlaylistTrackReplacedEvent | OnboardingQuestionAskedEvent | SuspendedForInputEvent>> {
+    options?: {
+      readonly signal?: AbortSignal;
+      readonly onReopen?: () => void | Promise<void>;
+    },
+  ): Promise<WebSocketStream<SessionStreamEvent>> {
     return this.#core.openMessageStream(
       notifications.sessionSendMessage,
       params,
-      options?.signal,
+      options,
     );
   }
 
   /** Complete onboarding and stream the resulting session updates. */
   completeOnboarding(
     params: CompleteOnboardingParams,
-    options?: { readonly signal?: AbortSignal },
-  ): Promise<WebSocketStream<SessionSnapshotEvent | TitleGeneratedEvent | AssistantMessageStartedEvent | AssistantMessageChunkEvent | AssistantMessageCompletedEvent | AssistantMessageCancelledEvent | ToolCallSequenceAddedEvent | ToolCallResolvedEvent | ToolCallFailedEvent | ToolCallRetryEvent | ToolCallSequenceCompletedEvent | ContextCompactedEvent | RunStatusChangedEvent | PlaylistSetEvent | PlaylistTrackAddedEvent | PlaylistTrackRemovedEvent | PlaylistTrackReplacedEvent | OnboardingQuestionAskedEvent | SuspendedForInputEvent>> {
+    options?: {
+      readonly signal?: AbortSignal;
+      readonly onReopen?: () => void | Promise<void>;
+    },
+  ): Promise<WebSocketStream<SessionStreamEvent>> {
     return this.#core.openMessageStream(
       notifications.sessionCompleteOnboarding,
       params,
-      options?.signal,
+      options,
     );
   }
 
   /** Export the session playlist with retry updates and the final playlist. */
   exportSpotify(
     params: ExportSpotifyParams,
-    options?: { readonly signal?: AbortSignal },
-  ): Promise<WebSocketStream<SpotifyExportRetryEvent | SpotifyExportCompletedEvent>> {
+    options?: {
+      readonly signal?: AbortSignal;
+      readonly onReopen?: () => void | Promise<void>;
+    },
+  ): Promise<WebSocketStream<SpotifyExportEvent>> {
     return this.#core.openMessageStream(
       notifications.sessionExportSpotify,
       params,
-      options?.signal,
+      options,
     );
   }
 }

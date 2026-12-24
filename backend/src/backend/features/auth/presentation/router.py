@@ -13,10 +13,7 @@ from backend.features.auth.presentation.authentication import (
     refreshing_session,
 )
 from backend.features.auth.presentation.cookies import AuthCookies
-from backend.features.auth.presentation.errors import (
-    SESSION_EXPIRED_ERROR,
-    SESSION_INVALID_ERROR,
-)
+from backend.features.auth.presentation.errors import SESSION_INVALID_ERROR
 from backend.features.auth.presentation.popup import OAuthPopupResponse
 from backend.features.auth.presentation.state_cookies import (
     GoogleOAuthStateCookies,
@@ -161,10 +158,7 @@ async def logout(
 @router.post(
     "/refresh",
     requires=refreshing_session,
-    raises=[
-        SESSION_EXPIRED_ERROR,
-        SESSION_INVALID_ERROR,
-    ],
+    raises=[SESSION_INVALID_ERROR],
     response=CanonResponse.empty(),
 )
 async def refresh(

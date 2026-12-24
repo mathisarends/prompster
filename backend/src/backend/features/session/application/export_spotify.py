@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from uuid import UUID
 
+from fastapi_canon import Scoped, ServiceScope
+
 from backend.features.oauth_connections.application import (
     GetSpotifyAccessToken,
     SpotifyConnectionNotFoundError,
@@ -15,7 +17,6 @@ from backend.features.session.domain import (
     EmptyPlaylistError,
     NoSpotifyTracksError,
     PlaylistTrack,
-    Session,
     SessionRepository,
     SpotifyConnectionRequiredError,
 )
@@ -39,7 +40,7 @@ class ExportedSpotifyPlaylist:
 
 @dataclass(frozen=True, slots=True)
 class SpotifyExportPlan:
-    session: Session
+    session_id: UUID
     access_token: str
     name: str
     description: str
@@ -50,14 +51,14 @@ class SpotifyExportPlan:
 class SpotifyExport:
     def __init__(
         self,
-        session_repository: SessionRepository,
-        user_repository: UserRepository,
+        sessions: ServiceScope[SessionRepository],
+        users: ServiceScope[UserRepository],
         metadata_generator: PlaylistMetadataGenerator,
         spotify_playlist_creator: SpotifyPlaylistCreator,
-        get_spotify_access_token: GetSpotifyAccessToken,
+        get_spotify_access_token: Scoped[GetSpotifyAccessToken],
     ) -> None:
-        self._session_repository = session_repository
-        self._user_repository = user_repository
+        self._sessions = sessions
+        self._users = users
         self._metadata_generator = metadata_generator
         self._spotify_playlist_creator = spotify_playlist_creator
         self._get_spotify_access_token = get_spotify_access_token
@@ -72,9 +73,10 @@ class SpotifyExport:
         self, *, session_id: UUID, user_id: UUID
     ) -> SpotifyExportPlan:
         await self._require_spotify_connection(user_id=user_id)
-        session = await get_authorized_session(
-            self._session_repository, session_id=session_id, user_id=user_id
-        )
+        async with self._sessions() as sessions:
+            session = await get_authorized_session(
+                sessions, session_id=session_id, user_id=user_id
+            )
         playlist = session.playlist
         if playlist is None or not playlist.tracks:
             raise EmptyPlaylistError(
@@ -95,7 +97,7 @@ class SpotifyExport:
         metadata = await self._metadata_generator.generate(metadata_tracks)
 
         return SpotifyExportPlan(
-            session=session,
+            session_id=session.id,
             access_token=access_token,
             name=self._build_name(metadata.name),
             description=metadata.description[:_DESCRIPTION_MAX_LENGTH],
@@ -121,9 +123,9 @@ class SpotifyExport:
                 description=plan.description,
                 track_uris=list(plan.track_uris),
             )
-            if plan.session.playlist is not None:
-                plan.session.playlist.spotify_playlist_id = playlist_id
-            await self._session_repository.save(session=plan.session)
+            await self._remember_spotify_playlist(
+                session_id=plan.session_id, playlist_id=playlist_id
+            )
 
         return ExportedSpotifyPlaylist(
             id=playlist_id,
@@ -133,8 +135,18 @@ class SpotifyExport:
             track_count=len(plan.track_uris),
         )
 
+    async def _remember_spotify_playlist(
+        self, *, session_id: UUID, playlist_id: str
+    ) -> None:
+        async with self._sessions() as sessions:
+            session = await sessions.get_by_id(session_id=session_id)
+            if session.playlist is not None:
+                session.playlist.spotify_playlist_id = playlist_id
+                await sessions.save(session=session)
+
     async def _require_spotify_connection(self, *, user_id: UUID) -> None:
-        user = await self._user_repository.get_by_id(user_id=user_id)
+        async with self._users() as users:
+            user = await users.get_by_id(user_id=user_id)
         if user is None or not user.spotify.connected:
             raise SpotifyConnectionRequiredError(
                 f"User {user_id} has no connected Spotify account."

@@ -1,17 +1,12 @@
 import {
   ProblemError,
   SessionRpcClient,
-  WebSocketConnectError,
   type Session,
   type WebSocketStream,
 } from "@api/session-rpc";
 import { refreshAuthentication, resolveApiBaseUrl } from "@api/request";
 
-/** Every item a session stream can deliver. */
-export type StreamItem<S> = S extends WebSocketStream<infer Item> ? Item : never;
-
-/** An update of a running turn, from sending a message or completing onboarding. */
-export type SessionStreamEvent = StreamItem<Awaited<ReturnType<Session["sendMessage"]>>>;
+export type { SessionStreamEvent } from "@api/session-rpc";
 
 let connection: Promise<SessionRpcClient> | null = null;
 
@@ -23,11 +18,19 @@ const socketBaseUrl = (): string => {
 
 /**
  * One socket per tab multiplexes every session stream. It opens with the first
- * stream and is replaced once it closed. Streams are commands, so the client
- * never reconnects them on its own: reopening would send a message twice.
+ * stream and is replaced once it closed. Streams are commands, so `reconnect`
+ * stays off: reopening would send a message twice.
+ *
+ * A refused handshake usually means the access cookie expired. The client then
+ * renews it once and repeats the handshake, like REST calls retry after a 401.
+ * It has not opened a stream by then.
  */
 const connect = (): Promise<SessionRpcClient> => {
-  const opening = SessionRpcClient.connect({ baseUrl: socketBaseUrl(), lazy: true });
+  const opening = SessionRpcClient.connect({
+    baseUrl: socketBaseUrl(),
+    lazy: true,
+    onCredentialsExpired: refreshAuthentication,
+  });
   connection = opening;
   void opening
     .then((client) => client.closed)
@@ -39,28 +42,11 @@ const connect = (): Promise<SessionRpcClient> => {
   return opening;
 };
 
-const reconnect = (): Promise<SessionRpcClient> => {
-  void connection?.then((client) => client.close());
-  return connect();
-};
-
-/**
- * Opens a session stream. A refused handshake usually means the access cookie
- * expired, so the cookie is renewed once and the stream opened on a new socket,
- * like REST calls retry after a 401.
- */
+/** Opens a session stream on this tab's socket. */
 export async function openSessionStream<S extends WebSocketStream<unknown>>(
   open: (session: Session) => Promise<S>,
 ): Promise<S> {
-  try {
-    return await open((await (connection ?? connect())).session);
-  } catch (error) {
-    if (!(error instanceof WebSocketConnectError)) {
-      throw error;
-    }
-    await refreshAuthentication();
-    return open((await reconnect()).session);
-  }
+  return open((await (connection ?? connect())).session);
 }
 
 /**

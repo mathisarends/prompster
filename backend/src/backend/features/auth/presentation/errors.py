@@ -15,7 +15,7 @@ _INVALID_CREDENTIALS_ERROR = Error(
     status=status.HTTP_401_UNAUTHORIZED,
     code="invalid_credentials",
 )
-SESSION_EXPIRED_ERROR = Error(
+_SESSION_EXPIRED_ERROR = Error(
     error=SessionExpiredError,
     status=status.HTTP_401_UNAUTHORIZED,
     code="session_expired",
@@ -30,6 +30,6 @@ SESSION_INVALID_ERROR = Error(
 AUTH_ERRORS = (
     AUTHENTICATION_REQUIRED_ERROR,
     _INVALID_CREDENTIALS_ERROR,
-    SESSION_EXPIRED_ERROR,
+    _SESSION_EXPIRED_ERROR,
     SESSION_INVALID_ERROR,
 )

@@ -89,17 +89,17 @@ SESSION_EXPORT_REQUIRES_SPOTIFY_CONNECTION_ERROR = Error(
     code="session_export_requires_spotify_connection",
     title="Spotify connection required",
 )
-_TOOL_CALL_NOT_FOUND_ERROR = Error(
+TOOL_CALL_NOT_FOUND_ERROR = Error(
     error=ToolCallNotFoundError,
     status=status.HTTP_404_NOT_FOUND,
     code="tool_call_not_found",
 )
-_TOOL_CALL_ALREADY_RESOLVED_ERROR = Error(
+TOOL_CALL_ALREADY_RESOLVED_ERROR = Error(
     error=ToolCallAlreadyResolvedError,
     status=status.HTTP_409_CONFLICT,
     code="tool_call_already_resolved",
 )
-_NO_PENDING_TOOL_CALL_SEQUENCE_ERROR = Error(
+NO_PENDING_TOOL_CALL_SEQUENCE_ERROR = Error(
     error=NoPendingToolCallSequenceError,
     status=status.HTTP_409_CONFLICT,
     code="no_pending_tool_call_sequence",
@@ -116,7 +116,7 @@ SESSION_RUN_IN_PROGRESS_ERROR = Error(
     code="session_run_in_progress",
     title="Session is already running",
 )
-_NO_CURRENT_ASSISTANT_MESSAGE_ERROR = Error(
+NO_CURRENT_ASSISTANT_MESSAGE_ERROR = Error(
     error=NoCurrentAssistantMessageError,
     status=status.HTTP_409_CONFLICT,
     code="no_current_assistant_message",
@@ -169,12 +169,12 @@ SESSION_ERRORS = (
     SESSION_PLAYLIST_EMPTY_ERROR,
     SESSION_PLAYLIST_MISSING_SPOTIFY_TRACKS_ERROR,
     SESSION_EXPORT_REQUIRES_SPOTIFY_CONNECTION_ERROR,
-    _TOOL_CALL_NOT_FOUND_ERROR,
-    _TOOL_CALL_ALREADY_RESOLVED_ERROR,
-    _NO_PENDING_TOOL_CALL_SEQUENCE_ERROR,
+    TOOL_CALL_NOT_FOUND_ERROR,
+    TOOL_CALL_ALREADY_RESOLVED_ERROR,
+    NO_PENDING_TOOL_CALL_SEQUENCE_ERROR,
     PENDING_TOOL_CALLS_ERROR,
     SESSION_RUN_IN_PROGRESS_ERROR,
-    _NO_CURRENT_ASSISTANT_MESSAGE_ERROR,
+    NO_CURRENT_ASSISTANT_MESSAGE_ERROR,
     USER_CURATION_EVENT_NOT_FOUND_ERROR,
     USER_CURATION_EVENT_ALREADY_CONSUMED_ERROR,
     USER_CURATION_EVENT_MISSING_TRACK_YEAR_ERROR,

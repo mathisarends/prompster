@@ -7,8 +7,10 @@ from uuid import UUID
 
 import pytest
 from dishka import Provider, Scope, provide
+from doubles.scopes import FakeServiceScope
 from fastapi import FastAPI
 from fastapi_canon import Composition, Feature
+from fastapi_canon.testing import running
 from fastapi_canon.websockets.testing import (
     CallFailed,
     HandshakeRejected,
@@ -121,22 +123,16 @@ def _app(conversation: Provider, tokens: TokenIssuer | None = None) -> FastAPI:
     return Composition(features=[feature], prefix="/api/v1").build(FastAPI())
 
 
-async def _frames_until_stream_ends(
-    app: FastAPI, method: str, params: dict[str, Any], **client: Any
+async def _stream_events(
+    app: FastAPI, name: str, params: dict[str, Any]
 ) -> list[dict[str, Any]]:
     async with (
-        app.router.lifespan_context(app),
-        WebSocketTestClient(app, _PATH, headers=client.get("headers", _HEADERS)) as rpc,
+        asyncio.timeout(5),
+        running(app),
+        WebSocketTestClient(app, _PATH, headers=_HEADERS) as rpc,
+        rpc.stream(name, params) as events,
     ):
-        opened = await rpc.request(f"{method}.open", params)
-        frames = []
-        while True:
-            name, frame = await rpc.next_notification(timeout_seconds=5)
-            assert name == method
-            assert frame["streamId"] == opened["streamId"]
-            frames.append(frame)
-            if "complete" in frame:
-                return frames
+        return [event async for event in events]
 
 
 def test_event_union_has_discriminated_model_members() -> None:
@@ -150,23 +146,21 @@ def test_send_message_streams_events_for_the_authenticated_user() -> None:
     service = _ConversationStub()
     app = _app(_conversation(lambda: service))
 
-    frames = asyncio.run(
-        _frames_until_stream_ends(
+    events = asyncio.run(
+        _stream_events(
             app,
             "session.send_message",
             {"sessionId": str(_SESSION_ID), "content": "Hallo", "modelId": "m"},
         )
     )
 
-    assert [frame.get("payload") for frame in frames] == [
+    assert events == [
         {
             "type": "message.assistant_chunk",
             "messageId": str(UUID(int=5)),
             "chunk": "Hallo",
-        },
-        None,
+        }
     ]
-    assert frames[-1]["complete"] is True
     assert service.received is not None
     assert service.received["session_id"] == _SESSION_ID
     assert service.received["user_id"] == _USER_ID
@@ -179,7 +173,7 @@ def test_invalid_params_are_rejected_before_the_stream_opens() -> None:
 
     async def open_invalid() -> None:
         async with (
-            app.router.lifespan_context(app),
+            running(app),
             WebSocketTestClient(app, _PATH, headers=_HEADERS) as rpc,
         ):
             await rpc.request(
@@ -228,7 +222,7 @@ def test_handshakes_without_valid_credentials_are_rejected(
     async def connect() -> None:
         async with (
             asyncio.timeout(5),
-            app.router.lifespan_context(app),
+            running(app),
             WebSocketTestClient(app, _PATH, headers=headers),
         ):
             pass
@@ -258,16 +252,17 @@ def test_declared_errors_end_the_stream_with_their_problem(error, code) -> None:
 
     app = _app(_conversation(Failing))
 
-    frames = asyncio.run(
-        _frames_until_stream_ends(
-            app,
-            "session.send_message",
-            {"sessionId": str(_SESSION_ID), "content": "Hallo"},
+    with pytest.raises(CallFailed) as failed:
+        asyncio.run(
+            _stream_events(
+                app,
+                "session.send_message",
+                {"sessionId": str(_SESSION_ID), "content": "Hallo"},
+            )
         )
-    )
 
-    assert frames[-1]["complete"] is False
-    assert frames[-1]["error"]["data"]["problem"]["code"] == code
+    assert failed.value.problem is not None
+    assert failed.value.problem.code == code
 
 
 @pytest.mark.parametrize(
@@ -281,19 +276,19 @@ def test_undeclared_errors_end_the_stream_without_their_details(error) -> None:
 
     app = _app(_conversation(Failing))
 
-    frames = asyncio.run(
-        _frames_until_stream_ends(
-            app,
-            "session.send_message",
-            {"sessionId": str(_SESSION_ID), "content": "Hallo"},
+    with pytest.raises(CallFailed) as failed:
+        asyncio.run(
+            _stream_events(
+                app,
+                "session.send_message",
+                {"sessionId": str(_SESSION_ID), "content": "Hallo"},
+            )
         )
-    )
 
-    assert frames[-1]["complete"] is False
-    assert frames[-1]["error"]["code"] == -32603
-    assert frames[-1]["error"]["data"]["code"] == "internal_error"
-    assert "problem" not in frames[-1]["error"]["data"]
-    assert "sensitive detail" not in str(frames[-1]["error"])
+    assert failed.value.numeric_code == -32603
+    assert failed.value.code == "internal_error"
+    assert failed.value.problem is None
+    assert "sensitive detail" not in str(vars(failed.value))
 
 
 def test_cancelling_the_stream_closes_runner_and_awaits_title_task() -> None:
@@ -323,7 +318,7 @@ def test_cancelling_the_stream_closes_runner_and_awaits_title_task() -> None:
     app = _app(
         _conversation(
             lambda: Conversation(
-                session_repository=repository,
+                sessions=FakeServiceScope(repository),
                 runner=runner,
                 active_runs=ActiveRuns(),
                 message_attachment_store=Mock(spec=MessageAttachmentStore),
@@ -334,24 +329,24 @@ def test_cancelling_the_stream_closes_runner_and_awaits_title_task() -> None:
 
     async def run() -> dict[str, Any]:
         async with (
-            app.router.lifespan_context(app),
+            running(app),
             WebSocketTestClient(app, _PATH, headers=_HEADERS) as rpc,
         ):
-            opened = await rpc.request(
-                "session.send_message.open",
+            async with rpc.stream(
+                "session.send_message",
                 {"sessionId": str(session.id), "content": "Hallo"},
-            )
-            _, frame = await rpc.next_notification(timeout_seconds=5)
-            await rpc.request("session.send_message.cancel", opened)
+            ) as events:
+                first_event = await events.next(timeout_seconds=5)
             async with asyncio.timeout(5):
                 while len(closed) < 2:
                     await asyncio.sleep(0.01)
-            return frame
+            return first_event
 
-    frame = asyncio.run(run())
+    first_event = asyncio.run(run())
 
-    assert frame["payload"]["type"] == "message.assistant_started"
+    assert first_event["type"] == "message.assistant_started"
     assert sorted(closed) == ["runner", "title"]
+    repository.save.assert_not_awaited()
 
 
 def test_stream_owns_its_dependency_scope_until_the_stream_ends() -> None:
@@ -375,15 +370,15 @@ def test_stream_owns_its_dependency_scope_until_the_stream_ends() -> None:
 
     app = _app(Scoped())
 
-    frames = asyncio.run(
-        _frames_until_stream_ends(
+    events = asyncio.run(
+        _stream_events(
             app,
             "session.send_message",
             {"sessionId": str(_SESSION_ID), "content": "Hallo"},
         )
     )
 
-    assert frames[-1]["complete"] is True
+    assert [event["chunk"] for event in events] == ["Hallo"]
     assert lifecycle == ["scope_opened", "stream_closed", "scope_closed"]
 
 
@@ -392,7 +387,7 @@ def test_send_message_maps_attachments_for_the_service() -> None:
     app = _app(_conversation(lambda: service))
 
     asyncio.run(
-        _frames_until_stream_ends(
+        _stream_events(
             app,
             "session.send_message",
             {
@@ -427,15 +422,15 @@ def test_complete_onboarding_passes_the_model_to_the_service() -> None:
 
     app = _app(_conversation(Onboarding))
 
-    frames = asyncio.run(
-        _frames_until_stream_ends(
+    events = asyncio.run(
+        _stream_events(
             app,
             "session.complete_onboarding",
             {"sessionId": str(_SESSION_ID), "modelId": "gpt-6-terra-US"},
         )
     )
 
-    assert frames == [{"streamId": frames[0]["streamId"], "complete": True}]
+    assert events == []
     assert received == {
         "session_id": _SESSION_ID,
         "user_id": _USER_ID,
@@ -450,7 +445,7 @@ def test_the_socket_closes_when_the_access_cookie_expires(
 
     async def connect() -> str:
         async with (
-            app.router.lifespan_context(app),
+            running(app),
             WebSocketTestClient(app, _PATH, headers=_HEADERS) as rpc,
         ):
             loop = asyncio.get_running_loop()
@@ -481,7 +476,7 @@ def test_run_controls_send_their_command_for_the_authenticated_user(
 
     async def call() -> Any:
         async with (
-            app.router.lifespan_context(app),
+            running(app),
             WebSocketTestClient(app, _PATH, headers=_HEADERS) as rpc,
         ):
             return await rpc.request(method, {"sessionId": str(_SESSION_ID)})
@@ -517,7 +512,7 @@ def test_stop_run_reaches_the_turn_streaming_on_the_same_socket() -> None:
     app = _app(
         _conversation(
             lambda: Conversation(
-                session_repository=repository,
+                sessions=FakeServiceScope(repository),
                 runner=runner,
                 active_runs=active_runs,
                 message_attachment_store=Mock(spec=MessageAttachmentStore),
@@ -529,22 +524,20 @@ def test_stop_run_reaches_the_turn_streaming_on_the_same_socket() -> None:
 
     async def stop_while_streaming() -> list[dict[str, Any]]:
         async with (
-            app.router.lifespan_context(app),
+            asyncio.timeout(5),
+            running(app),
             WebSocketTestClient(app, _PATH, headers=_HEADERS) as rpc,
-        ):
-            await rpc.request(
-                "session.send_message.open",
+            rpc.stream(
+                "session.send_message",
                 {"sessionId": str(session.id), "content": "Hallo"},
-            )
-            frames = [(await rpc.next_notification(timeout_seconds=5))[1]]
+            ) as events,
+        ):
+            await events.next()
             await rpc.request("session.stop_run", {"sessionId": str(session.id)})
-            while "complete" not in frames[-1]:
-                frames.append((await rpc.next_notification(timeout_seconds=5))[1])
-            return frames
+            return [event async for event in events]
 
-    frames = asyncio.run(stop_while_streaming())
+    events = asyncio.run(stop_while_streaming())
 
     tokens.validate.assert_called_once()
     assert received == [RunCommand.STOP]
-    assert frames[-2]["payload"]["type"] == "message.assistant_cancelled"
-    assert frames[-1]["complete"] is True
+    assert events[-1]["type"] == "message.assistant_cancelled"

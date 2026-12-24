@@ -8,6 +8,7 @@ from uuid import UUID
 import pytest
 from agent import AgentCheckpoint, AgentCommit
 from agent import Phase as AgentPhase
+from doubles.scopes import FakeServiceScope
 from doubles.sessions import FakeMessageAttachmentStore, FakeSessionRepository
 from pydantic_ai.messages import ModelMessage, ModelRequest, UserPromptPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -99,7 +100,7 @@ class TestSendMessageConsumesCurationEvents:
         )
         repository = FakeSessionRepository(session)
         service = Conversation(
-            session_repository=repository,
+            sessions=FakeServiceScope(repository),
             runner=_EmptyRunner(),
             active_runs=ActiveRuns(),
             message_attachment_store=FakeMessageAttachmentStore(),
@@ -138,7 +139,7 @@ class TestSendMessageConsumesCurationEvents:
         )
         repository = FakeSessionRepository(session)
         service = Conversation(
-            session_repository=repository,
+            sessions=FakeServiceScope(repository),
             runner=_CancelledRunner(),
             active_runs=ActiveRuns(),
             message_attachment_store=FakeMessageAttachmentStore(),

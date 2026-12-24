@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 import pytest
+from doubles.scopes import FakeServiceScope
 from doubles.sessions import (
     FakeMessageAttachmentStore,
     FakeSessionRepository,
@@ -16,7 +17,6 @@ from backend.features.session.application import (
     AssistantMessageCancelled,
     AssistantMessageCompleted,
     AssistantMessageStarted,
-    Event,
     ImageUpload,
     InvalidImageAttachmentError,
     OnboardingQuestionAsked,
@@ -69,6 +69,7 @@ from backend.features.session.domain import (
     PlaylistTrack,
     Session,
     SessionAccessDeniedError,
+    SessionRepository,
     ToolCallSequence,
     ToolFunction,
     UserMessage,
@@ -145,6 +146,34 @@ class _RunnerCancelledByFirstCommand(Runner):
         yield RunnerCancelled()
 
 
+class _ScopeObservingRunner(Runner):
+    def __init__(self, sessions: FakeServiceScope[SessionRepository]) -> None:
+        self._sessions = sessions
+        self.saw_open_scope: bool | None = None
+
+    async def run(
+        self,
+        *,
+        session: Session,
+        run: ActiveRun,
+        model_id: str | None = None,
+    ) -> AsyncIterator[RunnerEvent]:
+        self.saw_open_scope = self._sessions.is_open
+        yield RunnerAssistantMessage(content="Fertig")
+
+
+class _FailingRunner(Runner):
+    async def run(
+        self,
+        *,
+        session: Session,
+        run: ActiveRun,
+        model_id: str | None = None,
+    ) -> AsyncIterator[RunnerEvent]:
+        yield RunnerAssistantMessageChunk(chunk="Moment")
+        raise ConnectionError("model unavailable")
+
+
 def _make_management_service(
     *,
     repository: FakeSessionRepository | None = None,
@@ -162,13 +191,14 @@ def _make_management_service(
 def _make_conversation_service(
     *,
     repository: FakeSessionRepository | None = None,
+    sessions: FakeServiceScope[SessionRepository] | None = None,
     runner: Runner | None = None,
     active_runs: ActiveRuns | None = None,
     message_attachment_store: FakeMessageAttachmentStore | None = None,
     title_generator: _SessionTitleGeneratorStub | None = None,
 ) -> Conversation:
     return Conversation(
-        session_repository=repository or FakeSessionRepository(),
+        sessions=sessions or FakeServiceScope(repository or FakeSessionRepository()),
         runner=runner or _SessionRunnerStub(),
         active_runs=active_runs or ActiveRuns(),
         message_attachment_store=message_attachment_store
@@ -865,11 +895,9 @@ class TestSessionsSendMessage:
         ]
         assert len(assistant_messages) == 1
         assert assistant_messages[0].content == "Hi"
-        assert len(repository.saved_sessions) == 3
+        assert repository.saved_sessions == [session]
 
-    def test_streams_the_retry_of_a_pending_tool_call_without_persisting_it(
-        self,
-    ) -> None:
+    def test_streams_the_retry_of_a_pending_tool_call(self) -> None:
         owner_id = UUID(int=42)
         session = Session.create(title="Roadtrip", owner_id=owner_id)
         repository = FakeSessionRepository(session)
@@ -888,21 +916,18 @@ class TestSessionsSendMessage:
         )
         service = _make_conversation_service(repository=repository, runner=runner)
 
-        async def collect_events_with_save_counts() -> list[tuple[Event, int]]:
-            return [
-                (event, len(repository.saved_sessions))
-                async for event in service.send_message(
+        events = asyncio.run(
+            _collect_events(
+                service.send_message(
                     session_id=session.id, user_id=owner_id, content="weiter"
                 )
-            ]
+            )
+        )
 
-        recorded = asyncio.run(collect_events_with_save_counts())
-
-        started, retried = recorded[:2]
-        assert isinstance(started[0], ToolCallSequenceAdded)
-        assert isinstance(retried[0], ToolCallRetry)
-        assert retried[0].sequence_id == started[0].sequence.id
-        assert retried[1] == started[1]
+        started, retried = events[:2]
+        assert isinstance(started, ToolCallSequenceAdded)
+        assert isinstance(retried, ToolCallRetry)
+        assert retried.sequence_id == started.sequence.id
 
     def test_removes_parallel_pending_tool_calls_when_runner_is_cancelled(
         self,
@@ -933,7 +958,45 @@ class TestSessionsSendMessage:
         assert [
             entry for entry in session.entries if isinstance(entry, ToolCallSequence)
         ] == []
-        assert len(repository.saved_sessions) == 4
+        assert repository.saved_sessions == [session]
+
+    def test_turn_keeps_no_session_scope_open_while_the_runner_works(self) -> None:
+        owner_id = UUID(int=42)
+        session = Session.create(title="Roadtrip", owner_id=owner_id)
+        repository = FakeSessionRepository(session)
+        sessions = FakeServiceScope[SessionRepository](repository)
+        runner = _ScopeObservingRunner(sessions)
+        service = _make_conversation_service(sessions=sessions, runner=runner)
+
+        asyncio.run(
+            _collect_events(
+                service.send_message(
+                    session_id=session.id, user_id=owner_id, content="los"
+                )
+            )
+        )
+
+        assert runner.saw_open_scope is False
+        assert repository.saved_sessions == [session]
+
+    def test_failed_turn_stores_nothing(self) -> None:
+        owner_id = UUID(int=42)
+        session = Session.create(title="Roadtrip", owner_id=owner_id)
+        repository = FakeSessionRepository(session)
+        service = _make_conversation_service(
+            repository=repository, runner=_FailingRunner()
+        )
+
+        with pytest.raises(ConnectionError):
+            asyncio.run(
+                _collect_events(
+                    service.send_message(
+                        session_id=session.id, user_id=owner_id, content="los"
+                    )
+                )
+            )
+
+        assert repository.saved_sessions == []
 
     def test_control_run_hands_the_command_to_the_running_turn(self) -> None:
         owner_id = UUID(int=43)
@@ -991,6 +1054,24 @@ class TestSessionsSendMessage:
 
         with pytest.raises(SessionAccessDeniedError):
             asyncio.run(control_as_stranger())
+
+    def test_send_message_rejects_other_users_without_claiming_the_run(self) -> None:
+        session = Session.create(title="Roadtrip", owner_id=UUID(int=43))
+        active_runs = ActiveRuns()
+        service = _make_conversation_service(
+            repository=FakeSessionRepository(session), active_runs=active_runs
+        )
+
+        async def send_as_stranger() -> None:
+            with active_runs.claim(session_id=session.id):
+                await _collect_events(
+                    service.send_message(
+                        session_id=session.id, user_id=UUID(int=99), content="los"
+                    )
+                )
+
+        with pytest.raises(SessionAccessDeniedError):
+            asyncio.run(send_as_stranger())
 
     def test_send_message_refuses_a_second_turn_before_storing_anything(
         self,
@@ -1242,7 +1323,7 @@ class TestSessionsSendMessage:
         assert isinstance(events[-1], AssistantMessageCompleted)
         assert runner.ran_sessions == [session]
         assert runner.ran_model_ids == [None]
-        assert repository.saved_sessions[0] is session
+        assert repository.saved_sessions == [session]
 
     def test_complete_onboarding_forwards_model_id_to_runner(self) -> None:
         owner_id = UUID(int=49)

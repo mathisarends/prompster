@@ -5,28 +5,9 @@
 import { defineNotification, defineRoute } from "./core.js";
 import { errorFromResponse } from "./errors.js";
 import type {
-  AssistantMessageCancelledEvent,
-  AssistantMessageChunkEvent,
-  AssistantMessageCompletedEvent,
-  AssistantMessageStartedEvent,
-  ContextCompactedEvent,
-  OnboardingQuestionAskedEvent,
-  PlaylistSetEvent,
-  PlaylistTrackAddedEvent,
-  PlaylistTrackRemovedEvent,
-  PlaylistTrackReplacedEvent,
-  RunStatusChangedEvent,
   SessionRunParams,
-  SessionSnapshotEvent,
-  SpotifyExportCompletedEvent,
-  SpotifyExportRetryEvent,
-  SuspendedForInputEvent,
-  TitleGeneratedEvent,
-  ToolCallFailedEvent,
-  ToolCallResolvedEvent,
-  ToolCallRetryEvent,
-  ToolCallSequenceAddedEvent,
-  ToolCallSequenceCompletedEvent,
+  SessionStreamEvent,
+  SpotifyExportEvent,
 } from "./models.js";
 
 export const routes = {
@@ -46,17 +27,17 @@ export const routes = {
 } as const;
 
 export const notifications = {
-  sessionSendMessage: defineNotification<SessionSnapshotEvent | TitleGeneratedEvent | AssistantMessageStartedEvent | AssistantMessageChunkEvent | AssistantMessageCompletedEvent | AssistantMessageCancelledEvent | ToolCallSequenceAddedEvent | ToolCallResolvedEvent | ToolCallFailedEvent | ToolCallRetryEvent | ToolCallSequenceCompletedEvent | ContextCompactedEvent | RunStatusChangedEvent | PlaylistSetEvent | PlaylistTrackAddedEvent | PlaylistTrackRemovedEvent | PlaylistTrackReplacedEvent | OnboardingQuestionAskedEvent | SuspendedForInputEvent>({
+  sessionSendMessage: defineNotification<SessionStreamEvent>({
     method: "session.send_message",
     errorMapper: errorFromResponse,
     server: "session_rpc",
   }),
-  sessionCompleteOnboarding: defineNotification<SessionSnapshotEvent | TitleGeneratedEvent | AssistantMessageStartedEvent | AssistantMessageChunkEvent | AssistantMessageCompletedEvent | AssistantMessageCancelledEvent | ToolCallSequenceAddedEvent | ToolCallResolvedEvent | ToolCallFailedEvent | ToolCallRetryEvent | ToolCallSequenceCompletedEvent | ContextCompactedEvent | RunStatusChangedEvent | PlaylistSetEvent | PlaylistTrackAddedEvent | PlaylistTrackRemovedEvent | PlaylistTrackReplacedEvent | OnboardingQuestionAskedEvent | SuspendedForInputEvent>({
+  sessionCompleteOnboarding: defineNotification<SessionStreamEvent>({
     method: "session.complete_onboarding",
     errorMapper: errorFromResponse,
     server: "session_rpc",
   }),
-  sessionExportSpotify: defineNotification<SpotifyExportRetryEvent | SpotifyExportCompletedEvent>({
+  sessionExportSpotify: defineNotification<SpotifyExportEvent>({
     method: "session.export_spotify",
     errorMapper: errorFromResponse,
     server: "session_rpc",

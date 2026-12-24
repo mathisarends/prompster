@@ -293,6 +293,72 @@
         "x-canon-problem": true
       },
       "JsonValue": {},
+      "NoCurrentAssistantMessageProblem": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "no_current_assistant_message",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/no_current_assistant_message",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "NoCurrentAssistantMessageProblem",
+        "type": "object",
+        "x-canon-problem": true
+      },
+      "NoPendingToolCallSequenceProblem": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "no_pending_tool_call_sequence",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/no_pending_tool_call_sequence",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "NoPendingToolCallSequenceProblem",
+        "type": "object",
+        "x-canon-problem": true
+      },
       "OnboardingQuestionAskedEvent": {
         "properties": {
           "hint": {
@@ -1319,6 +1385,91 @@
         "title": "SessionStop_runRequest",
         "type": "object"
       },
+      "SessionStreamEvent": {
+        "discriminator": {
+          "mapping": {
+            "message.assistant_cancelled": "#/components/schemas/AssistantMessageCancelledEvent",
+            "message.assistant_chunk": "#/components/schemas/AssistantMessageChunkEvent",
+            "message.assistant_completed": "#/components/schemas/AssistantMessageCompletedEvent",
+            "message.assistant_started": "#/components/schemas/AssistantMessageStartedEvent",
+            "playlist.set": "#/components/schemas/PlaylistSetEvent",
+            "playlist.track_added": "#/components/schemas/PlaylistTrackAddedEvent",
+            "playlist.track_removed": "#/components/schemas/PlaylistTrackRemovedEvent",
+            "playlist.track_replaced": "#/components/schemas/PlaylistTrackReplacedEvent",
+            "session.context_compacted": "#/components/schemas/ContextCompactedEvent",
+            "session.onboarding_question_asked": "#/components/schemas/OnboardingQuestionAskedEvent",
+            "session.run_status_changed": "#/components/schemas/RunStatusChangedEvent",
+            "session.snapshot": "#/components/schemas/SessionSnapshotEvent",
+            "session.suspended_for_input": "#/components/schemas/SuspendedForInputEvent",
+            "session.title_generated": "#/components/schemas/TitleGeneratedEvent",
+            "tool_call.failed": "#/components/schemas/ToolCallFailedEvent",
+            "tool_call.resolved": "#/components/schemas/ToolCallResolvedEvent",
+            "tool_call.retry": "#/components/schemas/ToolCallRetryEvent",
+            "tool_call.sequence_added": "#/components/schemas/ToolCallSequenceAddedEvent",
+            "tool_call.sequence_completed": "#/components/schemas/ToolCallSequenceCompletedEvent"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SessionSnapshotEvent"
+          },
+          {
+            "$ref": "#/components/schemas/TitleGeneratedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/AssistantMessageStartedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/AssistantMessageChunkEvent"
+          },
+          {
+            "$ref": "#/components/schemas/AssistantMessageCompletedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/AssistantMessageCancelledEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ToolCallSequenceAddedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ToolCallResolvedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ToolCallFailedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ToolCallRetryEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ToolCallSequenceCompletedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ContextCompactedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/RunStatusChangedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/PlaylistSetEvent"
+          },
+          {
+            "$ref": "#/components/schemas/PlaylistTrackAddedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/PlaylistTrackRemovedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/PlaylistTrackReplacedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/OnboardingQuestionAskedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/SuspendedForInputEvent"
+          }
+        ]
+      },
       "SpotifyExportCompletedEvent": {
         "properties": {
           "playlist": {
@@ -1336,6 +1487,23 @@
         ],
         "title": "SpotifyExportCompletedEvent",
         "type": "object"
+      },
+      "SpotifyExportEvent": {
+        "discriminator": {
+          "mapping": {
+            "spotify_export.completed": "#/components/schemas/SpotifyExportCompletedEvent",
+            "spotify_export.retry": "#/components/schemas/SpotifyExportRetryEvent"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SpotifyExportRetryEvent"
+          },
+          {
+            "$ref": "#/components/schemas/SpotifyExportCompletedEvent"
+          }
+        ]
       },
       "SpotifyExportRetryEvent": {
         "properties": {
@@ -1509,6 +1677,39 @@
         "title": "TitleGeneratedEvent",
         "type": "object"
       },
+      "ToolCallAlreadyResolvedProblem": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "tool_call_already_resolved",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/tool_call_already_resolved",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "ToolCallAlreadyResolvedProblem",
+        "type": "object",
+        "x-canon-problem": true
+      },
       "ToolCallFailedEvent": {
         "properties": {
           "error": {
@@ -1538,6 +1739,39 @@
         ],
         "title": "ToolCallFailedEvent",
         "type": "object"
+      },
+      "ToolCallNotFoundProblem": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "tool_call_not_found",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/tool_call_not_found",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "ToolCallNotFoundProblem",
+        "type": "object",
+        "x-canon-problem": true
       },
       "ToolCallResolvedEvent": {
         "properties": {
@@ -2392,6 +2626,42 @@
             "$ref": "#/components/schemas/PlaylistTrackNotFoundProblem"
           },
           "x-canon-problem-type": "https://api.prompster.dev/problems/playlist_track_not_found"
+        },
+        {
+          "code": -32000,
+          "message": "No current assistant message",
+          "x-canon-code": "no_current_assistant_message",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/NoCurrentAssistantMessageProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/no_current_assistant_message"
+        },
+        {
+          "code": -32000,
+          "message": "No pending tool call sequence",
+          "x-canon-code": "no_pending_tool_call_sequence",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/NoPendingToolCallSequenceProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/no_pending_tool_call_sequence"
+        },
+        {
+          "code": -32000,
+          "message": "Tool call already resolved",
+          "x-canon-code": "tool_call_already_resolved",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/ToolCallAlreadyResolvedProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/tool_call_already_resolved"
+        },
+        {
+          "code": -32000,
+          "message": "Tool call not found",
+          "x-canon-code": "tool_call_not_found",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/ToolCallNotFoundProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/tool_call_not_found"
         }
       ],
       "id": "streamId",
@@ -2402,89 +2672,7 @@
         "$ref": "#/components/schemas/SendMessageParams"
       },
       "payload": {
-        "discriminator": {
-          "mapping": {
-            "message.assistant_cancelled": "#/components/schemas/AssistantMessageCancelledEvent",
-            "message.assistant_chunk": "#/components/schemas/AssistantMessageChunkEvent",
-            "message.assistant_completed": "#/components/schemas/AssistantMessageCompletedEvent",
-            "message.assistant_started": "#/components/schemas/AssistantMessageStartedEvent",
-            "playlist.set": "#/components/schemas/PlaylistSetEvent",
-            "playlist.track_added": "#/components/schemas/PlaylistTrackAddedEvent",
-            "playlist.track_removed": "#/components/schemas/PlaylistTrackRemovedEvent",
-            "playlist.track_replaced": "#/components/schemas/PlaylistTrackReplacedEvent",
-            "session.context_compacted": "#/components/schemas/ContextCompactedEvent",
-            "session.onboarding_question_asked": "#/components/schemas/OnboardingQuestionAskedEvent",
-            "session.run_status_changed": "#/components/schemas/RunStatusChangedEvent",
-            "session.snapshot": "#/components/schemas/SessionSnapshotEvent",
-            "session.suspended_for_input": "#/components/schemas/SuspendedForInputEvent",
-            "session.title_generated": "#/components/schemas/TitleGeneratedEvent",
-            "tool_call.failed": "#/components/schemas/ToolCallFailedEvent",
-            "tool_call.resolved": "#/components/schemas/ToolCallResolvedEvent",
-            "tool_call.retry": "#/components/schemas/ToolCallRetryEvent",
-            "tool_call.sequence_added": "#/components/schemas/ToolCallSequenceAddedEvent",
-            "tool_call.sequence_completed": "#/components/schemas/ToolCallSequenceCompletedEvent"
-          },
-          "propertyName": "type"
-        },
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/SessionSnapshotEvent"
-          },
-          {
-            "$ref": "#/components/schemas/TitleGeneratedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/AssistantMessageStartedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/AssistantMessageChunkEvent"
-          },
-          {
-            "$ref": "#/components/schemas/AssistantMessageCompletedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/AssistantMessageCancelledEvent"
-          },
-          {
-            "$ref": "#/components/schemas/ToolCallSequenceAddedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/ToolCallResolvedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/ToolCallFailedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/ToolCallRetryEvent"
-          },
-          {
-            "$ref": "#/components/schemas/ToolCallSequenceCompletedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/ContextCompactedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/RunStatusChangedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/PlaylistSetEvent"
-          },
-          {
-            "$ref": "#/components/schemas/PlaylistTrackAddedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/PlaylistTrackRemovedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/PlaylistTrackReplacedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/OnboardingQuestionAskedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/SuspendedForInputEvent"
-          }
-        ]
+        "$ref": "#/components/schemas/SessionStreamEvent"
       },
       "reconnect": {
         "default": "fail",
@@ -2579,6 +2767,42 @@
             "$ref": "#/components/schemas/PlaylistTrackNotFoundProblem"
           },
           "x-canon-problem-type": "https://api.prompster.dev/problems/playlist_track_not_found"
+        },
+        {
+          "code": -32000,
+          "message": "No current assistant message",
+          "x-canon-code": "no_current_assistant_message",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/NoCurrentAssistantMessageProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/no_current_assistant_message"
+        },
+        {
+          "code": -32000,
+          "message": "No pending tool call sequence",
+          "x-canon-code": "no_pending_tool_call_sequence",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/NoPendingToolCallSequenceProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/no_pending_tool_call_sequence"
+        },
+        {
+          "code": -32000,
+          "message": "Tool call already resolved",
+          "x-canon-code": "tool_call_already_resolved",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/ToolCallAlreadyResolvedProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/tool_call_already_resolved"
+        },
+        {
+          "code": -32000,
+          "message": "Tool call not found",
+          "x-canon-code": "tool_call_not_found",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/ToolCallNotFoundProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/tool_call_not_found"
         }
       ],
       "id": "streamId",
@@ -2589,89 +2813,7 @@
         "$ref": "#/components/schemas/CompleteOnboardingParams"
       },
       "payload": {
-        "discriminator": {
-          "mapping": {
-            "message.assistant_cancelled": "#/components/schemas/AssistantMessageCancelledEvent",
-            "message.assistant_chunk": "#/components/schemas/AssistantMessageChunkEvent",
-            "message.assistant_completed": "#/components/schemas/AssistantMessageCompletedEvent",
-            "message.assistant_started": "#/components/schemas/AssistantMessageStartedEvent",
-            "playlist.set": "#/components/schemas/PlaylistSetEvent",
-            "playlist.track_added": "#/components/schemas/PlaylistTrackAddedEvent",
-            "playlist.track_removed": "#/components/schemas/PlaylistTrackRemovedEvent",
-            "playlist.track_replaced": "#/components/schemas/PlaylistTrackReplacedEvent",
-            "session.context_compacted": "#/components/schemas/ContextCompactedEvent",
-            "session.onboarding_question_asked": "#/components/schemas/OnboardingQuestionAskedEvent",
-            "session.run_status_changed": "#/components/schemas/RunStatusChangedEvent",
-            "session.snapshot": "#/components/schemas/SessionSnapshotEvent",
-            "session.suspended_for_input": "#/components/schemas/SuspendedForInputEvent",
-            "session.title_generated": "#/components/schemas/TitleGeneratedEvent",
-            "tool_call.failed": "#/components/schemas/ToolCallFailedEvent",
-            "tool_call.resolved": "#/components/schemas/ToolCallResolvedEvent",
-            "tool_call.retry": "#/components/schemas/ToolCallRetryEvent",
-            "tool_call.sequence_added": "#/components/schemas/ToolCallSequenceAddedEvent",
-            "tool_call.sequence_completed": "#/components/schemas/ToolCallSequenceCompletedEvent"
-          },
-          "propertyName": "type"
-        },
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/SessionSnapshotEvent"
-          },
-          {
-            "$ref": "#/components/schemas/TitleGeneratedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/AssistantMessageStartedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/AssistantMessageChunkEvent"
-          },
-          {
-            "$ref": "#/components/schemas/AssistantMessageCompletedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/AssistantMessageCancelledEvent"
-          },
-          {
-            "$ref": "#/components/schemas/ToolCallSequenceAddedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/ToolCallResolvedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/ToolCallFailedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/ToolCallRetryEvent"
-          },
-          {
-            "$ref": "#/components/schemas/ToolCallSequenceCompletedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/ContextCompactedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/RunStatusChangedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/PlaylistSetEvent"
-          },
-          {
-            "$ref": "#/components/schemas/PlaylistTrackAddedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/PlaylistTrackRemovedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/PlaylistTrackReplacedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/OnboardingQuestionAskedEvent"
-          },
-          {
-            "$ref": "#/components/schemas/SuspendedForInputEvent"
-          }
-        ]
+        "$ref": "#/components/schemas/SessionStreamEvent"
       },
       "reconnect": {
         "default": "fail",
@@ -2767,21 +2909,7 @@
         "$ref": "#/components/schemas/ExportSpotifyParams"
       },
       "payload": {
-        "discriminator": {
-          "mapping": {
-            "spotify_export.completed": "#/components/schemas/SpotifyExportCompletedEvent",
-            "spotify_export.retry": "#/components/schemas/SpotifyExportRetryEvent"
-          },
-          "propertyName": "type"
-        },
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/SpotifyExportRetryEvent"
-          },
-          {
-            "$ref": "#/components/schemas/SpotifyExportCompletedEvent"
-          }
-        ]
+        "$ref": "#/components/schemas/SpotifyExportEvent"
       },
       "reconnect": {
         "default": "fail",

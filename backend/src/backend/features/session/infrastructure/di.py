@@ -1,6 +1,6 @@
 from deck_pdf import SPOTIFY_COVER_HOSTS, DeckRenderer, HttpCoverArtLoader
-from dishka import Provider, Scope, provide
-from fastapi_canon import Scoped
+from dishka import AsyncContainer, Provider, Scope, provide
+from fastapi_canon import Scoped, ServiceScope
 from pydantic_ai.models import Model
 from spotifyify import SpotifyClient
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -112,6 +112,18 @@ class SessionProvider(Provider):
     def provide_session_repository(self, session: AsyncSession) -> SessionRepository:
         return SqlSessionRepository(session=session)
 
+    @provide(scope=Scope.APP)
+    def provide_session_scope(
+        self, container: AsyncContainer
+    ) -> ServiceScope[SessionRepository]:
+        return ServiceScope(container, SessionRepository)
+
+    @provide(scope=Scope.APP)
+    def provide_user_scope(
+        self, container: AsyncContainer
+    ) -> ServiceScope[UserRepository]:
+        return ServiceScope(container, UserRepository)
+
     @provide(scope=Scope.REQUEST)
     def provide_session_summary_query(
         self,
@@ -153,14 +165,14 @@ class SessionProvider(Provider):
     @provide(scope=Scope.REQUEST)
     def provide_conversation(
         self,
-        session_repository: SessionRepository,
+        sessions: ServiceScope[SessionRepository],
         runner: Runner,
         active_runs: ActiveRuns,
         message_attachment_store: MessageAttachmentStore,
         title_generator: TitleGenerator,
     ) -> Conversation:
         return Conversation(
-            session_repository=session_repository,
+            sessions=sessions,
             runner=runner,
             active_runs=active_runs,
             message_attachment_store=message_attachment_store,
@@ -196,15 +208,15 @@ class SessionProvider(Provider):
     @provide(scope=Scope.REQUEST)
     def provide_spotify_export(
         self,
-        session_repository: SessionRepository,
-        user_repository: UserRepository,
+        sessions: ServiceScope[SessionRepository],
+        users: ServiceScope[UserRepository],
         metadata_generator: PlaylistMetadataGenerator,
         spotify_playlist_creator: SpotifyPlaylistCreator,
-        get_spotify_access_token: GetSpotifyAccessToken,
+        get_spotify_access_token: Scoped[GetSpotifyAccessToken],
     ) -> SpotifyExport:
         return SpotifyExport(
-            session_repository=session_repository,
-            user_repository=user_repository,
+            sessions=sessions,
+            users=users,
             metadata_generator=metadata_generator,
             spotify_playlist_creator=spotify_playlist_creator,
             get_spotify_access_token=get_spotify_access_token,

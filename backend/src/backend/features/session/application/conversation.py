@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from uuid import UUID
 
+from fastapi_canon import ServiceScope
+
 from backend.features.session.application.access import get_authorized_session
 from backend.features.session.application.attachments import (
     ALLOWED_IMAGE_CONTENT_TYPES,
@@ -114,13 +116,13 @@ class _AgentRunState:
 class Conversation:
     def __init__(
         self,
-        session_repository: SessionRepository,
+        sessions: ServiceScope[SessionRepository],
         runner: Runner,
         active_runs: ActiveRuns,
         message_attachment_store: MessageAttachmentStore,
         title_generator: TitleGenerator,
     ) -> None:
-        self._session_repository = session_repository
+        self._sessions = sessions
         self._runner = runner
         self._active_runs = active_runs
         self._message_attachment_store = message_attachment_store
@@ -136,10 +138,10 @@ class Conversation:
         image_attachments: Sequence[ImageReference] = (),
         model_id: str | None = None,
     ) -> AsyncGenerator[Event]:
-        session = await get_authorized_session(
-            self._session_repository, session_id=session_id, user_id=user_id
-        )
-        with self._active_runs.claim(session_id=session.id) as run:
+        await self._require_access(session_id=session_id, user_id=user_id)
+        with self._active_runs.claim(session_id=session_id) as run:
+            session = await self._load_session(session_id=session_id, user_id=user_id)
+            deck_before = session.playlist_fingerprint
             referenced_images = await self._promote_image_attachment_references(
                 user_id=user_id,
                 session_id=session.id,
@@ -155,7 +157,7 @@ class Conversation:
                 prompt=content,
             )
             async with aclosing(
-                self._persist_and_resume_agent(
+                self._run_agent_and_generate_title(
                     session=session,
                     run=run,
                     title_task=title_task,
@@ -164,6 +166,7 @@ class Conversation:
             ) as events:
                 async for event in events:
                     yield event
+            await self._save_turn(session=session, deck_before=deck_before)
 
     async def submit_onboarding_answer(
         self,
@@ -174,15 +177,16 @@ class Conversation:
         answer: str | None = None,
         answers: list[str] | None = None,
     ) -> Session:
-        session = await get_authorized_session(
-            self._session_repository, session_id=session_id, user_id=user_id
-        )
-        session.answer_onboarding_question(
-            question_id=question_id,
-            answer=answer,
-            answers=answers,
-        )
-        return await self._persist_session(session=session)
+        async with self._sessions() as repository:
+            session = await get_authorized_session(
+                repository, session_id=session_id, user_id=user_id
+            )
+            session.answer_onboarding_question(
+                question_id=question_id,
+                answer=answer,
+                answers=answers,
+            )
+            return await repository.save(session=session)
 
     async def complete_onboarding(
         self,
@@ -191,12 +195,11 @@ class Conversation:
         user_id: UUID,
         model_id: str | None = None,
     ) -> AsyncGenerator[Event]:
-        session = await get_authorized_session(
-            self._session_repository, session_id=session_id, user_id=user_id
-        )
-        with self._active_runs.claim(session_id=session.id) as run:
+        await self._require_access(session_id=session_id, user_id=user_id)
+        with self._active_runs.claim(session_id=session_id) as run:
+            session = await self._load_session(session_id=session_id, user_id=user_id)
+            deck_before = session.playlist_fingerprint
             session.advance_to_building_phase()
-            await self._persist_session(session=session)
             yield Snapshot(session=session)
 
             async with aclosing(
@@ -208,6 +211,7 @@ class Conversation:
             ) as events:
                 async for event in events:
                     yield event
+            await self._save_turn(session=session, deck_before=deck_before)
 
     async def control_run(
         self,
@@ -216,10 +220,23 @@ class Conversation:
         user_id: UUID,
         command: RunCommand,
     ) -> bool:
-        await get_authorized_session(
-            self._session_repository, session_id=session_id, user_id=user_id
-        )
+        await self._require_access(session_id=session_id, user_id=user_id)
         return self._active_runs.send_if_running(session_id=session_id, command=command)
+
+    async def _require_access(self, *, session_id: UUID, user_id: UUID) -> None:
+        await self._load_session(session_id=session_id, user_id=user_id)
+
+    async def _load_session(self, *, session_id: UUID, user_id: UUID) -> Session:
+        async with self._sessions() as repository:
+            return await get_authorized_session(
+                repository, session_id=session_id, user_id=user_id
+            )
+
+    async def _save_turn(self, *, session: Session, deck_before: str | None) -> None:
+        async with self._sessions() as repository:
+            stored = await repository.get_by_id(session_id=session.id)
+            session.adopt_edits_made_during_turn(stored, deck_before=deck_before)
+            await repository.save(session=session)
 
     def _maybe_start_title_generation(
         self,
@@ -234,7 +251,7 @@ class Conversation:
             self._title_generator.generate(initial_prompt=prompt)
         )
 
-    async def _persist_and_resume_agent(
+    async def _run_agent_and_generate_title(
         self,
         *,
         session: Session,
@@ -243,7 +260,6 @@ class Conversation:
         model_id: str | None = None,
     ) -> AsyncGenerator[Event]:
         try:
-            await self._persist_session(session=session)
             async with aclosing(
                 self._run_agent_and_consume_user_curation_events(
                     session=session,
@@ -253,7 +269,7 @@ class Conversation:
             ) as events:
                 async for event in events:
                     yield event
-                    for title_event in await self._emit_title_if_ready(
+                    for title_event in self._emit_title_if_ready(
                         session=session,
                         title_task=title_task,
                     ):
@@ -270,7 +286,7 @@ class Conversation:
             elif title_task is not None and title_task.done():
                 self._mark_title_error_as_handled(title_task)
 
-    async def _emit_title_if_ready(
+    def _emit_title_if_ready(
         self,
         *,
         session: Session,
@@ -279,7 +295,7 @@ class Conversation:
         if title_task is None or not title_task.done() or session.title.strip():
             return ()
 
-        return await self._apply_title(
+        return self._apply_title(
             session=session,
             raw_title=self._title_or_fallback(title_task),
         )
@@ -301,9 +317,9 @@ class Conversation:
             logger.exception("Session title generation failed, using the fallback")
             raw_title = _FALLBACK_TITLE
 
-        return await self._apply_title(session=session, raw_title=raw_title)
+        return self._apply_title(session=session, raw_title=raw_title)
 
-    async def _apply_title(
+    def _apply_title(
         self,
         *,
         session: Session,
@@ -311,7 +327,6 @@ class Conversation:
     ) -> tuple[Event, ...]:
         title = (raw_title.strip() or _FALLBACK_TITLE)[:_MAX_TITLE_LENGTH]
         session.title = title
-        await self._persist_session(session=session)
         return (TitleGenerated(title=title),)
 
     def _title_or_fallback(self, title_task: asyncio.Task[str]) -> str:
@@ -326,18 +341,6 @@ class Conversation:
     def _mark_title_error_as_handled(self, title_task: asyncio.Task[str]) -> None:
         if not title_task.cancelled():
             title_task.exception()
-
-    async def _persist_session(self, *, session: Session) -> Session:
-        return await self._session_repository.save(session=session)
-
-    async def _persisted_events(
-        self,
-        *,
-        session: Session,
-        events: tuple[Event, ...] = (),
-    ) -> tuple[Event, ...]:
-        await self._persist_session(session=session)
-        return events
 
     def _to_user_message_attachments(
         self,
@@ -488,7 +491,7 @@ class Conversation:
                         session.id,
                         type(event).__name__,
                     )
-                session_events = await self._handle_runner_event(
+                session_events = self._handle_runner_event(
                     event=event,
                     session=session,
                     state=state,
@@ -509,7 +512,7 @@ class Conversation:
                 if state.stopped:
                     return
 
-    async def _handle_runner_event(
+    def _handle_runner_event(
         self,
         *,
         event: RunnerEvent,
@@ -518,13 +521,13 @@ class Conversation:
     ) -> tuple[Event, ...]:
         match event:
             case RunnerAssistantMessageChunk():
-                return await self._handle_assistant_message_chunk(
+                return self._handle_assistant_message_chunk(
                     event=event,
                     session=session,
                     state=state,
                 )
             case RunnerAssistantMessage():
-                return await self._handle_assistant_message(
+                return self._handle_assistant_message(
                     event=event,
                     session=session,
                     state=state,
@@ -535,13 +538,13 @@ class Conversation:
                     state=state,
                 )
             case RunnerToolCallStarted():
-                return await self._handle_tool_call_started(
+                return self._handle_tool_call_started(
                     event=event,
                     session=session,
                     state=state,
                 )
             case RunnerToolCallCompleted():
-                return await self._handle_tool_call_completed(
+                return self._handle_tool_call_completed(
                     event=event,
                     session=session,
                     state=state,
@@ -561,51 +564,51 @@ class Conversation:
             case RunnerStatusChanged():
                 return (RunStatusChanged(status=event.status),)
             case RunnerPlaylistUpdated():
-                return await self._handle_playlist_updated(
+                return self._handle_playlist_updated(
                     event=event,
                     session=session,
                 )
             case RunnerPlaylistTracksAdded():
-                return await self._handle_playlist_tracks_added(
+                return self._handle_playlist_tracks_added(
                     event=event,
                     session=session,
                 )
             case RunnerPlaylistTracksRemoved():
-                return await self._handle_playlist_tracks_removed(
+                return self._handle_playlist_tracks_removed(
                     event=event,
                     session=session,
                 )
             case RunnerPlaylistTracksReplaced():
-                return await self._handle_playlist_tracks_replaced(
+                return self._handle_playlist_tracks_replaced(
                     event=event,
                     session=session,
                 )
             case RunnerCancelled():
-                return await self._handle_runner_cancelled(
+                return self._handle_runner_cancelled(
                     session=session,
                     state=state,
                 )
             case RunnerQuestionAsked():
-                return await self._handle_question_asked(
+                return self._handle_question_asked(
                     event=event,
                     session=session,
                 )
             case RunnerSuspendedForInput():
-                return await self._handle_suspended_for_input(
+                return self._handle_suspended_for_input(
                     event=event,
                     session=session,
                     state=state,
                 )
         raise TypeError(f"Unsupported runner event: {event!r}")
 
-    async def _handle_assistant_message_chunk(
+    def _handle_assistant_message_chunk(
         self,
         *,
         event: RunnerAssistantMessageChunk,
         session: Session,
         state: _AgentRunState,
     ) -> tuple[Event, ...]:
-        started_events = await self._ensure_assistant_message_started(
+        started_events = self._ensure_assistant_message_started(
             session=session,
             state=state,
         )
@@ -621,14 +624,14 @@ class Conversation:
         )
         return tuple(events)
 
-    async def _handle_assistant_message(
+    def _handle_assistant_message(
         self,
         *,
         event: RunnerAssistantMessage,
         session: Session,
         state: _AgentRunState,
     ) -> tuple[Event, ...]:
-        started_events = await self._ensure_assistant_message_started(
+        started_events = self._ensure_assistant_message_started(
             session=session,
             state=state,
         )
@@ -648,7 +651,7 @@ class Conversation:
 
         events.append(AssistantMessageCompleted(message=message))
         state.current_assistant_message = None
-        return await self._persisted_events(session=session, events=tuple(events))
+        return tuple(events)
 
     def _handle_tool_call_sequence_started(
         self,
@@ -659,17 +662,14 @@ class Conversation:
         state.pending_tool_call_sequence_label = event.label
         return ()
 
-    async def _handle_tool_call_started(
+    def _handle_tool_call_started(
         self,
         *,
         event: RunnerToolCallStarted,
         session: Session,
         state: _AgentRunState,
     ) -> tuple[Event, ...]:
-        finished_events = await self._finish_current_assistant_message(
-            session=session,
-            state=state,
-        )
+        finished_events = self._finish_current_assistant_message(state=state)
         events = list(finished_events)
         if event.call.function.is_onboarding_question:
             state.skipped_onboarding_tool_call_ids.add(event.call.id)
@@ -682,7 +682,7 @@ class Conversation:
         )
         state.pending_tool_call_sequence_label = None
         events.append(ToolCallSequenceAdded(sequence=sequence))
-        return await self._persisted_events(session=session, events=tuple(events))
+        return tuple(events)
 
     def _handle_tool_call_retry(
         self,
@@ -702,7 +702,7 @@ class Conversation:
             ),
         )
 
-    async def _handle_tool_call_completed(
+    def _handle_tool_call_completed(
         self,
         *,
         event: RunnerToolCallCompleted,
@@ -719,32 +719,26 @@ class Conversation:
             result=event.result,
             items=event.items,
         )
-        return await self._persisted_events(
-            session=session,
-            events=self._to_tool_call_resolution_events(
-                _ResolvedToolCall(
-                    sequence_id=sequence.id,
-                    tool_call_id=event.tool_call_id,
-                    result=event.result,
-                    sequence_completed=sequence.is_complete,
-                    items=tuple(event.items),
-                )
-            ),
+        return self._to_tool_call_resolution_events(
+            _ResolvedToolCall(
+                sequence_id=sequence.id,
+                tool_call_id=event.tool_call_id,
+                result=event.result,
+                sequence_completed=sequence.is_complete,
+                items=tuple(event.items),
+            )
         )
 
-    async def _handle_playlist_updated(
+    def _handle_playlist_updated(
         self,
         *,
         event: RunnerPlaylistUpdated,
         session: Session,
     ) -> tuple[Event, ...]:
         playlist = session.set_playlist(event.playlist)
-        return await self._persisted_events(
-            session=session,
-            events=(PlaylistSet(playlist=playlist),),
-        )
+        return (PlaylistSet(playlist=playlist),)
 
-    async def _handle_playlist_tracks_added(
+    def _handle_playlist_tracks_added(
         self,
         *,
         event: RunnerPlaylistTracksAdded,
@@ -763,23 +757,17 @@ class Conversation:
             )
 
         if not had_playlist:
-            return await self._persisted_events(
-                session=session,
-                events=(PlaylistSet(playlist=playlist),),
-            )
+            return (PlaylistSet(playlist=playlist),)
 
-        return await self._persisted_events(
-            session=session,
-            events=tuple(
-                PlaylistTrackAdded(
-                    playlist_id=playlist.id,
-                    track=track,
-                )
-                for track in event.tracks
-            ),
+        return tuple(
+            PlaylistTrackAdded(
+                playlist_id=playlist.id,
+                track=track,
+            )
+            for track in event.tracks
         )
 
-    async def _handle_playlist_tracks_removed(
+    def _handle_playlist_tracks_removed(
         self,
         *,
         event: RunnerPlaylistTracksRemoved,
@@ -795,20 +783,17 @@ class Conversation:
             playlist = session.playlist
 
         if playlist is None:
-            return await self._persisted_events(session=session)
+            return ()
 
-        return await self._persisted_events(
-            session=session,
-            events=tuple(
-                PlaylistTrackRemoved(
-                    playlist_id=playlist.id,
-                    track_id=track_id,
-                )
-                for track_id in event.track_ids
-            ),
+        return tuple(
+            PlaylistTrackRemoved(
+                playlist_id=playlist.id,
+                track_id=track_id,
+            )
+            for track_id in event.track_ids
         )
 
-    async def _handle_playlist_tracks_replaced(
+    def _handle_playlist_tracks_replaced(
         self,
         *,
         event: RunnerPlaylistTracksReplaced,
@@ -822,21 +807,18 @@ class Conversation:
             )
 
         if playlist is None:
-            return await self._persisted_events(session=session)
+            return ()
 
-        return await self._persisted_events(
-            session=session,
-            events=tuple(
-                PlaylistTrackReplaced(
-                    playlist_id=playlist.id,
-                    track_id=replacement.track_id,
-                    track=replacement.track,
-                )
-                for replacement in event.replacements
-            ),
+        return tuple(
+            PlaylistTrackReplaced(
+                playlist_id=playlist.id,
+                track_id=replacement.track_id,
+                track=replacement.track,
+            )
+            for replacement in event.replacements
         )
 
-    async def _handle_runner_cancelled(
+    def _handle_runner_cancelled(
         self,
         *,
         session: Session,
@@ -849,18 +831,15 @@ class Conversation:
         message = state.current_assistant_message
         state.current_assistant_message = None
         if message is None:
-            return await self._persisted_events(session=session)
+            return ()
 
-        return await self._persisted_events(
-            session=session,
-            events=(AssistantMessageCancelled(message_id=message.id),),
-        )
+        return (AssistantMessageCancelled(message_id=message.id),)
 
     def _remove_parallel_pending_tool_calls(self, session: Session) -> None:
         while session.remove_last_pending_tool_call() is not None:
             pass
 
-    async def _handle_question_asked(
+    def _handle_question_asked(
         self,
         *,
         event: RunnerQuestionAsked,
@@ -876,32 +855,26 @@ class Conversation:
             recommended_option=event.recommended_option,
             selection_mode=event.selection_mode,
         )
-        return await self._persisted_events(
-            session=session,
-            events=(
-                OnboardingQuestionAsked(
-                    question=question.question_text,
-                    options=tuple(question.options),
-                    hint=question.hint,
-                    recommended_option=question.recommended_option,
-                    selection_mode=question.selection_mode,
-                    question_id=question.id,
-                    is_last_question=question.is_last_question,
-                ),
+        return (
+            OnboardingQuestionAsked(
+                question=question.question_text,
+                options=tuple(question.options),
+                hint=question.hint,
+                recommended_option=question.recommended_option,
+                selection_mode=question.selection_mode,
+                question_id=question.id,
+                is_last_question=question.is_last_question,
             ),
         )
 
-    async def _handle_suspended_for_input(
+    def _handle_suspended_for_input(
         self,
         *,
         event: RunnerSuspendedForInput,
         session: Session,
         state: _AgentRunState,
     ) -> tuple[Event, ...]:
-        finished_events = await self._finish_current_assistant_message(
-            session=session,
-            state=state,
-        )
+        finished_events = self._finish_current_assistant_message(state=state)
         events = list(finished_events)
         question_id = None
         suspended_options = tuple(event.options or [])
@@ -930,9 +903,9 @@ class Conversation:
                 is_last_question=event.is_last_question,
             )
         )
-        return await self._persisted_events(session=session, events=tuple(events))
+        return tuple(events)
 
-    async def _ensure_assistant_message_started(
+    def _ensure_assistant_message_started(
         self,
         *,
         session: Session,
@@ -943,15 +916,11 @@ class Conversation:
 
         message = session.add_assistant_message()
         state.current_assistant_message = message
-        return await self._persisted_events(
-            session=session,
-            events=(AssistantMessageStarted(message=message),),
-        )
+        return (AssistantMessageStarted(message=message),)
 
-    async def _finish_current_assistant_message(
+    def _finish_current_assistant_message(
         self,
         *,
-        session: Session,
         state: _AgentRunState,
     ) -> tuple[Event, ...]:
         message = state.current_assistant_message
@@ -959,10 +928,7 @@ class Conversation:
             return ()
 
         state.current_assistant_message = None
-        return await self._persisted_events(
-            session=session,
-            events=(AssistantMessageCompleted(message=message),),
-        )
+        return (AssistantMessageCompleted(message=message),)
 
     def _require_current_run_assistant_message(
         self,
@@ -1006,4 +972,3 @@ class Conversation:
 
         for event in events:
             event.mark_consumed()
-        await self._persist_session(session=session)

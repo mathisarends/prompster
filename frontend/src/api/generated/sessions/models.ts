@@ -292,19 +292,6 @@ export interface SubmitOnboardingAnswerRequest {
 /**
  * RFC 9457 Problem Details with a stable application code.
  */
-export interface InvalidSessionPhaseTransitionProblem {
-  type: "https://api.prompster.dev/problems/invalid_session_phase_transition";
-  title: string;
-  status: 409;
-  code: "invalid_session_phase_transition";
-  detail?: string;
-  instance?: string;
-  [key: string]: unknown;
-}
-
-/**
- * RFC 9457 Problem Details with a stable application code.
- */
 export interface PlaylistTrackNotFoundProblem {
   type: "https://api.prompster.dev/problems/playlist_track_not_found";
   title: string;
