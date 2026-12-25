@@ -1,8 +1,9 @@
 import pytest
-from agent import AgentCheckpoint
 from harnessed.errors import SessionFormatError
 from harnessed.events import Model
 from harnessed.sessions import SessionRecovery
+
+from agent import AgentCheckpoint
 
 _SPLIT_CONVERSATION_STATE = {
     "version": 4,

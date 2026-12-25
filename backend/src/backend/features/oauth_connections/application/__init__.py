@@ -19,13 +19,13 @@ from backend.features.oauth_connections.application.service import (
 )
 
 __all__ = [
+    "GetSpotifyAccessToken",
     "SpotifyAccessToken",
     "SpotifyAccountLoginProvider",
     "SpotifyConnectionNotFoundError",
     "SpotifyOAuthConnectionService",
     "SpotifyOAuthProvider",
     "SpotifyTokenRevokedError",
-    "GetSpotifyAccessToken",
     "SpotifyTokens",
     "SpotifyUserProfile",
 ]

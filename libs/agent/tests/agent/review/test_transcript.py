@@ -1,5 +1,6 @@
-from agent.review.transcript import conversation_transcript
 from harnessed.models import AssistantMessage, ToolCall, ToolMessage, UserMessage
+
+from agent.review.transcript import conversation_transcript
 
 
 def test_transcript_keeps_only_user_and_assistant_text() -> None:

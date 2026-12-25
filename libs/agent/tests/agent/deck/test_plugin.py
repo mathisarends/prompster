@@ -3,9 +3,10 @@ from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
 import pytest
-from agent import Agent, Deck, DeckTrack, FoundTrack, Phase
 from harnessed.events import Tool
 from tests.agent.conftest import TAKE_ON_ME, FakeSpotify
+
+from agent import Agent, Deck, DeckTrack, FoundTrack, Phase
 
 _AFRICA = FoundTrack(
     uri="spotify:track:africa", title="Africa", artist="Toto", year=1982

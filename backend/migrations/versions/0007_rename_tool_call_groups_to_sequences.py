@@ -7,16 +7,15 @@ Create Date: 2026-05-21 15:30:00
 
 from __future__ import annotations
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-
 revision: str = "0007_rename_tool_call_groups_to_sequences"
-down_revision: Union[str, Sequence[str], None] = "0006_add_oauth_connections"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = "0006_add_oauth_connections"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

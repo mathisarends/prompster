@@ -57,28 +57,6 @@ class Spotify:
     async def __aexit__(self, *_) -> None:
         await self.close()
 
-    async def open(self) -> None:
-        if self._open:
-            return
-        async with self._open_lock:
-            opened_by_parallel_tool = self._open
-            if opened_by_parallel_tool:
-                return
-            await self._client.http.open()
-            self._open = True
-
-    async def close(self) -> None:
-        if not self._open:
-            return
-        self._open = False
-        if self._owns_client:
-            await self._client.aclose()
-
-    @contextmanager
-    def reporting_retries_to(self, hook: OnRetryHook) -> Iterator[None]:
-        with self._client.retry_hook(hook):
-            yield
-
     async def search_tracks(self, query: str, *, limit: int = 10) -> TrackResults:
         await self.open()
         tracks = await _collect_search_results(
@@ -131,6 +109,28 @@ class Spotify:
         return TrackResults(
             text_for_model=f"{result.text_for_model}\n{footer}", tracks=result.tracks
         )
+
+    async def open(self) -> None:
+        if self._open:
+            return
+        async with self._open_lock:
+            opened_by_parallel_tool = self._open
+            if opened_by_parallel_tool:
+                return
+            await self._client.http.open()
+            self._open = True
+
+    async def close(self) -> None:
+        if not self._open:
+            return
+        self._open = False
+        if self._owns_client:
+            await self._client.aclose()
+
+    @contextmanager
+    def reporting_retries_to(self, hook: OnRetryHook) -> Iterator[None]:
+        with self._client.retry_hook(hook):
+            yield
 
     async def _public_playlist_page_with_app_token(
         self, playlist_id: str, *, offset: int

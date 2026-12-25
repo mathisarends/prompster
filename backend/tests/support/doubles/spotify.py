@@ -11,7 +11,7 @@ from backend.features.spotify.domain import SearchResult, SpotifySearchType, Tra
 class FakeAppTokenProvider:
     async def get_access_token(
         self,
-        require_user: bool,
+        require_user: bool,  # noqa: FBT001 -- signature of AccessTokenProvider
         scope: str | list[str] | tuple[str, ...] | None = None,
     ) -> str:
         return "app-token"

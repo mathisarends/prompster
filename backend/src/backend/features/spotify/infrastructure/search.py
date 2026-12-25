@@ -6,15 +6,11 @@ from typing import cast
 
 from spotifyify import (
     Artist as ApiArtist,
-)
-from spotifyify import (
     Image,
     RetryEvent,
     SimplifiedPlaylist,
     SpotifyAPIError,
     SpotifyClient,
-)
-from spotifyify import (
     Track as ApiTrack,
 )
 

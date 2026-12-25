@@ -104,6 +104,7 @@ class _ResolvedToolCall:
     items: tuple[ToolResultItem, ...] = field(default_factory=tuple)
 
 
+# smelt: ignore-next[modeling/missing-dataclass-option] -- runner events update it
 @dataclass(slots=True)
 class _AgentRunState:
     current_assistant_message: AssistantMessage | None = None
@@ -441,35 +442,39 @@ class Conversation:
             ):
                 raise InvalidImageAttachmentError("Image attachment was not found.")
 
-    def _require_pending_tool_call_sequence(
-        self, *, session: Session
-    ) -> ToolCallSequence:
-        sequence = session.pending_tool_call_sequence()
-        if sequence is None or not sequence.pending_calls:
-            raise NoPendingToolCallSequenceError(
-                f"Session {session.id} has no pending tool call sequence."
-            )
-        return sequence
-
-    def _to_tool_call_resolution_events(
+    async def _run_agent_and_consume_user_curation_events(
         self,
-        resolved_tool_call: _ResolvedToolCall | None,
-    ) -> tuple[Event, ...]:
-        if resolved_tool_call is None:
-            return ()
-        events: list[Event] = [
-            ToolCallResolved(
-                sequence_id=resolved_tool_call.sequence_id,
-                tool_call_id=resolved_tool_call.tool_call_id,
-                result=resolved_tool_call.result,
-                items=resolved_tool_call.items,
+        *,
+        session: Session,
+        run: ActiveRun,
+        model_id: str | None = None,
+    ) -> AsyncGenerator[Event]:
+        cancelled = False
+
+        def _mark_cancelled() -> None:
+            nonlocal cancelled
+            cancelled = True
+
+        async with aclosing(
+            self._run_agent(
+                session=session,
+                run=run,
+                model_id=model_id,
+                on_cancelled=_mark_cancelled,
             )
-        ]
-        if resolved_tool_call.sequence_completed:
-            events.append(
-                ToolCallSequenceCompleted(sequence_id=resolved_tool_call.sequence_id)
-            )
-        return tuple(events)
+        ) as events:
+            async for event in events:
+                yield event
+
+        if cancelled:
+            return
+
+        events = session.unconsumed_user_curation_events
+        if not events:
+            return
+
+        for event in events:
+            event.mark_consumed()
 
     async def _run_agent(
         self,
@@ -512,7 +517,7 @@ class Conversation:
                 if state.stopped:
                     return
 
-    def _handle_runner_event(
+    def _handle_runner_event(  # noqa: C901, PLR0911, PLR0912 -- one case per event
         self,
         *,
         event: RunnerEvent,
@@ -600,6 +605,63 @@ class Conversation:
                     state=state,
                 )
         raise TypeError(f"Unsupported runner event: {event!r}")
+
+    def _handle_tool_call_completed(
+        self,
+        *,
+        event: RunnerToolCallCompleted,
+        session: Session,
+        state: _AgentRunState,
+    ) -> tuple[Event, ...]:
+        if event.tool_call_id in state.skipped_onboarding_tool_call_ids:
+            state.skipped_onboarding_tool_call_ids.remove(event.tool_call_id)
+            return ()
+
+        sequence = self._require_pending_tool_call_sequence(session=session)
+        session.resolve_tool_call(
+            tool_call_id=event.tool_call_id,
+            result=event.result,
+            items=event.items,
+        )
+        return self._to_tool_call_resolution_events(
+            _ResolvedToolCall(
+                sequence_id=sequence.id,
+                tool_call_id=event.tool_call_id,
+                result=event.result,
+                sequence_completed=sequence.is_complete,
+                items=tuple(event.items),
+            )
+        )
+
+    def _require_pending_tool_call_sequence(
+        self, *, session: Session
+    ) -> ToolCallSequence:
+        sequence = session.pending_tool_call_sequence()
+        if sequence is None or not sequence.pending_calls:
+            raise NoPendingToolCallSequenceError(
+                f"Session {session.id} has no pending tool call sequence."
+            )
+        return sequence
+
+    def _to_tool_call_resolution_events(
+        self,
+        resolved_tool_call: _ResolvedToolCall | None,
+    ) -> tuple[Event, ...]:
+        if resolved_tool_call is None:
+            return ()
+        events: list[Event] = [
+            ToolCallResolved(
+                sequence_id=resolved_tool_call.sequence_id,
+                tool_call_id=resolved_tool_call.tool_call_id,
+                result=resolved_tool_call.result,
+                items=resolved_tool_call.items,
+            )
+        ]
+        if resolved_tool_call.sequence_completed:
+            events.append(
+                ToolCallSequenceCompleted(sequence_id=resolved_tool_call.sequence_id)
+            )
+        return tuple(events)
 
     def _handle_assistant_message_chunk(
         self,
@@ -700,33 +762,6 @@ class Conversation:
                 retry_in_seconds=event.retry_in_seconds,
                 sequence_id=pending_sequence.id if pending_sequence else None,
             ),
-        )
-
-    def _handle_tool_call_completed(
-        self,
-        *,
-        event: RunnerToolCallCompleted,
-        session: Session,
-        state: _AgentRunState,
-    ) -> tuple[Event, ...]:
-        if event.tool_call_id in state.skipped_onboarding_tool_call_ids:
-            state.skipped_onboarding_tool_call_ids.remove(event.tool_call_id)
-            return ()
-
-        sequence = self._require_pending_tool_call_sequence(session=session)
-        session.resolve_tool_call(
-            tool_call_id=event.tool_call_id,
-            result=event.result,
-            items=event.items,
-        )
-        return self._to_tool_call_resolution_events(
-            _ResolvedToolCall(
-                sequence_id=sequence.id,
-                tool_call_id=event.tool_call_id,
-                result=event.result,
-                sequence_completed=sequence.is_complete,
-                items=tuple(event.items),
-            )
         )
 
     def _handle_playlist_updated(
@@ -938,37 +973,3 @@ class Conversation:
         if state.current_assistant_message is None:
             raise RuntimeError("Runner event did not start an assistant message.")
         return state.current_assistant_message
-
-    async def _run_agent_and_consume_user_curation_events(
-        self,
-        *,
-        session: Session,
-        run: ActiveRun,
-        model_id: str | None = None,
-    ) -> AsyncGenerator[Event]:
-        cancelled = False
-
-        def _mark_cancelled() -> None:
-            nonlocal cancelled
-            cancelled = True
-
-        async with aclosing(
-            self._run_agent(
-                session=session,
-                run=run,
-                model_id=model_id,
-                on_cancelled=_mark_cancelled,
-            )
-        ) as events:
-            async for event in events:
-                yield event
-
-        if cancelled:
-            return
-
-        events = session.unconsumed_user_curation_events
-        if not events:
-            return
-
-        for event in events:
-            event.mark_consumed()

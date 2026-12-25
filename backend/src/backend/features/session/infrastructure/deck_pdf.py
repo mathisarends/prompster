@@ -1,9 +1,8 @@
-from deck_pdf import DeckCard, DeckRenderer
-
 from backend.features.session.application import (
     PlaylistDeckGenerator,
     PlaylistDeckTrack,
 )
+from deck_pdf import DeckCard, DeckRenderer
 
 
 class PdfPlaylistDeckGenerator(PlaylistDeckGenerator):

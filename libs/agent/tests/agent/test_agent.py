@@ -3,6 +3,15 @@ from collections.abc import AsyncIterator, Callable, Sequence
 from typing import Any
 
 import pytest
+from harnessed import SessionStatus
+from harnessed.events import Compaction, Session, Text, Tool, Turn, TurnOutcome
+from harnessed.events.stream import TurnResultEvent
+from harnessed.models import StopReason
+from pydantic_ai.exceptions import ModelHTTPError
+from pydantic_ai.messages import ModelRequest, UserPromptPart
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+from tests.agent.conftest import TAKE_ON_ME, FakeSpotify, ScriptedLlm
+
 from agent import (
     ActionType,
     Agent,
@@ -19,14 +28,6 @@ from agent import (
     ToolCallAnnouncedEvent,
     TracksFoundEvent,
 )
-from harnessed import SessionStatus
-from harnessed.events import Compaction, Session, Text, Tool, Turn, TurnOutcome
-from harnessed.events.stream import TurnResultEvent
-from harnessed.models import StopReason
-from pydantic_ai.exceptions import ModelHTTPError
-from pydantic_ai.messages import ModelRequest, UserPromptPart
-from pydantic_ai.models.function import AgentInfo, FunctionModel
-from tests.agent.conftest import TAKE_ON_ME, FakeSpotify, ScriptedLlm
 
 _SEARCH = {"call-search": ("search_tracks", {"query": "a-ha"})}
 _ADD = {

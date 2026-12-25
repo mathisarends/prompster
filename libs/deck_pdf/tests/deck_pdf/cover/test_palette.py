@@ -1,6 +1,7 @@
 import pytest
-from deck_pdf import CoverPalette
 from PIL import Image
+
+from deck_pdf import CoverPalette
 
 
 class TestCoverPaletteFromImage:

@@ -55,6 +55,19 @@ class DeckStore:
         self._deck = replace(self._deck, tracks=(*current, *added))
         return DeckTracksAddedEvent(deck_id=self._deck.id, tracks=added)
 
+    def remove_duplicates(self) -> DeckTracksRemovedEvent | None:
+        if self._deck is None:
+            return None
+        seen: set[str] = set()
+        duplicates: list[str] = []
+        for track in self._deck.tracks:
+            if track.spotify_uri is None:
+                continue
+            if track.spotify_uri in seen:
+                duplicates.append(track.id)
+            seen.add(track.spotify_uri)
+        return self.remove(duplicates) if duplicates else None
+
     def remove(self, track_ids: Sequence[str]) -> DeckTracksRemovedEvent:
         deck = self._require_deck()
         self._require_tracks(deck, track_ids)
@@ -79,19 +92,6 @@ class DeckStore:
         return DeckTracksReplacedEvent(
             deck_id=deck.id, replacements=tuple(replacements)
         )
-
-    def remove_duplicates(self) -> DeckTracksRemovedEvent | None:
-        if self._deck is None:
-            return None
-        seen: set[str] = set()
-        duplicates: list[str] = []
-        for track in self._deck.tracks:
-            if track.spotify_uri is None:
-                continue
-            if track.spotify_uri in seen:
-                duplicates.append(track.id)
-            seen.add(track.spotify_uri)
-        return self.remove(duplicates) if duplicates else None
 
     def _require_deck(self) -> Deck:
         if self._deck is None:

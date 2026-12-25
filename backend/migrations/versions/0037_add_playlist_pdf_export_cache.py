@@ -8,9 +8,8 @@ Create Date: 2026-06-21
 
 from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
-
+from alembic import op
 
 revision: str = "0037_add_playlist_pdf_export_cache"
 down_revision: str | Sequence[str] | None = "0036_add_tool_call_sequence_label"

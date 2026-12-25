@@ -39,6 +39,7 @@ class AuthCookies:
         response: Response,
         key: str,
         value: str,
+        *,
         max_age: int,
     ) -> None:
         cookie_same_site = (

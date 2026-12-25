@@ -2,11 +2,12 @@ import json
 from collections.abc import AsyncIterator
 
 import pytest
-from agent import Deck, DeckTrack
-from agent.review import DeckCritic
 from harnessed.models.pydantic_ai import PydanticAIModel
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+from agent import Deck, DeckTrack
+from agent.review import DeckCritic
 
 
 def _deck(*tracks: tuple[str, int]) -> Deck:

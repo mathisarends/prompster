@@ -1,12 +1,11 @@
 import asyncio
 import re
 
-from deck_pdf import DeckRenderer
-
 from backend.features.session.application import PlaylistDeckTrack
 from backend.features.session.infrastructure.deck_pdf import (
     PdfPlaylistDeckGenerator,
 )
+from deck_pdf import DeckRenderer
 
 _PAGE_OBJECT = re.compile(rb"/Type\s*/Page\b")
 

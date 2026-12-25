@@ -1,5 +1,11 @@
 from uuid import UUID
 
+from harnessed import RunResult, SessionStatus
+from harnessed.events import Compaction, Session, Text, Tool
+from harnessed.events.compaction import CompactionOutcome
+from harnessed.events.stream import TurnResultEvent
+from harnessed.models import StopReason, TextPartRef, TextPurpose, ToolCall, ToolResult
+
 from agent import (
     ActionType,
     AssistantRepliedEvent,
@@ -16,12 +22,6 @@ from agent import (
     TrackReplacement,
     TracksFoundEvent,
 )
-from harnessed import RunResult, SessionStatus
-from harnessed.events import Compaction, Session, Text, Tool
-from harnessed.events.compaction import CompactionOutcome
-from harnessed.events.stream import TurnResultEvent
-from harnessed.models import StopReason, TextPartRef, TextPurpose, ToolCall, ToolResult
-
 from backend.features.session.application import (
     RunnerAssistantMessage,
     RunnerAssistantMessageChunk,

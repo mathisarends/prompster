@@ -163,9 +163,9 @@ class ToolCallSequence(Entity):
         )
 
 
-def is_pending(call: ToolCall) -> bool:
-    return isinstance(call, PendingCall)
-
-
 def is_resolved(call: ToolCall) -> bool:
     return not is_pending(call)
+
+
+def is_pending(call: ToolCall) -> bool:
+    return isinstance(call, PendingCall)

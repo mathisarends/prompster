@@ -3,8 +3,9 @@ import io
 
 import httpx
 import pytest
-from deck_pdf import SPOTIFY_COVER_HOSTS, CoverArt, HttpCoverArtLoader
 from PIL import Image
+
+from deck_pdf import SPOTIFY_COVER_HOSTS, CoverArt, HttpCoverArtLoader
 
 _COVER_URL = "https://i.scdn.co/image/ab67616d0000b273cover"
 _PRINTED_COVER_WIDTH_INCHES = 2.4 / 2.54

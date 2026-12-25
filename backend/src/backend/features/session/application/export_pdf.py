@@ -87,17 +87,14 @@ class ExportPlaylistPdf:
         page_limit: int | None,
         fingerprint: str | None,
     ) -> bytes | None:
-        if (
-            page_limit is None
-            and fingerprint is not None
-            and session.playlist_pdf_fingerprint == fingerprint
-            and session.playlist_pdf_storage_key is not None
-            and await self._storage_backend.exists(session.playlist_pdf_storage_key)
-        ):
-            return await self._storage_backend.download_bytes(
-                session.playlist_pdf_storage_key
-            )
-        return None
+        if page_limit is not None or fingerprint is None:
+            return None
+        storage_key = session.playlist_pdf_storage_key
+        if storage_key is None or session.playlist_pdf_fingerprint != fingerprint:
+            return None
+        if not await self._storage_backend.exists(storage_key):
+            return None
+        return await self._storage_backend.download_bytes(storage_key)
 
     def _to_deck_track(self, track: PlaylistTrack) -> PlaylistDeckTrack:
         return PlaylistDeckTrack(

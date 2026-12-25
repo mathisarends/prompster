@@ -27,7 +27,7 @@ class GetSpotifyAccessToken:
             provider=OAuthProvider.SPOTIFY,
         )
         if connection is None:
-            raise SpotifyConnectionNotFoundError()
+            raise SpotifyConnectionNotFoundError
 
         refresh_token = connection.refresh_token
         try:
@@ -39,7 +39,7 @@ class GetSpotifyAccessToken:
                 user_id=user_id,
                 provider=OAuthProvider.SPOTIFY,
             )
-            raise SpotifyTokenRevokedError() from exc
+            raise SpotifyTokenRevokedError from exc
 
         if tokens.refresh_token is not None and tokens.refresh_token != refresh_token:
             connection.rotate_refresh_token(new_refresh_token=tokens.refresh_token)

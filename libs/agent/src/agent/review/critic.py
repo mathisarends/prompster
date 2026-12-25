@@ -114,7 +114,7 @@ class DeckCritic:
             )
 
         result = await self._agent.run(
-            _prompt(deck.tracks, metrics, concerns, brief), output=DeckCritique
+            _prompt(deck.tracks, metrics, concerns, brief=brief), output=DeckCritique
         )
         return DeckReview(
             content=_render_critique(metrics, concerns, result.output),
@@ -205,6 +205,7 @@ def _prompt(
     tracks: Sequence[DeckTrack],
     metrics: DeckReviewMetrics,
     concerns: list[str],
+    *,
     brief: str,
 ) -> str:
     metric_lines = [
@@ -241,15 +242,6 @@ def _prompt(
     )
 
 
-def _header(metrics: DeckReviewMetrics) -> str:
-    return (
-        f"Deck review — {metrics.track_count} tracks "
-        f"(target {metrics.target_size}), {metrics.distinct_artists} artists, "
-        f"{metrics.distinct_decades} decades, {metrics.distinct_years} "
-        "distinct years."
-    )
-
-
 def _render_critique(
     metrics: DeckReviewMetrics,
     concerns: list[str],
@@ -273,6 +265,15 @@ def _render_critique(
             f"Refinement recommended: {'yes' if critique.needs_refinement else 'no'}",
             suggestions,
         ]
+    )
+
+
+def _header(metrics: DeckReviewMetrics) -> str:
+    return (
+        f"Deck review — {metrics.track_count} tracks "
+        f"(target {metrics.target_size}), {metrics.distinct_artists} artists, "
+        f"{metrics.distinct_decades} decades, {metrics.distinct_years} "
+        "distinct years."
     )
 
 

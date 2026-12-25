@@ -33,6 +33,7 @@ async def search_spotify(
     query: Annotated[
         str, Query(min_length=1, max_length=200, description="Search query")
     ],
+    *,
     types: Annotated[
         set[SpotifySearchType],
         Query(description="Search resource types"),

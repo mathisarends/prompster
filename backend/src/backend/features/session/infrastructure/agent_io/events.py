@@ -3,6 +3,11 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
+from harnessed import SessionStatus
+from harnessed.events import Compaction, Session, Text, Tool
+from harnessed.events.stream import TurnResultEvent
+from harnessed.models import StopReason, TextPurpose
+
 from agent import (
     AgentEvent,
     AssistantRepliedEvent,
@@ -18,11 +23,6 @@ from agent import (
     ToolCallAnnouncedEvent,
     TracksFoundEvent,
 )
-from harnessed import SessionStatus
-from harnessed.events import Compaction, Session, Text, Tool
-from harnessed.events.stream import TurnResultEvent
-from harnessed.models import StopReason, TextPurpose
-
 from backend.features.session.application import (
     RunnerAssistantMessage,
     RunnerAssistantMessageChunk,
@@ -61,7 +61,9 @@ class AgentRunEventMapper:
         self._previews_of_running_calls: dict[str, list[ToolResultItem]] = {}
         self._status = RunStatus.RUNNING
 
-    def map(self, event: AgentEvent) -> list[RunnerEvent]:
+    def map(  # noqa: C901, PLR0911, PLR0912 -- one case per event
+        self, event: AgentEvent
+    ) -> list[RunnerEvent]:
         match event:
             case Text.DeltaEvent(text_part=part) if (
                 part and part.purpose is TextPurpose.PROGRESS
@@ -264,8 +266,10 @@ def _playlist_track(track: DeckTrack) -> PlaylistTrack:
 
 
 def _thaw_frozen_json(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return {key: _thaw_frozen_json(item) for key, item in value.items()}
-    if isinstance(value, tuple | list):
-        return [_thaw_frozen_json(item) for item in value]
-    return value
+    match value:
+        case Mapping():
+            return {key: _thaw_frozen_json(item) for key, item in value.items()}
+        case tuple() | list():
+            return [_thaw_frozen_json(item) for item in value]
+        case _:
+            return value

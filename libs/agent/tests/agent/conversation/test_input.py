@@ -1,5 +1,7 @@
 from datetime import UTC, datetime
 
+from harnessed.models import ImagePart, InputOrigin, TextPart
+
 from agent.conversation import (
     InputImage,
     UserCurationEventType,
@@ -7,7 +9,6 @@ from agent.conversation import (
     render_user_text,
     user_input,
 )
-from harnessed.models import ImagePart, InputOrigin, TextPart
 
 _REMOVED_BLOCK = (
     "<user_events>\n"

@@ -126,6 +126,7 @@ class AuthProvider(Provider):
         jwt_settings: JwtSettings,
         spotify_auth_settings: SpotifyAuthSettings,
         oauth_state_settings: OAuthStateSettings,
+        *,
         env_config: EnvSettings,
     ) -> SpotifyLoginOAuthStateCookies:
         return SpotifyLoginOAuthStateCookies(
@@ -161,6 +162,7 @@ class AuthProvider(Provider):
         jwt_settings: JwtSettings,
         google_auth_settings: GoogleAuthSettings,
         oauth_state_settings: OAuthStateSettings,
+        *,
         env_config: EnvSettings,
     ) -> GoogleOAuthStateCookies:
         return GoogleOAuthStateCookies(

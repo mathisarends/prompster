@@ -8,10 +8,9 @@ Create Date: 2026-06-19
 
 from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
-
 
 revision: str = "0034_add_active_session_runs"
 down_revision: str | Sequence[str] | None = "0033_add_onboarding_recommended_option"

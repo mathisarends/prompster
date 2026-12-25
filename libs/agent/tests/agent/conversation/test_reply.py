@@ -1,8 +1,9 @@
 import pytest
-from agent.conversation import AssistantRepliedEvent, ReplyPlugin
 from harnessed import Agent
 from harnessed.models import ModelChunk, TextPartRef, TextPurpose
 from harnessed.testing import ScriptedModel
+
+from agent.conversation import AssistantRepliedEvent, ReplyPlugin
 
 
 @pytest.mark.asyncio

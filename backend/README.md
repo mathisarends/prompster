@@ -98,12 +98,13 @@ connection events are missing there.
 Run the workspace policy from the repository root:
 
 ```bash
-uvx --python 3.14 --from smelt-cli==0.34.0 smelt check --strict-coverage --fail-on warning
+uv run smelt verify
 uv run --package backend fastapi-canon check composition --app backend.main:app --fail-on warning
 uv run --package backend fastapi-canon check errors backend/src --strict --require-complete
 ```
 
-The commit hook checks staged changes and CI checks the full workspace.
+`smelt verify` covers the shared policy in `.smelt/`, Ruff, formatting and Smelt.
+The commit hook and CI both run it on the full workspace.
 The matching agent skill lives in [`.agents/skills/smelt`](../.agents/skills/smelt).
 
 Each SDK has an owner under `architecture.importers` in [`smelt.yml`](../smelt.yml), so

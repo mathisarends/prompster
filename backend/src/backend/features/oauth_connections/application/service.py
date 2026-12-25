@@ -54,18 +54,13 @@ class SpotifyOAuthConnectionService:
         if code is None:
             return SpotifyCallbackResult.error(reason="missing_code")
 
-        if expected_oauth_state is None or not secrets.compare_digest(
-            expected_oauth_state,
+        state_error = _state_error(
             state,
-        ):
-            return SpotifyCallbackResult.error(reason="invalid_state")
-
-        state_user_id_str, separator, _state_nonce = state.partition(":")
-        if separator != ":":
-            return SpotifyCallbackResult.error(reason="invalid_state")
-
-        if state_user_id_str != str(authenticated_user_id):
-            return SpotifyCallbackResult.error(reason="user_mismatch")
+            expected_state=expected_oauth_state,
+            authenticated_user_id=authenticated_user_id,
+        )
+        if state_error is not None:
+            return SpotifyCallbackResult.error(reason=state_error)
 
         try:
             tokens = await self._spotify_oauth_provider.exchange_code_for_tokens(
@@ -183,3 +178,16 @@ class SpotifyOAuthConnectionService:
             connected_at=connected_at,
             is_premium=is_premium,
         )
+
+
+def _state_error(
+    state: str, *, expected_state: str | None, authenticated_user_id: UUID
+) -> str | None:
+    if expected_state is None or not secrets.compare_digest(expected_state, state):
+        return "invalid_state"
+    state_user_id, separator, _nonce = state.partition(":")
+    if separator != ":":
+        return "invalid_state"
+    if state_user_id != str(authenticated_user_id):
+        return "user_mismatch"
+    return None

@@ -12,12 +12,12 @@ from harnessed import (
     Harness,
     Plugin,
     ReActLoop,
+    Session as HarnessedSession,
     SessionStatus,
     StepLimit,
     SystemPrompt,
     TokenEstimates,
 )
-from harnessed import Session as HarnessedSession
 from harnessed.models import ToolCall, UserMessage
 from harnessed.models.pydantic_ai import PydanticAIModel
 from pydantic_ai.models import Model
@@ -81,15 +81,13 @@ class Agent:
         self._on_commit = on_commit
         self._session_id = session_id
         self._fallback_transcript = fallback_transcript
+        context_window = (
+            max_input_tokens
+            if max_input_tokens is not None
+            else _DEFAULT_CONTEXT_WINDOW
+        )
         self._harness = Harness(
-            PydanticAIModel(
-                llm,
-                context_window=(
-                    max_input_tokens
-                    if max_input_tokens is not None
-                    else _DEFAULT_CONTEXT_WINDOW
-                ),
-            ),
+            PydanticAIModel(llm, context_window=context_window),
             SystemPrompt(read_prompt(_INSTRUCTIONS)),
             Approvals(),
             TokenEstimates(),
@@ -208,8 +206,7 @@ class Agent:
                 DeckPlugin(self._store),
                 ReviewPlugin(self._store),
             ]
-        plugins_in_hook_order = [*capabilities, ProviderReplayGuard(), ReplyPlugin()]
-        return plugins_in_hook_order
+        return [*capabilities, ProviderReplayGuard(), ReplyPlugin()]
 
 
 def _tool_error_for_model(_call: ToolCall, error: Exception) -> str:

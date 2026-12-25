@@ -12,15 +12,19 @@ architecture:
         - agent.research
         - agent.review
       may_depend_on: [foundation]
+      third_party: {allow: [harnessed, pydantic, spotifyify]}
     runtime:
       modules: [agent.agent, agent.events]
       may_depend_on: [foundation, capabilities]
+      third_party: {allow: [harnessed, pydantic_ai]}
   packages:
     agent-api:
       match: agent
       public: ['.', activity, conversation, deck, onboarding, research, review]
       min_importers_to_export: 3
       test_access: mirrored
-rules:
-  api/missing-facade-export: error
-debt: .smelt/debt.json
+
+ignore:
+  - rule: typing/prefer-type-statement
+    paths: [src/agent/deck/plugin.py, src/agent/research/plugin.py]
+    reason: A type statement would move the constraints of a tool argument to $defs.

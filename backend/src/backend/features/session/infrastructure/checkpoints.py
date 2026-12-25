@@ -3,15 +3,15 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from agent import AgentCheckpoint, AgentCommit
 from sqlalchemy import Update, update
 from sqlalchemy.dialects.postgresql import Insert, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from agent import AgentCheckpoint, AgentCommit
 from backend.features.session.infrastructure.orm import AgentCheckpointRow
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class LoadAgentCheckpoint:
     session: AsyncSession
 
@@ -22,7 +22,7 @@ class LoadAgentCheckpoint:
         return AgentCheckpoint(state=row.state, execution=row.execution)
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class SaveAgentCheckpoint:
     session: AsyncSession
 

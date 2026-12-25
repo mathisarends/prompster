@@ -11,8 +11,8 @@ from backend.features.spotify.domain.search import (
 )
 
 __all__ = [
-    "Artist",
     "DEFAULT_SEARCH_TYPES",
+    "Artist",
     "InvalidTrackUriError",
     "Playlist",
     "SearchResult",

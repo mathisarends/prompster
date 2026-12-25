@@ -2,7 +2,7 @@ import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import replace
-from typing import Any
+from typing import Any, override
 
 from pydantic_ai import RunContext
 from pydantic_ai.messages import (
@@ -29,6 +29,7 @@ _REQUEST_TIMEOUT_SECONDS = 60.0
 
 
 class CodexChatModel(OpenAICodexModel):
+    @override
     async def request(
         self,
         messages: list[ModelMessage],
@@ -41,6 +42,7 @@ class CodexChatModel(OpenAICodexModel):
             model_request_parameters,
         )
 
+    @override
     @asynccontextmanager
     async def request_stream(
         self,

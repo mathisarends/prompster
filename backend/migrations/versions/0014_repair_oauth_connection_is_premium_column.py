@@ -7,16 +7,15 @@ Create Date: 2026-05-23 13:30:00
 
 from __future__ import annotations
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 
-
 revision: str = "0014_repair_oauth_connection_is_premium_column"
-down_revision: Union[str, Sequence[str], None] = "0013_add_oauth_connection_is_premium"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = "0013_add_oauth_connection_is_premium"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def _has_column(*, table_name: str, column_name: str) -> bool:

@@ -12,7 +12,7 @@ class _EnvironmentMode(StrEnum):
 
 _MIN_MASKABLE_SECRET_LENGTH: Final = 8
 
-_LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+type _LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 
 class EnvSettings(BaseSettings):

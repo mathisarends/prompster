@@ -31,8 +31,7 @@ class Sessions:
 
     async def create(self, *, owner_id: UUID) -> Session:
         session = Session.create(owner_id=owner_id)
-        session = await self._session_repository.create(session=session)
-        return session
+        return await self._session_repository.create(session=session)
 
     async def update(
         self, *, session_id: UUID, user_id: UUID, title: str | None = None

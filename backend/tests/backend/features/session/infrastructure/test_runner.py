@@ -6,14 +6,13 @@ from typing import cast
 from uuid import UUID
 
 import pytest
-from agent import AgentCheckpoint, AgentCommit
-from agent import Phase as AgentPhase
 from doubles.scopes import FakeServiceScope
 from doubles.sessions import FakeMessageAttachmentStore, FakeSessionRepository
 from pydantic_ai.messages import ModelMessage, ModelRequest, UserPromptPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from spotifyify import SpotifyClient
 
+from agent import AgentCheckpoint, AgentCommit, Phase as AgentPhase
 from backend.features.llm.application import ChatModels
 from backend.features.llm.domain import (
     LLMConfig,
