@@ -8,19 +8,19 @@ Create Date: 2026-05-17 12:00:00
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
-from typing import Any, Sequence, Union
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-
 revision: str = "0003_normalize_session_storage"
-down_revision: Union[str, Sequence[str], None] = "0002_add_session_playlist"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = "0002_add_session_playlist"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -256,7 +256,7 @@ def _migrate_from_json_to_relational() -> None:
     for session_row in sessions:
         session_id = session_row["id"]
         session_created_at = _as_datetime(session_row["created_at"]) or datetime.now(
-            timezone.utc
+            UTC
         )
         last_activity_at = session_created_at
 
@@ -504,5 +504,5 @@ def _as_int(value: Any) -> int | None:
 def _to_iso(value: Any) -> str:
     parsed = _as_datetime(value)
     if parsed is None:
-        return datetime.now(timezone.utc).isoformat()
+        return datetime.now(UTC).isoformat()
     return parsed.isoformat()

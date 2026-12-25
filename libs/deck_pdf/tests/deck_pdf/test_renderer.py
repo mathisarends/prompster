@@ -3,8 +3,9 @@ import io
 import re
 
 import httpx
-from deck_pdf import SPOTIFY_COVER_HOSTS, DeckCard, DeckRenderer, HttpCoverArtLoader
 from PIL import Image
+
+from deck_pdf import SPOTIFY_COVER_HOSTS, DeckCard, DeckRenderer, HttpCoverArtLoader
 
 _PAGE_OBJECT = re.compile(rb"/Type\s*/Page\b")
 _CARDS_PER_SHEET = 15

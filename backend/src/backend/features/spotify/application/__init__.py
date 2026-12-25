@@ -14,6 +14,6 @@ __all__ = [
     "SpotifyRetry",
     "SpotifySearch",
     "SpotifySearchGateway",
-    "report_retry",
     "forward_retries_to",
+    "report_retry",
 ]

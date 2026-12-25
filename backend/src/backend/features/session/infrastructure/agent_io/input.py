@@ -5,7 +5,6 @@ from typing import TypedDict
 from uuid import UUID
 
 from agent import InputImage, UserCurationEventType, UserEvent
-
 from backend.features.session.application import MessageAttachmentStore
 from backend.features.session.domain import (
     AssistantMessage,

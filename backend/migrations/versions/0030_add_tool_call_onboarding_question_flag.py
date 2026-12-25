@@ -8,9 +8,8 @@ Create Date: 2026-06-06
 
 from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
-
+from alembic import op
 
 revision: str = "0030_add_tool_call_onboarding_question_flag"
 down_revision: str | Sequence[str] | None = "0029_add_onboarding_multi_select"

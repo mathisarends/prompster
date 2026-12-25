@@ -7,16 +7,15 @@ Create Date: 2026-05-24 00:00:00
 
 from __future__ import annotations
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 
-
 revision: str = "0016_rename_playlist_track_is_locked_to_is_pinned"
-down_revision: Union[str, Sequence[str], None] = "0015_add_playlist_track_is_locked"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = "0015_add_playlist_track_is_locked"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def _has_column(*, table_name: str, column_name: str) -> bool:

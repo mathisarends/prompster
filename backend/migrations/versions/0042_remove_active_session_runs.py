@@ -10,10 +10,9 @@ Create Date: 2026-12-03 00:00:00
 
 from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
-
 
 revision: str = "0042_remove_active_session_runs"
 down_revision: str | Sequence[str] | None = "0041_remove_playlist_track_is_pinned"

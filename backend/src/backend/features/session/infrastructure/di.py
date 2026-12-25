@@ -1,4 +1,3 @@
-from deck_pdf import SPOTIFY_COVER_HOSTS, DeckRenderer, HttpCoverArtLoader
 from dishka import AsyncContainer, Provider, Scope, provide
 from fastapi_canon import Scoped, ServiceScope
 from pydantic_ai.models import Model
@@ -50,6 +49,7 @@ from backend.features.session.infrastructure.titles import (
 from backend.features.spotify.application import SpotifyPlaylistCreator
 from backend.features.user.domain import UserRepository
 from backend.shared.storage import ObjectStorage
+from deck_pdf import SPOTIFY_COVER_HOSTS, DeckRenderer, HttpCoverArtLoader
 
 
 class CheckpointProvider(Provider):

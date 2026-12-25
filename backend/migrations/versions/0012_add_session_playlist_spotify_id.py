@@ -7,16 +7,15 @@ Create Date: 2026-05-23 11:00:00
 
 from __future__ import annotations
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 
-
 revision: str = "0012_add_session_playlist_spotify_id"
-down_revision: Union[str, Sequence[str], None] = "0011_add_users_profile_image_url"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = "0011_add_users_profile_image_url"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

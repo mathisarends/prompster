@@ -4,11 +4,18 @@ from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import aclosing, asynccontextmanager
 from uuid import UUID
 
-from agent import Agent, AgentCheckpoint, AgentCommit, Deck, DeckTrack, Spotify
-from agent import Phase as AgentPhase
 from pydantic_ai.models import Model
 from spotifyify import SpotifyClient
 
+from agent import (
+    Agent,
+    AgentCheckpoint,
+    AgentCommit,
+    Deck,
+    DeckTrack,
+    Phase as AgentPhase,
+    Spotify,
+)
 from backend.features.llm.application import ChatModels
 from backend.features.llm.domain import LLMRegistry
 from backend.features.session.application import (

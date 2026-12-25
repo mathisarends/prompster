@@ -8,9 +8,8 @@ Create Date: 2026-06-06
 
 from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
-
+from alembic import op
 
 revision: str = "0031_add_onboarding_question_hint"
 down_revision: str | Sequence[str] | None = (

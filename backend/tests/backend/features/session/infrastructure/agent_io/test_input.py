@@ -4,14 +4,11 @@ from typing import cast
 from uuid import UUID
 
 from agent import InputImage, UserCurationEventType, UserEvent
-
 from backend.features.session.application import MessageAttachmentStore
 from backend.features.session.domain import (
     ImageAttachment,
     Session,
     UserCurationEvent,
-)
-from backend.features.session.domain import (
     UserCurationEventType as DomainCurationEventType,
 )
 from backend.features.session.infrastructure.agent_io.input import (

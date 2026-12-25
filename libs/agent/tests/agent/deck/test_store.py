@@ -1,4 +1,5 @@
 import pytest
+
 from agent.deck import (
     Deck,
     DeckCreatedEvent,

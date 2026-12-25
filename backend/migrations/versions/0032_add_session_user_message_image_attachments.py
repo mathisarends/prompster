@@ -8,10 +8,9 @@ Create Date: 2026-06-06
 
 from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
-
 
 revision: str = "0032_add_session_user_message_image_attachments"
 down_revision: str | Sequence[str] | None = "0031_add_onboarding_question_hint"

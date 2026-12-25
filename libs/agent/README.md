@@ -21,11 +21,11 @@ Each capability package holds its plugin, tools and events. Tools follow harness
 
 ```python
 async with Agent(
-    llm,                       # pydantic_ai model
+    llm,  # pydantic_ai model
     phase=Phase.BUILD,
-    deck=deck,                 # the workspace deck, or None
-    checkpoint=checkpoint,     # AgentCheckpoint from the last commit, or None
-    on_commit=save,            # async (AgentCommit) -> None
+    deck=deck,  # the workspace deck, or None
+    checkpoint=checkpoint,  # AgentCheckpoint from the last commit, or None
+    on_commit=save,  # async (AgentCommit) -> None
     session_id=str(session.id),
 ) as agent:
     async for event in agent.stream(text, images=images, curation_events=events):

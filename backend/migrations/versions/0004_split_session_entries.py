@@ -8,19 +8,19 @@ Create Date: 2026-05-19 12:00:00
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
-from typing import Any, Sequence, Union
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-
 revision: str = "0004_split_session_entries"
-down_revision: Union[str, Sequence[str], None] = "0003_normalize_session_storage"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = "0003_normalize_session_storage"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -356,7 +356,7 @@ def _backfill_entries_from_session_messages() -> None:
         )
         next_position = 0
         for row in rows:
-            created_at = _as_datetime(row["created_at"]) or datetime.now(timezone.utc)
+            created_at = _as_datetime(row["created_at"]) or datetime.now(UTC)
             role = (row["role"] or "").lower()
             content = row["content"] or ""
             tool_group_payload = row["tool_call_group"]
@@ -732,5 +732,5 @@ def _as_datetime(value: Any) -> datetime | None:
 def _to_iso(value: Any) -> str:
     parsed = _as_datetime(value)
     if parsed is None:
-        return datetime.now(timezone.utc).isoformat()
+        return datetime.now(UTC).isoformat()
     return parsed.isoformat()

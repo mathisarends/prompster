@@ -12,12 +12,12 @@ from harnessed import (
     Harness,
     Plugin,
     ReActLoop,
+    Session as HarnessedSession,
     SessionStatus,
     StepLimit,
     SystemPrompt,
     TokenEstimates,
 )
-from harnessed import Session as HarnessedSession
 from harnessed.models import ToolCall, UserMessage
 from harnessed.models.pydantic_ai import PydanticAIModel
 from pydantic_ai.models import Model

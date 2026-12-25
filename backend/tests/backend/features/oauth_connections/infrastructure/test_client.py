@@ -26,7 +26,7 @@ class AsyncClientStub:
     def __init__(self, *, timeout: float) -> None:
         self.timeout = timeout
 
-    async def __aenter__(self) -> "AsyncClientStub":
+    async def __aenter__(self) -> AsyncClientStub:
         return self
 
     async def __aexit__(

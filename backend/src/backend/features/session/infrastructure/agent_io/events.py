@@ -3,6 +3,11 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
+from harnessed import SessionStatus
+from harnessed.events import Compaction, Session, Text, Tool
+from harnessed.events.stream import TurnResultEvent
+from harnessed.models import StopReason, TextPurpose
+
 from agent import (
     AgentEvent,
     AssistantRepliedEvent,
@@ -18,11 +23,6 @@ from agent import (
     ToolCallAnnouncedEvent,
     TracksFoundEvent,
 )
-from harnessed import SessionStatus
-from harnessed.events import Compaction, Session, Text, Tool
-from harnessed.events.stream import TurnResultEvent
-from harnessed.models import StopReason, TextPurpose
-
 from backend.features.session.application import (
     RunnerAssistantMessage,
     RunnerAssistantMessageChunk,
