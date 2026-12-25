@@ -266,8 +266,10 @@ def _playlist_track(track: DeckTrack) -> PlaylistTrack:
 
 
 def _thaw_frozen_json(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return {key: _thaw_frozen_json(item) for key, item in value.items()}
-    if isinstance(value, tuple | list):
-        return [_thaw_frozen_json(item) for item in value]
-    return value
+    match value:
+        case Mapping():
+            return {key: _thaw_frozen_json(item) for key, item in value.items()}
+        case tuple() | list():
+            return [_thaw_frozen_json(item) for item in value]
+        case _:
+            return value

@@ -1,4 +1,4 @@
-from typing import Annotated, TypedDict
+from typing import Annotated
 from uuid import UUID, uuid4
 
 from harnessed import Inject, Plugin, ToolContext, hook, needs, tool
@@ -6,7 +6,7 @@ from harnessed.events import Message
 from harnessed.hooks import Next, PrepareRequest
 from harnessed.models import ModelRequest, UserMessage
 from harnessed.sessions import SessionContext, SessionValue
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from agent.deck.events import DECK_EVENTS, DeckChangedEvent
 from agent.deck.rendering import render_deck_state
@@ -45,7 +45,9 @@ Tool labels:
 </deck_building>"""
 
 
-class TrackSwap(TypedDict):
+class TrackSwap(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     track_id: UUID
     uri: TrackUri
 
@@ -157,9 +159,7 @@ class DeckPlugin(Plugin):
     ) -> str:
         """Swap Hitster deck tracks for other tracks by Spotify URI."""
         replacements = [
-            TrackReplacement(
-                track_id=str(swap["track_id"]), track=self._resolve(swap["uri"])
-            )
+            TrackReplacement(track_id=str(swap.track_id), track=self._resolve(swap.uri))
             for swap in swaps
         ]
         await self._publish(ctx, self._store.replace(replacements))

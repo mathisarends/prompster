@@ -11,7 +11,7 @@ from agent import AgentCheckpoint, AgentCommit
 from backend.features.session.infrastructure.orm import AgentCheckpointRow
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class LoadAgentCheckpoint:
     session: AsyncSession
 
@@ -22,7 +22,7 @@ class LoadAgentCheckpoint:
         return AgentCheckpoint(state=row.state, execution=row.execution)
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class SaveAgentCheckpoint:
     session: AsyncSession
 

@@ -158,17 +158,18 @@ def _to_tool_call_response(call: ToolCall) -> ToolCallResponse:
     result_item_responses = [
         to_tool_call_result_item_response(item) for item in result_items
     ]
+    action_type = (
+        call.function.action_type.value
+        if call.function.action_type is not None
+        else None
+    )
     return ToolCallResponse(
         id=call.id,
         function=ToolFunctionResponse(
             name=call.function.name,
             arguments=dict(call.function.arguments),
             status_label=call.function.status_label,
-            action_type=(
-                call.function.action_type.value
-                if call.function.action_type is not None
-                else None
-            ),
+            action_type=action_type,
         ),
         state=state,
         result=result,

@@ -10,7 +10,7 @@ _DEFAULT_CACHE_TTL_SECONDS = 6.0
 _DEFAULT_MAX_ENTRIES = 256
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class _SearchCacheEntry:
     result: SearchResult
     expires_at: float

@@ -81,15 +81,13 @@ class Agent:
         self._on_commit = on_commit
         self._session_id = session_id
         self._fallback_transcript = fallback_transcript
+        context_window = (
+            max_input_tokens
+            if max_input_tokens is not None
+            else _DEFAULT_CONTEXT_WINDOW
+        )
         self._harness = Harness(
-            PydanticAIModel(
-                llm,
-                context_window=(
-                    max_input_tokens
-                    if max_input_tokens is not None
-                    else _DEFAULT_CONTEXT_WINDOW
-                ),
-            ),
+            PydanticAIModel(llm, context_window=context_window),
             SystemPrompt(read_prompt(_INSTRUCTIONS)),
             Approvals(),
             TokenEstimates(),

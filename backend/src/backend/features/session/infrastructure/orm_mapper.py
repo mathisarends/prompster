@@ -672,15 +672,16 @@ class OrmMapper:
         position: int,
         existing_call: ToolCallRow | None = None,
     ) -> ToolCallRow:
-        if isinstance(call, CompletedCall):
-            state, result, error = _COMPLETED_STATE, call.result, None
-            result_items = self._to_orm_tool_result_items(call.items)
-        elif isinstance(call, FailedCall):
-            state, result, error = _FAILED_STATE, None, call.error
-            result_items = None
-        else:
-            state, result, error = _PENDING_STATE, None, None
-            result_items = None
+        match call:
+            case CompletedCall():
+                state, result, error = _COMPLETED_STATE, call.result, None
+                result_items = self._to_orm_tool_result_items(call.items)
+            case FailedCall():
+                state, result, error = _FAILED_STATE, None, call.error
+                result_items = None
+            case _:
+                state, result, error = _PENDING_STATE, None, None
+                result_items = None
 
         orm = existing_call if existing_call is not None else ToolCallRow()
         orm.sequence_id = sequence_id

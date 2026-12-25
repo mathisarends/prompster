@@ -116,10 +116,11 @@ def _user_event(event: UserCurationEvent) -> UserEvent:
 def _transcript(entries: Sequence[object]) -> str | None:
     lines: list[str] = []
     for entry in entries:
-        if isinstance(entry, UserMessage) and entry.content.strip():
-            lines.append(f"User: {entry.content}")
-        elif isinstance(entry, AssistantMessage) and entry.content.strip():
-            lines.append(f"Assistant: {entry.content}")
+        match entry:
+            case UserMessage(content=content) if content.strip():
+                lines.append(f"User: {content}")
+            case AssistantMessage(content=content) if content.strip():
+                lines.append(f"Assistant: {content}")
     if not lines:
         return None
     return "\n".join(

@@ -62,17 +62,18 @@ def to_session_stream_event(  # noqa: C901, PLR0911, PLR0912 -- one case per eve
     match event:
         case Snapshot():
             entries = [to_entry_response(entry) for entry in event.session.entries]
+            playlist = (
+                _to_playlist_payload(event.session.playlist)
+                if event.session.playlist is not None
+                else None
+            )
             return SessionSnapshotEvent(
                 session=SessionSnapshotPayload(
                     id=event.session.id,
                     title=event.session.title,
                     created_at=event.session.created_at,
                     entries=entries,
-                    playlist=(
-                        _to_playlist_payload(event.session.playlist)
-                        if event.session.playlist is not None
-                        else None
-                    ),
+                    playlist=playlist,
                 )
             )
 

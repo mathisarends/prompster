@@ -104,6 +104,7 @@ class _ResolvedToolCall:
     items: tuple[ToolResultItem, ...] = field(default_factory=tuple)
 
 
+# smelt: ignore-next[modeling/missing-dataclass-option] -- runner events update it
 @dataclass(slots=True)
 class _AgentRunState:
     current_assistant_message: AssistantMessage | None = None
