@@ -38,18 +38,6 @@ class InputImage:
         return f"data:{self.media_type};base64,{encoded}"
 
 
-def render_user_text(text: str, curation_events: Sequence[UserEvent] = ()) -> str:
-    if not curation_events:
-        return text
-    lines = [
-        "<user_events>",
-        *(_render_event(event) for event in curation_events),
-        "</user_events>",
-    ]
-    block = "\n".join(lines)
-    return f"{block}\n\n{text}" if text else block
-
-
 def user_input(
     text: str,
     *,
@@ -64,6 +52,18 @@ def user_input(
         *(ImagePart(image.data_url) for image in images),
     )
     return UserMessage(parts, origin=InputOrigin.USER)
+
+
+def render_user_text(text: str, curation_events: Sequence[UserEvent] = ()) -> str:
+    if not curation_events:
+        return text
+    lines = [
+        "<user_events>",
+        *(_render_event(event) for event in curation_events),
+        "</user_events>",
+    ]
+    block = "\n".join(lines)
+    return f"{block}\n\n{text}" if text else block
 
 
 def _render_event(event: UserEvent) -> str:

@@ -57,22 +57,6 @@ class SpotifySearchCache:
 
             return latest_cache_key != cache_key
 
-    async def get_cached_result(
-        self,
-        *,
-        cache_key: str,
-    ) -> SearchResult | None:
-        async with self._lock:
-            entry = self._cache.get(cache_key)
-            if entry is None:
-                return None
-
-            if entry.expires_at <= self._clock():
-                self._cache.pop(cache_key, None)
-                return None
-
-            return entry.result
-
     async def run_with_cache(
         self,
         *,
@@ -111,6 +95,22 @@ class SpotifySearchCache:
                     self._inflight.pop(cache_key, None)
 
         return result
+
+    async def get_cached_result(
+        self,
+        *,
+        cache_key: str,
+    ) -> SearchResult | None:
+        async with self._lock:
+            entry = self._cache.get(cache_key)
+            if entry is None:
+                return None
+
+            if entry.expires_at <= self._clock():
+                self._cache.pop(cache_key, None)
+                return None
+
+            return entry.result
 
     def _prune_cache(self) -> None:
         now = self._clock()
