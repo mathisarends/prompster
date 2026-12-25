@@ -57,7 +57,7 @@ def _render_deck(
         workspace = Path(directory)
         songs = []
         for index, card in enumerate(cards):
-            song = _write_card_assets(workspace, index, card, covers[index])
+            song = _write_card_assets(workspace, index, card, cover=covers[index])
             songs.append(song)
 
         deck_typ = workspace / "deck.typ"
@@ -78,6 +78,7 @@ def _write_card_assets(
     workspace: Path,
     index: int,
     card: DeckCard,
+    *,
     cover: CoverArt | None,
 ) -> _CardAssets:
     qr_file = f"qr_{index}.svg"

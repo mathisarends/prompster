@@ -92,8 +92,8 @@ class SessionProvider(Provider):
         llm: Model,
         chat_models: ChatModels,
         spotify: SpotifyClient,
-        input_builder: BuildAgentInput,
         *,
+        input_builder: BuildAgentInput,
         load_checkpoint: Scoped[LoadAgentCheckpoint],
         save_checkpoint: Scoped[SaveAgentCheckpoint],
         llm_registry: LLMRegistry,
@@ -168,6 +168,7 @@ class SessionProvider(Provider):
         sessions: ServiceScope[SessionRepository],
         runner: Runner,
         active_runs: ActiveRuns,
+        *,
         message_attachment_store: MessageAttachmentStore,
         title_generator: TitleGenerator,
     ) -> Conversation:
@@ -211,6 +212,7 @@ class SessionProvider(Provider):
         sessions: ServiceScope[SessionRepository],
         users: ServiceScope[UserRepository],
         metadata_generator: PlaylistMetadataGenerator,
+        *,
         spotify_playlist_creator: SpotifyPlaylistCreator,
         get_spotify_access_token: Scoped[GetSpotifyAccessToken],
     ) -> SpotifyExport:

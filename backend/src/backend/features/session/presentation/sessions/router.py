@@ -44,6 +44,7 @@ async def list_sessions(
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
     q: str | None = Query(default=None, min_length=1, max_length=120),
+    *,
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> SessionSummaryListResponse:
@@ -81,6 +82,7 @@ async def get_session_by_id(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
+    *,
     resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
     session = await service.get_by_id(
@@ -95,6 +97,7 @@ async def submit_onboarding_answer(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     body: SubmitOnboardingAnswerRequest,
+    *,
     service: Inject[Conversation],
     resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
@@ -113,6 +116,7 @@ async def update_session(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     body: SessionUpdateRequest,
+    *,
     service: Inject[Sessions],
     resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
@@ -129,6 +133,7 @@ async def star_session(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
+    *,
     resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
     session = await service.star(
@@ -143,6 +148,7 @@ async def unstar_session(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
+    *,
     resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:
     session = await service.unstar(
@@ -176,6 +182,7 @@ async def restore_session_user_curation_event(
     session_id: UUID,
     event_id: UUID,
     current_user: Inject[AuthenticatedUser],
+    *,
     service: Inject[Sessions],
     resolve_image_urls: Inject[ResolveImageUrls],
 ) -> SessionResponse:

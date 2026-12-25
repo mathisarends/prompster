@@ -102,6 +102,7 @@ class OAuthConnectionsProvider(Provider):
         jwt_settings: JwtSettings,
         spotify_auth_settings: SpotifyAuthSettings,
         oauth_state_settings: OAuthStateSettings,
+        *,
         env_config: EnvSettings,
     ) -> SpotifyOAuthStateCookies:
         return SpotifyOAuthStateCookies(

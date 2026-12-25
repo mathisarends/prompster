@@ -248,9 +248,9 @@ class Session(Aggregate):
         title: str,
         artist: str,
         year: int,
+        *,
         spotify_uri: str | None = None,
         cover_url: str | None = None,
-        *,
         record_user_curation_event: bool = True,
     ) -> PlaylistTrack:
         if self._playlist is None:

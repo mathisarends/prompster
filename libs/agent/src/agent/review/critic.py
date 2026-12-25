@@ -114,7 +114,7 @@ class DeckCritic:
             )
 
         result = await self._agent.run(
-            _prompt(deck.tracks, metrics, concerns, brief), output=DeckCritique
+            _prompt(deck.tracks, metrics, concerns, brief=brief), output=DeckCritique
         )
         return DeckReview(
             content=_render_critique(metrics, concerns, result.output),
@@ -205,6 +205,7 @@ def _prompt(
     tracks: Sequence[DeckTrack],
     metrics: DeckReviewMetrics,
     concerns: list[str],
+    *,
     brief: str,
 ) -> str:
     metric_lines = [

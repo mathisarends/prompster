@@ -39,6 +39,7 @@ async def add_session_playlist_track(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     body: AddPlaylistTrackRequest,
+    *,
     service: Inject[Sessions],
 ) -> PlaylistTrackResponse:
     track = await service.add_track(
@@ -68,6 +69,7 @@ async def add_session_spotify_playlist_track(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     body: AddSpotifyPlaylistTrackRequest,
+    *,
     add_spotify_track: Inject[AddSpotifyTrack],
 ) -> PlaylistTrackResponse:
     track = await add_spotify_track(
@@ -86,6 +88,7 @@ async def remove_session_playlist_track(
     session_id: UUID,
     track_id: UUID,
     current_user: Inject[AuthenticatedUser],
+    *,
     service: Inject[Sessions],
 ) -> None:
     await service.remove_track(
@@ -108,6 +111,7 @@ async def export_session_playlist(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     export_playlist_pdf: Inject[ExportPlaylistPdf],
+    *,
     pages: int | None = Query(default=None, ge=1, le=100),
 ) -> Response:
     pdf = await export_playlist_pdf(

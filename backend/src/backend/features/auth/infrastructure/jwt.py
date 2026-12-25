@@ -58,6 +58,7 @@ class JwtTokenIssuer(TokenIssuer):
         user_id: UUID,
         iat: datetime,
         exp: datetime,
+        *,
         token_type: TokenType,
     ) -> str:
         return jwt.encode(
