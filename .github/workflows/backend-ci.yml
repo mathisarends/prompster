@@ -69,16 +69,11 @@ jobs:
       - name: Set up Python
         run: uv python install
 
-      - name: Check architecture and conventions
-        run: uvx --python 3.14 --from smelt-cli==0.34.0 smelt check --strict-coverage --fail-on warning --format github
-
-      - name: Check import grouping, redefinitions and blind excepts
-        run: >-
-          uvx --from ruff==0.11.10 ruff check --select I,F811,BLE001
-          backend/src backend/tests libs/agent/src libs/agent/tests libs/deck_pdf/src libs/deck_pdf/tests
-
       - name: Install dependencies
-        run: uv sync --all-packages --dev
+        run: uv sync --locked --all-packages --dev
+
+      - name: Check policy, lint, formatting and architecture
+        run: uv run --frozen smelt verify --format github
 
       - name: Run backend tests
         working-directory: backend

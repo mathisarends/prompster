@@ -3,18 +3,18 @@ architecture:
     model:
       modules: [deck_pdf.card, deck_pdf.cover.palette]
       may_depend_on: []
+      third_party: {allow: [PIL]}
     covers:
       modules: [deck_pdf.cover.art]
       may_depend_on: [model]
+      third_party: {allow: [PIL, httpx]}
     rendering:
       modules: [deck_pdf.renderer]
       may_depend_on: [model, covers]
+      third_party: {allow: [qrcode, typst]}
   packages:
     deck-pdf-api:
       match: deck_pdf
       public: ['.']
       min_importers_to_export: 3
       test_access: mirrored
-rules:
-  api/missing-facade-export: error
-debt: .smelt/debt.json

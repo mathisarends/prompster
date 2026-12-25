@@ -1,21 +1,16 @@
 repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.11.10
-    hooks:
-      - id: ruff-check
-        types_or: [python, pyi]
-        files: ^(?:backend|libs/agent|libs/deck_pdf)/(?:src|tests)/
-        args: [--select, 'I,F811,BLE001']
-      - id: ruff-format
-        types_or: [python, pyi]
   - repo: local
     hooks:
-      - id: smelt-staged
-        name: smelt
-        entry: smelt check --staged --strict-coverage --fail-on warning
-        language: python
-        language_version: "3.14"
-        additional_dependencies: [smelt-cli==0.34.0]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --frozen ruff format --force-exclude
+        language: system
+        types_or: [python, pyi, markdown]
+        require_serial: true
+      - id: smelt-verify
+        name: smelt verify
+        entry: uv run --frozen smelt verify
+        language: system
         pass_filenames: false
         always_run: true
         require_serial: true

@@ -1,11 +1,11 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.34.0/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.36.0/docs/schema/smelt.schema.json
 # Shared policy for the uv workspace. Member architectures live in
 # backend/smelt.yml, libs/agent/smelt.yml and libs/deck_pdf/smelt.yml.
 #
-# Smelt is pinned in .pre-commit-config.yaml and .github/workflows/backend-ci.yml.
-# Smelt runs in an isolated tool environment to keep lint dependencies outside
-# the application lockfile. Update both pins and the schema URLs together.
-version: 4
+# .smelt/base.yml holds the shared Smelt Policy. This file adds what only this
+# project knows and where it deviates. `smelt policy sync` updates the copies.
+version: 5
+extends: [.smelt/base.yml]
 
 project:
   workspace: uv
@@ -16,11 +16,9 @@ project:
 
 architecture:
   import_graph:
-    cycles: [features, layers, siblings, modules]
+    cycles: {extend: [features, layers, siblings]}
   members:
     backend: {may_depend_on: [libs/agent, libs/deck_pdf]}
-    libs/agent: {may_depend_on: []}
-    libs/deck_pdf: {may_depend_on: []}
   # Each SDK has an owner. Other modules use the port or type the owner offers.
   importers:
     cryptography:
@@ -68,24 +66,13 @@ architecture:
       reason: The model registry is the only YAML file the app reads.
 
 style:
-  # Names, types and tests carry the meaning. The reasons behind a design live
-  # in the README of each package.
-  comments: forbid
-  docstrings: interfaces
   # The docstring of a tool is the description the model reads.
   docstring_readers: [harnessed.tool]
-  module_docstrings: forbid
-  imports: absolute
-  reexports: all
-  ordering:
-    constants_exempt: true
+  imports: {style: absolute}
   future_annotations: forbid
-  private_modules: forbid
-  dataclass_options: [slots]
-  str_enum_values: explicit
-  type_dispatch: {style: match, min_branches: 3}
-  forbidden_names: [utils, helpers, common, misc, manager, managers]
+  forbidden_names: {extend: [manager, managers]}
   file_naming: {compose_basename: compose}
+
 docs:
   # Human documentation. Agent skills are installed by their tools and prompts
   # under libs/agent/src are read by the model.
@@ -109,179 +96,22 @@ tests:
   layout: mirror
   mirror: '{root}/{path}/test_{module}.py'
   forbidden_mock_paths: ['**/tests/**/domain/**']
+
 rules:
-  # Architecture: boundaries are hard errors.
-  architecture/forbidden-layer-dependency: error
-  architecture/cross-feature-import: error
-  architecture/import-cycle: error
-  architecture/forbidden-importer: error
-  architecture/shared-imports-feature: error
-  architecture/composition-root-leak: error
-  api/forbidden-module-import: error
-  api/missing-required-module: error
-  architecture/member-boundary: error
-  architecture/undeclared-member-dependency: error
-  architecture/unclassified-module: error
-  architecture/uncovered-source: error
-  meta/unused-allowance: error
-
-  # Imports and package APIs.
-  layout/import-style-convention: error
-  api/prefer-facade-import: error
-  api/excess-package-import-paths: error
-  complexity/excess-module-imports: error
-
-  # Module layout.
-  layout/definition-order: error
-  layout/misplaced-private-constant: error
-  layout/misplaced-module-logger: error
-  layout/misplaced-static-helper: error
-  layout/module-name-convention: error
-  layout/file-name-convention: error
-  api/reexport-only-module: error
-  layout/forbidden-comment: error
-  layout/forbidden-docstring: error
-  layout/module-docstring-convention: error
-  layout/redundant-comment: on
-  layout/duplicate-module-prefix: error
-  layout/excess-module-name-parts: error
-  layout/workspace-layout-convention: on
-
-  # Visibility.
-  api/misplaced-dunder-all: error
-  visibility/foreign-private-access: error
-  visibility/prefer-private-symbol: error
-  visibility/redundant-private-delegate: error
-  complexity/excess-private-definitions: error
-  api/reexport-convention: error
-  api/deep-reexport: error
-  api/foreign-reexport: error
-
-  # Modeling.
-  modeling/mutable-field-in-frozen-dataclass: error
-  modeling/implicit-duration-unit: error
-  modeling/duplicate-class-name: error
-  modeling/missing-dataclass-option: error
-  modeling/redundant-str-enum-value: error
-  modeling/forbidden-class-affix: error
-  modeling/prefer-str-enum-discriminator: error
-  modeling/str-enum-value-convention: error
-  modeling/dataclass-field-mutation: error
-  modeling/parallel-record-fields: error
-  modeling/prefer-error-name: error
-  modeling/excess-literal-key-lookups: error
-  modeling/parallel-mapping-fields: error
-  modeling/prefer-str-enum-alias: error
-  modeling/prefer-str-enum-dispatch: error
-  modeling/duplicate-str-enum: error
-  modeling/mutually-exclusive-boolean-parameters: error
-
-  # Typing and security.
-  pydantic/prefer-secret-type: error
-  pydantic/type-adapter-naming-convention: error
-  pydantic/mutable-field-in-frozen-model: error
-  pydantic/prefer-copy-replace: error
-  idioms/fallback-on-falsy-value: error
-  typing/deprecated-async-contextmanager-return: error
-  typing/forbidden-future-annotations: error
-  typing/duplicate-literal-type: error
-  typing/duplicate-annotated-type: error
-  typing/implicit-keyword-contract: error
-  modeling/anonymous-tuple-record: error
-  typing/prefer-inline-type-parameters: error
-  typing/prefer-unquoted-annotations: error
-  modeling/anonymous-dict-return: error
-  typing/literal-duplicates-enum: error
-  typing/prefer-named-mapping-key: error
-  typing/prefer-narrow-string-parameter: error
-  typing/prefer-self-return: error
-  typing/redundant-optional-collection: error
-  typing/untyped-dict-field: error
-  typing/untyped-dict-return: error
-
-  # Complexity. Constructors may normalize several optional collaborators.
-  complexity/excess-positional-parameters: error
-  complexity/duplicate-function: error
-  complexity/forbidden-nested-conditional: error
-  complexity/excess-comprehension-steps: error
-  complexity/excess-constructor-decisions: {severity: error, max: 5}
-  complexity/inline-constructor-receiver: error
-  complexity/inline-call-argument: error
-  complexity/duplicate-parameter-group: on
-  complexity/unused-definition: error
-  complexity/excess-boolean-nesting: error
-  complexity/excess-boolean-terms: error
-  complexity/repeated-numeric-factor: error
-  complexity/forbidden-generator-unpacking: error
-
-  # Idioms.
-  idioms/forbidden-broad-suppress: error
-  idioms/duplicate-narrowing-assert: error
-  idioms/bundled-instance-assignment: error
-  idioms/prefer-match-type-dispatch: error
-  idioms/redundant-name-alias: error
-  idioms/loop-invariant-collection: error
-  idioms/redundant-getattr: on
-  idioms/conditional-dict-unpacking: error
-  idioms/inline-dict-lookup: error
-  idioms/prefer-explicit-else: error
-
-  # Test quality.
-  tests/misplaced-test: error
-  tests/private-access: error
-  tests/stubbed-subject: error
-  tests/echoed-expectation: error
-  tests/duplicate-test-double: error
-  tests/string-patch-target: error
-  tests/forbidden-mock: error
-  tests/forbidden-test-import: error
-  tests/excess-patches: {severity: error, max: 3}
-  tests/missing-outcome-check: error
-  tests/vacuous-assertion: error
-  tests/unbounded-wait: error
-  tests/missing-await-assertion: error
-  tests/independent-case-loop: error
-  tests/nondeterministic-data: error
-  tests/missing-mock-spec: error
-  tests/fixture-shadowing: error
-  tests/parameter-dependent-branch: error
-  tests/inline-cleanup: error
-  tests/bundled-exception-cases: error
-  tests/elapsed-time-assertion: error
-  tests/missing-case-id: error
-  tests/opaque-assertion: error
-  tests/redundant-parametrization: error
-  tests/real-time-wait: error
-  tests/missing-skip-reason: on
-
-  # Documentation: every covered page has a word budget and short paragraphs.
-  docs/missing-document-budget: error
-  docs/excess-paragraph-words: {severity: error, max: 60}
-
-  # Type-checker and linter suppressions need a local reason.
-  meta/missing-tool-suppression-reason: on
-
-  # Rejected on purpose. Each of these would need filler code or mass exceptions.
-  # Builtin errors need an error-to-status design first, so they get their own change.
-  modeling/prefer-domain-exception: off
-  # Future annotations are already forbidden by typing/forbidden-future-annotations.
-  typing/redundant-future-annotations: off
-  # Contradicts layout/definition-order, which keeps the public API first.
-  layout/callee-before-caller: off
-  # Would turn descriptive names into many identical service.py and runner.py files.
-  layout/redundant-module-name: off
-  # Flags harmless reads of settings and SDK namespaces.
-  complexity/excess-attribute-depth: off
+  docs/missing-document-budget: on
+  docs/excess-paragraph-words: {max: 60}
   # Use __call__ for single-operation use cases and named methods for port contracts.
   idioms/prefer-callable-instance: off
-  # Would force restating docstrings on self-explanatory methods.
-  layout/missing-interface-docstring: off
-  # Pydantic settings cannot be autowired, so factories stay the single wiring style.
-  dishka/redundant-provider: off
+  # Flags harmless reads of settings and SDK namespaces.
+  complexity/excess-attribute-depth: off
   # Counts the fields of entities and Pydantic models, not injected collaborators.
   complexity/excess-constructor-parameters: off
+  # Pydantic settings cannot be autowired, so factories stay the single wiring style.
+  dishka/redundant-provider: off
   # Local development and tests rely on the defaults of the settings classes.
   pydantic/forbidden-settings-default: off
-  # The remaining TypedDicts describe mappings that callers and SDKs require.
-  pydantic/prefer-model: off
-debt: .smelt/debt.json
+
+ignore:
+  - rule: layout/file-name-convention
+    paths: [.agents/skills/**/agents/openai.yaml]
+    reason: Codex reads the skill metadata under this name.
