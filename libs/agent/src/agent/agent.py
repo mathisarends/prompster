@@ -208,8 +208,7 @@ class Agent:
                 DeckPlugin(self._store),
                 ReviewPlugin(self._store),
             ]
-        plugins_in_hook_order = [*capabilities, ProviderReplayGuard(), ReplyPlugin()]
-        return plugins_in_hook_order
+        return [*capabilities, ProviderReplayGuard(), ReplyPlugin()]
 
 
 def _tool_error_for_model(_call: ToolCall, error: Exception) -> str:

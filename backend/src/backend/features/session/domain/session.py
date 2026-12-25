@@ -269,7 +269,7 @@ class Session(Aggregate):
         return track
 
     def remove_track(
-        self, track_id: UUID, record_user_curation_event: bool = True
+        self, track_id: UUID, *, record_user_curation_event: bool = True
     ) -> None:
         if self._playlist is None:
             raise PlaylistTrackNotFoundError(f"Session {self.id} has no playlist.")
@@ -521,7 +521,8 @@ class Session(Aggregate):
             )
         if any(not question.is_answered for question in self._onboarding_questions):
             raise InvalidPhaseTransitionError(
-                f"Cannot advance session {self.id} while onboarding questions are unanswered."
+                f"Cannot advance session {self.id} "
+                "while onboarding questions are unanswered."
             )
         self._reconstruct_onboarding_history()
         self._phase = Phase.BUILD

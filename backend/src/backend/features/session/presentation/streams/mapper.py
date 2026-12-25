@@ -56,7 +56,9 @@ from backend.features.session.presentation.streams.events import (
 )
 
 
-def to_session_stream_event(event: Event) -> SessionStreamEvent:
+def to_session_stream_event(  # noqa: C901, PLR0911, PLR0912 -- one case per event
+    event: Event,
+) -> SessionStreamEvent:
     match event:
         case Snapshot():
             entries = [to_entry_response(entry) for entry in event.session.entries]

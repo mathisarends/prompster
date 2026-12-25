@@ -51,10 +51,11 @@ class GoogleOAuthClient(GoogleOAuthProvider):
             raise ValueError("Google redirect URI is not configured")
 
     async def _exchange_code_for_access_token(self, *, authorization_code: str) -> str:
+        client_secret = self._google_auth_settings.client_secret.get_secret_value()
         payload = {
             "code": authorization_code,
             "client_id": self._google_auth_settings.client_id,
-            "client_secret": self._google_auth_settings.client_secret.get_secret_value(),
+            "client_secret": client_secret,
             "redirect_uri": self._google_auth_settings.redirect_uri,
             "grant_type": "authorization_code",
         }

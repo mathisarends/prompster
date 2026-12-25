@@ -50,13 +50,18 @@ _FAILED_STATE = "failed"
 
 class OrmMapper:
     def to_domain(self, orm: SessionRow) -> Session:
-        entries: list[tuple[int, Entry]] = []
-        for row in orm.user_messages:
-            entries.append((row.position, self._to_domain_user_message(row)))
-        for row in orm.assistant_messages:
-            entries.append((row.position, self._to_domain_assistant_message(row)))
-        for row in orm.tool_call_sequences:
-            entries.append((row.position, self._to_domain_tool_call_sequence(row)))
+        entries: list[tuple[int, Entry]] = [
+            (row.position, self._to_domain_user_message(row))
+            for row in orm.user_messages
+        ]
+        entries.extend(
+            (row.position, self._to_domain_assistant_message(row))
+            for row in orm.assistant_messages
+        )
+        entries.extend(
+            (row.position, self._to_domain_tool_call_sequence(row))
+            for row in orm.tool_call_sequences
+        )
         entries.sort(key=lambda item: item[0])
         user_curation_events = sorted(
             orm.user_curation_events,

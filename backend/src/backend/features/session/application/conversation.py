@@ -512,7 +512,7 @@ class Conversation:
                 if state.stopped:
                     return
 
-    def _handle_runner_event(
+    def _handle_runner_event(  # noqa: C901, PLR0911, PLR0912 -- one case per event
         self,
         *,
         event: RunnerEvent,

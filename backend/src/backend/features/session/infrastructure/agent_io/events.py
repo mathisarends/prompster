@@ -61,7 +61,9 @@ class AgentRunEventMapper:
         self._previews_of_running_calls: dict[str, list[ToolResultItem]] = {}
         self._status = RunStatus.RUNNING
 
-    def map(self, event: AgentEvent) -> list[RunnerEvent]:
+    def map(  # noqa: C901, PLR0911, PLR0912 -- one case per event
+        self, event: AgentEvent
+    ) -> list[RunnerEvent]:
         match event:
             case Text.DeltaEvent(text_part=part) if (
                 part and part.purpose is TextPurpose.PROGRESS
