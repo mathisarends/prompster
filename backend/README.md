@@ -229,7 +229,7 @@ session cookie once after a refused handshake, before any stream is opened.
 ### running
 
 ```bash
-uv run backend        # starts uvicorn on the configured port
+uv run --package backend uvicorn backend.main:app --port 8000
 ```
 
 Requires environment variables defined in settings modules (database URL, JWT secret, OAuth credentials, and S3 config).

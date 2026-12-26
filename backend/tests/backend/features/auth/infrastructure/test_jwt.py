@@ -13,6 +13,8 @@ from backend.shared.authentication import (
 )
 
 _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)
+_FAR_FUTURE = 4_102_444_800
+_SIGNING_SECRET = "test-signing-secret-with-at-least-32-bytes"
 
 
 class TestJwtTokenIssuer:
@@ -20,7 +22,7 @@ class TestJwtTokenIssuer:
     def _issuer() -> JwtTokenIssuer:
         return JwtTokenIssuer(
             JwtSettings(
-                jwt_secret="test-signing-secret-with-at-least-32-bytes",
+                jwt_secret=_SIGNING_SECRET,
                 jwt_access_token_expire_minutes=15,
                 jwt_refresh_token_expire_days=14,
                 _env_file=None,
@@ -59,7 +61,7 @@ class TestJwtTokenIssuer:
                 "exp": _TEST_TIME - timedelta(seconds=1),
                 "type": TokenType.ACCESS.value,
             },
-            "test-signing-secret-with-at-least-32-bytes",
+            _SIGNING_SECRET,
             algorithm="HS256",
         )
 
@@ -70,27 +72,44 @@ class TestJwtTokenIssuer:
             issuer.validate("not-a-jwt")
 
     @pytest.mark.parametrize(
-        ("payload", "message"),
+        "claims",
         [
-            ({"type": "access", "exp": 1}, "missing subject"),
-            (
-                {"type": "access", "sub": "not-a-uuid", "exp": 1},
-                "not a valid UUID",
+            pytest.param({"type": "access", "exp": _FAR_FUTURE}, id="missing-subject"),
+            pytest.param(
+                {"type": "access", "sub": "not-a-uuid", "exp": _FAR_FUTURE},
+                id="subject-is-no-uuid",
             ),
-            (
+            pytest.param(
+                {"type": "access", "sub": str(UUID(int=4))}, id="missing-expiry"
+            ),
+            pytest.param(
                 {"type": "access", "sub": str(UUID(int=4)), "exp": "tomorrow"},
-                "expiration claim is invalid",
+                id="expiry-is-no-timestamp",
+            ),
+            pytest.param(
+                {"type": "other", "sub": str(UUID(int=4)), "exp": _FAR_FUTURE},
+                id="unknown-type",
+            ),
+            pytest.param(
+                {"sub": str(UUID(int=4)), "exp": _FAR_FUTURE}, id="missing-type"
             ),
         ],
     )
-    def test_rejects_invalid_claims(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        payload: dict[str, str | int],
-        message: str,
+    def test_rejects_signed_token_with_invalid_claims(
+        self, claims: dict[str, str | int]
     ) -> None:
-        issuer = self._issuer()
-        monkeypatch.setattr(issuer, "_jwt_decode", lambda _token: payload)
+        token = jwt.encode(claims, _SIGNING_SECRET, algorithm="HS256")
 
-        with pytest.raises(SessionInvalidError, match=message):
-            issuer.validate("decoded-by-stub")
+        with pytest.raises(SessionInvalidError):
+            self._issuer().validate(token)
+
+    def test_reports_the_expiry_of_the_token(self) -> None:
+        token = jwt.encode(
+            {"type": "access", "sub": str(UUID(int=4)), "exp": _FAR_FUTURE},
+            _SIGNING_SECRET,
+            algorithm="HS256",
+        )
+
+        payload = self._issuer().validate(token)
+
+        assert payload.expires_at == datetime.fromtimestamp(_FAR_FUTURE, tz=UTC)

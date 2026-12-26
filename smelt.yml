@@ -69,6 +69,8 @@ style:
   # The docstring of a tool is the description the model reads.
   docstring_readers: [harnessed.tool]
   imports: {style: absolute}
+  # The client groups the Spotify API: client.playlists.create(...).
+  navigation: {namespace_types: [spotifyify.SpotifyClient]}
   future_annotations: forbid
   forbidden_names: {extend: [manager, managers]}
   file_naming: {compose_basename: compose}
@@ -100,13 +102,15 @@ tests:
 rules:
   docs/missing-document-budget: on
   docs/excess-paragraph-words: {max: 60}
-  # Use __call__ for single-operation use cases and named methods for port contracts.
-  idioms/prefer-callable-instance: off
-  # Flags harmless reads of settings and SDK namespaces.
-  complexity/excess-attribute-depth: off
-  # Counts the fields of entities and Pydantic models, not injected collaborators.
-  complexity/excess-constructor-parameters: off
-  # Pydantic settings cannot be autowired, so factories stay the single wiring style.
-  dishka/redundant-provider: off
   # Local development and tests rely on the defaults of the settings classes.
   pydantic/forbidden-settings-default: off
+
+ignore:
+  - rule: idioms/prefer-callable-instance
+    paths:
+      - backend/src/backend/features/session/infrastructure/agent_io/events.py
+      - libs/agent/src/agent/review/critic.py
+      - libs/deck_pdf/src/deck_pdf/renderer.py
+    reason: >-
+      Use cases are called directly. The mapper remembers earlier events, and the
+      libraries publish the critic and the renderer with a named method.

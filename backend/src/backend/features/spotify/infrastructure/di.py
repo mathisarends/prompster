@@ -19,6 +19,14 @@ from backend.features.spotify.infrastructure.search import SpotifyifySearch
 
 
 class SpotifyProvider(Provider):
+    spotify_search_gateway = provide(
+        SpotifyifySearch, provides=SpotifySearchGateway, scope=Scope.APP
+    )
+    spotify_search = provide(SpotifySearch, scope=Scope.APP)
+    spotify_playlist_creator = provide(
+        SpotifyifyPlaylistCreator, provides=SpotifyPlaylistCreator, scope=Scope.APP
+    )
+
     @provide(scope=Scope.APP)
     def spotify_credentials(self) -> SpotifyCredentials:
         return SpotifyCredentials()
@@ -40,28 +48,3 @@ class SpotifyProvider(Provider):
     @provide(scope=Scope.APP)
     def provide_spotify_search_cache(self) -> SpotifySearchCache:
         return SpotifySearchCache()
-
-    @provide(scope=Scope.APP)
-    def provide_spotify_search_gateway(
-        self,
-        spotify: SpotifyClient,
-        search_cache: SpotifySearchCache,
-    ) -> SpotifySearchGateway:
-        return SpotifyifySearch(
-            spotify=spotify,
-            search_cache=search_cache,
-        )
-
-    @provide(scope=Scope.APP)
-    def provide_spotify_search(
-        self,
-        gateway: SpotifySearchGateway,
-    ) -> SpotifySearch:
-        return SpotifySearch(gateway=gateway)
-
-    @provide(scope=Scope.APP)
-    def provide_spotify_playlist_creator(
-        self,
-        spotify: SpotifyClient,
-    ) -> SpotifyPlaylistCreator:
-        return SpotifyifyPlaylistCreator(spotify=spotify)

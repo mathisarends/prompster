@@ -1,5 +1,4 @@
 from dishka import Provider, Scope, provide
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.env import EnvSettings
 from backend.features.auth.application import SpotifyLoginProvider
@@ -30,6 +29,22 @@ from backend.features.oauth_connections.presentation.state_cookies import (
 
 
 class OAuthConnectionsProvider(Provider):
+    spotify_oauth_provider = provide(
+        SpotifyOAuthClient, provides=SpotifyOAuthProvider, scope=Scope.APP
+    )
+    connection_repository = provide(
+        SqlOAuthConnectionRepository,
+        provides=OAuthConnectionRepository,
+        scope=Scope.REQUEST,
+    )
+    oauth_connection_service = provide(
+        SpotifyOAuthConnectionService, scope=Scope.REQUEST
+    )
+    spotify_login_provider = provide(
+        SpotifyAccountLoginProvider, provides=SpotifyLoginProvider, scope=Scope.REQUEST
+    )
+    get_spotify_access_token = provide(GetSpotifyAccessToken, scope=Scope.REQUEST)
+
     @provide(scope=Scope.APP)
     def provide_spotify_auth_settings(
         self,
@@ -46,54 +61,6 @@ class OAuthConnectionsProvider(Provider):
     ) -> OAuthTokenCipher:
         return FernetOAuthTokenCipher(
             encryption_key=spotify_auth_settings.token_encryption_key.get_secret_value(),
-        )
-
-    @provide(scope=Scope.APP)
-    def provide_spotify_oauth_provider(
-        self,
-        spotify_auth_settings: SpotifyAuthSettings,
-    ) -> SpotifyOAuthProvider:
-        return SpotifyOAuthClient(settings=spotify_auth_settings)
-
-    @provide(scope=Scope.REQUEST)
-    def provide_connection_repository(
-        self,
-        session: AsyncSession,
-        cipher: OAuthTokenCipher,
-    ) -> OAuthConnectionRepository:
-        return SqlOAuthConnectionRepository(session=session, token_cipher=cipher)
-
-    @provide(scope=Scope.REQUEST)
-    def provide_oauth_connection_service(
-        self,
-        repo: OAuthConnectionRepository,
-        provider: SpotifyOAuthProvider,
-    ) -> SpotifyOAuthConnectionService:
-        return SpotifyOAuthConnectionService(
-            connection_repository=repo,
-            spotify_oauth_provider=provider,
-        )
-
-    @provide(scope=Scope.REQUEST)
-    def provide_spotify_login_provider(
-        self,
-        provider: SpotifyOAuthProvider,
-        connection_service: SpotifyOAuthConnectionService,
-    ) -> SpotifyLoginProvider:
-        return SpotifyAccountLoginProvider(
-            spotify_oauth_provider=provider,
-            connection_service=connection_service,
-        )
-
-    @provide(scope=Scope.REQUEST)
-    def provide_token_service(
-        self,
-        repo: OAuthConnectionRepository,
-        provider: SpotifyOAuthProvider,
-    ) -> GetSpotifyAccessToken:
-        return GetSpotifyAccessToken(
-            connection_repository=repo,
-            spotify_oauth_provider=provider,
         )
 
     @provide(scope=Scope.REQUEST)

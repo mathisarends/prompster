@@ -42,7 +42,7 @@ class PlaylistResults:
 class Spotify:
     def __init__(self, client: SpotifyClient | None = None) -> None:
         self._owns_client = client is None
-        self._client = (
+        self._client: SpotifyClient = (
             client
             if client is not None
             else SpotifyClient(scopes=[], cache_handler=MemoryCacheHandler())

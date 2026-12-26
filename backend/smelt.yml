@@ -2,7 +2,6 @@
 project:
   exclude:
     "migrations/**": Alembic revisions are immutable history and run outside the app.
-    "src/backend/__init__.py": Packaging placeholder for the console script entry point.
 
 architecture:
   features:
@@ -67,6 +66,11 @@ overrides:
   - match: backend.features.session.presentation.streams
     style:
       discriminator_name: type
+  - match: backend.features.*.domain
+    rules:
+      complexity/excess-constructor-parameters:
+        state: off
+        reason: Entities are restored from their stored fields, which are not collaborators.
 
 rules:
   fastapi-canon/redundant-channel-name: on
@@ -74,10 +78,8 @@ rules:
 
 ignore:
   - rule: pydantic/prefer-model
-    paths:
-      - src/backend/features/auth/infrastructure/jwt.py
-      - src/backend/features/session/infrastructure/orm.py
-    reason: PyJWT and the JSON column take plain mappings.
+    paths: [src/backend/features/session/infrastructure/orm.py]
+    reason: SQLAlchemy serializes the rows of the JSON column with json.dumps.
   - rule: typing/prefer-type-statement
     paths: [src/backend/features/session/presentation/schema.py]
     reason: A type statement would add a named schema to the published API contracts.
