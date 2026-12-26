@@ -69,6 +69,8 @@ style:
   # The docstring of a tool is the description the model reads.
   docstring_readers: [harnessed.tool]
   imports: {style: absolute}
+  # The client groups the Spotify API: client.playlists.create(...).
+  navigation: {namespace_types: [spotifyify.SpotifyClient]}
   future_annotations: forbid
   forbidden_names: {extend: [manager, managers]}
   file_naming: {compose_basename: compose}
@@ -102,8 +104,6 @@ rules:
   docs/excess-paragraph-words: {max: 60}
   # Use __call__ for single-operation use cases and named methods for port contracts.
   idioms/prefer-callable-instance: off
-  # Flags harmless reads of settings and SDK namespaces.
-  complexity/excess-attribute-depth: off
   # Counts the fields of entities and Pydantic models, not injected collaborators.
   complexity/excess-constructor-parameters: off
   # Local development and tests rely on the defaults of the settings classes.

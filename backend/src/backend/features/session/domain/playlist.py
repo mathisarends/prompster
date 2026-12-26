@@ -1,7 +1,9 @@
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from typing import Self
 from uuid import UUID, uuid4
 
+from backend.features.session.domain.errors import PlaylistTrackNotFoundError
 from backend.shared.ddd import Entity
 
 _MIN_TRACK_YEAR = 1900
@@ -122,4 +124,24 @@ class Playlist(Entity):
             tracks=tracks,
             name=name,
             spotify_playlist_id=spotify_playlist_id,
+        )
+
+    def add(self, tracks: Iterable[PlaylistTrack]) -> None:
+        self.tracks.extend(tracks)
+
+    def require_track(self, track_id: UUID) -> PlaylistTrack:
+        return self.tracks[self._position_of(track_id)]
+
+    def remove(self, track_id: UUID) -> PlaylistTrack:
+        return self.tracks.pop(self._position_of(track_id))
+
+    def replace(self, track_id: UUID, track: PlaylistTrack) -> None:
+        self.tracks[self._position_of(track_id)] = track
+
+    def _position_of(self, track_id: UUID) -> int:
+        for position, track in enumerate(self.tracks):
+            if track.id == track_id:
+                return position
+        raise PlaylistTrackNotFoundError(
+            f"Track {track_id} not found in playlist {self.id}."
         )

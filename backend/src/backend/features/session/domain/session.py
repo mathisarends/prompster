@@ -237,11 +237,9 @@ class Session(Aggregate):
         return self._playlist
 
     def add_tracks(self, tracks: list[PlaylistTrack]) -> Playlist:
-        if self._playlist is None:
-            self._playlist = Playlist.create(tracks=[])
-        self._assert_track_limit(total_tracks=len(self._playlist.tracks) + len(tracks))
-        self._playlist.tracks.extend(tracks)
-        return self._playlist
+        playlist = self._playlist_with_room_for(len(tracks))
+        playlist.add(tracks)
+        return playlist
 
     def add_track(
         self,
@@ -253,9 +251,7 @@ class Session(Aggregate):
         cover_url: str | None = None,
         record_user_curation_event: bool = True,
     ) -> PlaylistTrack:
-        if self._playlist is None:
-            self._playlist = Playlist.create(tracks=[])
-        self._assert_track_limit(total_tracks=len(self._playlist.tracks) + 1)
+        playlist = self._playlist_with_room_for(1)
         track = PlaylistTrack.create(
             title=title,
             artist=artist,
@@ -263,7 +259,7 @@ class Session(Aggregate):
             spotify_uri=spotify_uri,
             cover_url=cover_url,
         )
-        self._playlist.tracks.append(track)
+        playlist.add([track])
         if record_user_curation_event:
             self._record_user_curation_event(UserCurationEventType.TRACK_ADDED, track)
         return track
@@ -271,34 +267,17 @@ class Session(Aggregate):
     def remove_track(
         self, track_id: UUID, *, record_user_curation_event: bool = True
     ) -> None:
-        if self._playlist is None:
-            raise PlaylistTrackNotFoundError(f"Session {self.id} has no playlist.")
-        for index, track in enumerate(self._playlist.tracks):
-            if track.id == track_id:
-                self._playlist.tracks.pop(index)
-                if record_user_curation_event:
-                    self._record_user_curation_event(
-                        UserCurationEventType.TRACK_REMOVED,
-                        track,
-                    )
-                return
-        raise PlaylistTrackNotFoundError(
-            f"Track {track_id} not found in playlist {self._playlist.id}."
-        )
+        track = self._require_playlist().remove(track_id)
+        if record_user_curation_event:
+            self._record_user_curation_event(UserCurationEventType.TRACK_REMOVED, track)
 
     def replace_track(self, track_id: UUID, track: PlaylistTrack) -> Playlist:
-        if self._playlist is None:
-            raise PlaylistTrackNotFoundError(f"Session {self.id} has no playlist.")
-        for index, existing_track in enumerate(self._playlist.tracks):
-            if existing_track.id == track_id:
-                self._playlist.tracks[index] = track
-                return self._playlist
-        raise PlaylistTrackNotFoundError(
-            f"Track {track_id} not found in playlist {self._playlist.id}."
-        )
+        playlist = self._require_playlist()
+        playlist.replace(track_id, track)
+        return playlist
 
     def require_track(self, track_id: UUID) -> PlaylistTrack:
-        return self._require_track(track_id)
+        return self._require_playlist().require_track(track_id)
 
     def restore_user_curation_event(self, event_id: UUID) -> None:
         event = self._require_unconsumed_user_curation_event(event_id)
@@ -634,15 +613,17 @@ class Session(Aggregate):
             return False
         return all(call.function.is_onboarding_question for call in entry.calls)
 
-    def _require_track(self, track_id: UUID) -> PlaylistTrack:
+    def _require_playlist(self) -> Playlist:
         if self._playlist is None:
             raise PlaylistTrackNotFoundError(f"Session {self.id} has no playlist.")
-        for track in self._playlist.tracks:
-            if track.id == track_id:
-                return track
-        raise PlaylistTrackNotFoundError(
-            f"Track {track_id} not found in playlist {self._playlist.id}."
-        )
+        return self._playlist
+
+    def _playlist_with_room_for(self, track_count: int) -> Playlist:
+        if self._playlist is None:
+            self._playlist = Playlist.create(tracks=[])
+        total_tracks = len(self._playlist.tracks) + track_count
+        self._assert_track_limit(total_tracks=total_tracks)
+        return self._playlist
 
     def _require_unconsumed_user_curation_event(
         self, event_id: UUID
@@ -669,9 +650,7 @@ class Session(Aggregate):
             return
 
     def _restore_removed_track(self, event: UserCurationEvent) -> PlaylistTrack:
-        if self._playlist is None:
-            self._playlist = Playlist.create(tracks=[])
-        self._assert_track_limit(total_tracks=len(self._playlist.tracks) + 1)
+        playlist = self._playlist_with_room_for(1)
         if event.track_year is None:
             raise UserCurationEventMissingTrackYearError(
                 f"User curation event {event.id} cannot restore track "
@@ -686,7 +665,7 @@ class Session(Aggregate):
             spotify_uri=event.track_spotify_uri,
             cover_url=event.track_cover_url,
         )
-        self._playlist.tracks.append(track)
+        playlist.add([track])
         return track
 
     def _validate_stored_playlist(self) -> None:
