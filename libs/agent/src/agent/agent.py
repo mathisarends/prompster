@@ -5,19 +5,17 @@ from pathlib import Path
 from typing import Self
 
 from harnessed import (
-    Approvals,
+    Agent as HarnessedAgent,
     Compaction,
     Context,
     FinalStepPolicy,
-    Harness,
+    Limits,
     Plugin,
     ReActLoop,
     Session as HarnessedSession,
     SessionStatus,
-    StepLimit,
-    SystemPrompt,
-    TokenEstimates,
 )
+from harnessed.context import at_ratio
 from harnessed.models import ToolCall, UserMessage
 from harnessed.models.pydantic_ai import PydanticAIModel
 from pydantic_ai.models import Model
@@ -28,9 +26,9 @@ from agent.conversation import (
     CheckpointStore,
     CommitSink,
     InputImage,
-    ProviderReplayGuard,
     ReplyPlugin,
     UserEvent,
+    WithoutSkillTools,
     user_input,
 )
 from agent.deck import Deck, DeckPlugin, DeckStore
@@ -86,28 +84,26 @@ class Agent:
             if max_input_tokens is not None
             else _DEFAULT_CONTEXT_WINDOW
         )
-        self._harness = Harness(
-            PydanticAIModel(llm, context_window=context_window),
-            SystemPrompt(read_prompt(_INSTRUCTIONS)),
-            Approvals(),
-            TokenEstimates(),
-            Context(
+        self._agent = HarnessedAgent(
+            model=PydanticAIModel(llm, context_window=context_window),
+            instructions=read_prompt(_INSTRUCTIONS),
+            context=Context(
                 max_tool_output_chars=_MAX_TOOL_OUTPUT_CHARS,
                 compaction=Compaction(
-                    at=compaction_threshold,
+                    trigger=at_ratio(compaction_threshold),
                     prompt=read_prompt(_COMPACTION_PROMPT),
                     keep_last_steps=_COMPACTION_KEEP_LAST_STEPS,
                 ),
             ),
-            ReActLoop(
+            loop=ReActLoop(
                 tool_timeout_seconds=_TOOL_TIMEOUT_SECONDS,
                 max_parallel_tools=_MAX_PARALLEL_TOOLS,
                 error_formatter=_tool_error_for_model,
             ),
-            StepLimit(
+            limits=Limits(
                 max_steps=_MAX_STEPS[phase], final_step=FinalStepPolicy.SUMMARIZE
             ),
-            *self._plugins_of_phase(),
+            plugins=self._plugins_of_phase(),
         )
         self._exit_stack = AsyncExitStack()
         self._session: HarnessedSession | None = None
@@ -172,28 +168,20 @@ class Agent:
     async def _open(self) -> None:
         stack = self._exit_stack
         await stack.enter_async_context(self._spotify)
-        store = (
-            CheckpointStore(self._on_commit, self._checkpoint)
-            if self._on_commit is not None
-            else None
-        )
-        reopened_session_id = store.session_id if store else None
-        seed_of_new_session = (
-            self._checkpoint.restore()
-            if self._checkpoint and reopened_session_id is None
-            else None
-        )
+        checkpoint = self._checkpoint
+        needs_import = checkpoint is not None and not checkpoint.can_reopen
+        reopened_session_id = checkpoint.session_id if checkpoint else None
         self._session = session = await stack.enter_async_context(
-            self._harness.session(
-                state=seed_of_new_session,
+            self._agent.session(
+                state=checkpoint.imported_state() if needs_import else None,
                 id=self._session_id or reopened_session_id,
-                store=store,
+                store=CheckpointStore(self._on_commit, checkpoint),
             )
         )
-        turn_was_left_paused = session.status is SessionStatus.PAUSED
-        if turn_was_left_paused:
-            await session.stop()
-        elif self._checkpoint is None and self._fallback_transcript:
+        turn_was_interrupted = session.status is SessionStatus.PAUSED
+        if turn_was_interrupted:
+            await session.abort()
+        elif checkpoint is None and self._fallback_transcript:
             await session.append_message(UserMessage(self._fallback_transcript))
 
     def _plugins_of_phase(self) -> list[Plugin]:
@@ -206,7 +194,7 @@ class Agent:
                 DeckPlugin(self._store),
                 ReviewPlugin(self._store),
             ]
-        return [*capabilities, ProviderReplayGuard(), ReplyPlugin()]
+        return [*capabilities, WithoutSkillTools(), ReplyPlugin()]
 
 
 def _tool_error_for_model(_call: ToolCall, error: Exception) -> str:

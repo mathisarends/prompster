@@ -1,7 +1,7 @@
 from enum import StrEnum
 
 from harnessed import Plugin, event, hook, needs
-from harnessed.events import Message, TransientEvent
+from harnessed.events import AssistantMessageEvent, TransientEvent
 from harnessed.sessions import SessionContext
 
 
@@ -20,8 +20,8 @@ class ReplyPlugin(Plugin):
     emits = (AssistantRepliedEvent,)
     session = needs(SessionContext)
 
-    @hook(Message.AssistantEvent)
-    async def publish_reply(self, event: Message.AssistantEvent) -> None:
+    @hook(AssistantMessageEvent)
+    async def publish_reply(self, event: AssistantMessageEvent) -> None:
         message = event.message
         if event.interrupted or not (text := message.answer_text):
             return

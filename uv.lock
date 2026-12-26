@@ -36,7 +36,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "harnessed", extras = ["openai"], specifier = "==0.37.0" },
+    { name = "harnessed", extras = ["openai"], specifier = "==0.40.0" },
     { name = "pydantic", specifier = ">=2.13.4" },
     { name = "pydantic-ai-slim", extras = ["openai"], specifier = ">=2.71.0" },
     { name = "pydantic-settings", specifier = ">=2.14.1" },
@@ -184,7 +184,7 @@ requires-dist = [
     { name = "dishka", specifier = ">=1.10.1" },
     { name = "fastapi", specifier = ">=0.165.0" },
     { name = "fastapi-canon", extras = ["migrations", "postgres", "settings"], specifier = "==0.47.0" },
-    { name = "harnessed", extras = ["openai"], specifier = "==0.37.0" },
+    { name = "harnessed", extras = ["openai"], specifier = "==0.40.0" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "obstore", specifier = ">=0.11.1" },
     { name = "pydantic", specifier = ">=2.13.4" },
@@ -642,19 +642,19 @@ wheels = [
 
 [[package]]
 name = "harnessed"
-version = "0.37.0"
+version = "0.40.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/bf/48/22f0aa968edbf750ed8d7e880e4ddc7c05943507bc6eff5aa902fa4e1a6e/harnessed-0.37.0.tar.gz", hash = "sha256:009d7241da01acd4ecd368b1475dc7cc1ac55df10db2e2f0f74cf94a7ac91986", size = 350781, upload-time = "2026-12-12T17:19:46.506Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3f/10/e524c18bdd68c42544cd1319c202a3fb76fc59b4ca0d79efb7069fee8dde/harnessed-0.40.0.tar.gz", hash = "sha256:1671066346b0e88814995278f96f0835574b970349d5227b45c52948a86e375a", size = 357458, upload-time = "2026-12-26T16:12:17.669Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/48/c0/adfa6e267bf518af7ec70e879d5ff9b4ae98bf6bba4c5983624ab0eb214a/harnessed-0.37.0-py3-none-any.whl", hash = "sha256:8dcf90c71a2ec42eed3cf96a109a82e50fa221985e3acc464cbad0d046224297", size = 421919, upload-time = "2026-12-12T17:19:44.654Z" },
+    { url = "https://files.pythonhosted.org/packages/5e/64/d504f4f268d206fe0cd7c9148e81f503ae6509e7446fd75c1a8fffbae115/harnessed-0.40.0-py3-none-any.whl", hash = "sha256:6fedc9651f7aa61803b52298af8802a96fff36bbfdc607c3d1d8b07788aecd0d", size = 445269, upload-time = "2026-12-26T16:12:16.085Z" },
 ]
 
 [package.optional-dependencies]
 openai = [
-    { name = "pydantic-ai-slim", extra = ["openai"] },
+    { name = "pydantic-ai-slim", extra = ["openai", "openai-realtime"] },
 ]
 
 [[package]]
@@ -1092,6 +1092,11 @@ wheels = [
 openai = [
     { name = "openai" },
     { name = "tiktoken" },
+]
+openai-realtime = [
+    { name = "openai" },
+    { name = "tiktoken" },
+    { name = "websockets" },
 ]
 
 [[package]]

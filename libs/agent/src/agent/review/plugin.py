@@ -22,12 +22,15 @@ class ReviewPlugin(Plugin):
     def instructions(self) -> str:
         return _INSTRUCTIONS
 
-    @tool(readonly=True, timeout_seconds=_REVIEW_TIMEOUT_SECONDS)
+    @tool(
+        description=(
+            "Check the Hitster deck for artist and era balance near the end of a build.\n\n"
+            "Returns concrete issues to fix with the deck tools."
+        ),
+        readonly=True,
+        timeout_seconds=_REVIEW_TIMEOUT_SECONDS,
+    )
     async def review_deck(self, *, ctx: Inject[ToolContext]) -> str:
-        """Check the Hitster deck for artist and era balance near the end of a build.
-
-        Returns concrete issues to fix with the deck tools.
-        """
         critic = DeckCritic(self.model, target_size=self._store.max_tracks)
         review = await critic.review(
             self._store.deck, brief=conversation_transcript(ctx.log.messages)

@@ -8,14 +8,14 @@ agent/
 ├── events.py         AgentEvent: the union of stream events the agent yields
 ├── instructions.md   shared system prompt; plugins add their own sections
 ├── activity/         UI labels for tool calls (call envelopes) → ToolCallAnnouncedEvent
-├── conversation/     user input, checkpoints, provider replay, finished replies
+├── conversation/     user input, checkpoints, finished replies
 ├── research/         Spotify search tools → TracksFoundEvent, PlaylistsFoundEvent, SpotifyRetryEvent
 ├── deck/             deck tools and live deck state → Deck*Event
 ├── onboarding/       clarifying questions → QuestionAskedEvent
 └── review/           deck balance critique
 ```
 
-Each capability package holds its plugin, tools and events. Tools follow harnessed's idiom: flat signatures with `Annotated[..., Field(...)]` parameters and the docstring as description; short plugin instructions live inline next to the plugin. Only standalone prompts (`instructions.md`, the compaction and critic prompts) are Markdown files.
+Each capability package holds its plugin, tools and events. Tools follow harnessed's idiom: flat signatures with `Annotated[..., Field(...)]` parameters and the text for the model in `@tool(description=...)`; short plugin instructions live inline next to the plugin. Only standalone prompts (`instructions.md`, the compaction and critic prompts) are Markdown files.
 
 ### agent
 
@@ -32,9 +32,9 @@ async with Agent(
         ...
 ```
 
-`pause_after_current_step()`, `resume()`, `stop_after_current_step()` and `abort()` act on the running turn from any task, and `abort()` also cancels a running model request or tool. So an HTTP request can pause a turn that a websocket is streaming. Status changes arrive on the stream as `Session.StatusChangedEvent`.
+`pause_after_current_step()`, `resume()`, `stop_after_current_step()` and `abort()` act on the running turn from any task, and `abort()` also cancels a running model request or tool. So an HTTP request can pause a turn that a websocket is streaming. Status changes arrive on the stream as `SessionStatusChangedEvent`.
 
-`Agent` composes its `Harness` itself instead of using harnessed's `Agent`, whose default `SkillTools` would advertise an empty catalog. Each phase mounts only its own plugins. Hooks run in mount order, so the deck settles before the final reply is published.
+harnessed's `Agent` always mounts `SkillTools`. This package has no skills, so `WithoutSkillTools` drops the two tools from each request. Each phase mounts only its own plugins. Hooks run in mount order, so the deck settles before the final reply is published.
 
 Sessions from before checkpoints pass `fallback_transcript`, which seeds the history when there is no checkpoint.
 
@@ -44,13 +44,13 @@ Plugins define typed events with `@event`, register them in `emits` and publish 
 
 | Event | From |
 | --- | --- |
-| `Text.DeltaEvent`, `AssistantRepliedEvent` | harnessed, `ReplyPlugin` |
-| `ToolCallAnnouncedEvent`, `Tool.CallFinishedEvent` | `ToolActivityPlugin`, harnessed |
+| `TextDeltaEvent`, `AssistantRepliedEvent` | harnessed, `ReplyPlugin` |
+| `ToolCallAnnouncedEvent`, `ToolCallFinishedEvent` | `ToolActivityPlugin`, harnessed |
 | `TracksFoundEvent`, `PlaylistsFoundEvent`, `SpotifyRetryEvent` | `ResearchPlugin` |
 | `DeckCreatedEvent`, `DeckTracksAdded/Removed/ReplacedEvent` | `DeckPlugin` |
 | `QuestionAskedEvent` | `OnboardingPlugin` |
-| `Compaction.StartedEvent/AppliedEvent/FinishedEvent` | harnessed compaction |
-| `Session.StatusChangedEvent`, `TurnResultEvent` | harnessed run control |
+| `CompactionStarted/Applied/FinishedEvent` | harnessed compaction |
+| `SessionStatusChangedEvent`, `RunResultEvent` | harnessed run control |
 
 Plugins also listen to each other's events: `DeckPlugin` remembers the tracks in every `TracksFoundEvent`, so their URIs stay addable, also in later runs and after compaction.
 
@@ -58,11 +58,11 @@ The backend skips text deltas marked as progress. The completed reply uses `answ
 
 ### persistence
 
-`CheckpointStore` maps Harnessed commits to the existing two JSONB columns. Save each `AgentCommit` atomically. Replace `execution` with the journal since the latest snapshot and replace `state` only when the commit supplies a new snapshot. The snapshot includes the deck's track catalog. A paused checkpoint reopens idle, ready for the next message.
+`CheckpointStore` maps harnessed commits to two JSONB columns. Save each `AgentCommit` atomically. `execution` changes with every commit and holds harnessed's checkpoint, including the deck's track catalog, and the messages of the open turn. `state` holds all earlier messages and is replaced only when a turn ends. An interrupted or paused turn is dropped on reopening, but its messages stay.
 
-The reader also accepts split checkpoints from the previous 0.26 Git pin, which stored the conversation separately from the open turn. It checks the checksum of the original state before harnessed upgrades it. The next write upgrades them.
+harnessed 0.38 and later cannot reopen checkpoints written by 0.37 or earlier. `conversation/legacy.py` imports them instead: the finished conversation, the track catalog and the user's last unanswered message. Partial replies and tool results of an interrupted turn are left out. The next write stores the session in the new format.
 
-Back up the checkpoint table before deployment and upgrade readers before enabling new writes, since the old application cannot read the new format.
+Older versions of the app cannot read the new format. Back up `session_agent_checkpoints` before deployment, since a rollback needs the old rows.
 
 ### spotify
 
@@ -74,4 +74,4 @@ Research tools run in parallel and share one client. A closed `SpotifyClient` ca
 
 - The current deck is appended to each request as `<deck_state>` and is never stored in the history, so the cached prompt prefix stays valid.
 - harnessed compacts the history at 80% of the context window and after a provider context-length error, keeping the last three steps.
-- `ProviderReplayGuard` drops provider replay state from replies of another model, so a conversation can switch models.
+- harnessed replays provider state only to the model that wrote it, so a conversation can switch models.

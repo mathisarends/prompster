@@ -64,8 +64,6 @@ architecture:
       reason: The model registry is the only YAML file the app reads.
 
 style:
-  # The docstring of a tool is the description the model reads.
-  docstring_readers: [harnessed.tool]
   imports: {style: absolute}
   # The client groups the Spotify API: client.playlists.create(...).
   navigation:
