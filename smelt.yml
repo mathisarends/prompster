@@ -106,7 +106,5 @@ rules:
   complexity/excess-attribute-depth: off
   # Counts the fields of entities and Pydantic models, not injected collaborators.
   complexity/excess-constructor-parameters: off
-  # Pydantic settings cannot be autowired, so factories stay the single wiring style.
-  dishka/redundant-provider: off
   # Local development and tests rely on the defaults of the settings classes.
   pydantic/forbidden-settings-default: off

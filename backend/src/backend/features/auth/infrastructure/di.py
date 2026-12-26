@@ -1,14 +1,12 @@
 from typing import Final
 
 from dishka import Provider, Scope, provide
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.env import EnvSettings
 from backend.features.auth.application import (
     GoogleOAuthFlow,
     GoogleOAuthProvider,
     RefreshSession,
-    SpotifyLoginProvider,
     SpotifyOAuthFlow,
 )
 from backend.features.auth.infrastructure.google import GoogleOAuthClient
@@ -37,6 +35,18 @@ _SECONDS_PER_DAY: Final = 60 * 60 * 24
 
 
 class AuthProvider(Provider):
+    token_issuer = provide(JwtTokenIssuer, provides=TokenIssuer, scope=Scope.APP)
+    google_oauth_provider = provide(
+        GoogleOAuthClient, provides=GoogleOAuthProvider, scope=Scope.APP
+    )
+    user_repository = provide(
+        SqlUserRepository, provides=UserRepository, scope=Scope.REQUEST
+    )
+    google_oauth_flow = provide(GoogleOAuthFlow, scope=Scope.REQUEST)
+    spotify_oauth_flow = provide(SpotifyOAuthFlow, scope=Scope.REQUEST)
+    refresh_session = provide(RefreshSession, scope=Scope.REQUEST)
+    auth_cookies = provide(AuthCookies, scope=Scope.REQUEST)
+
     @provide(scope=Scope.APP)
     def provide_env_settings(self) -> EnvSettings:
         return EnvSettings()
@@ -76,50 +86,6 @@ class AuthProvider(Provider):
     def provide_oauth_state_settings(self) -> OAuthStateSettings:
         return OAuthStateSettings()
 
-    @provide(scope=Scope.APP)
-    def provide_token_issuer(
-        self,
-        jwt_settings: JwtSettings,
-    ) -> TokenIssuer:
-        return JwtTokenIssuer(jwt_settings=jwt_settings)
-
-    @provide(scope=Scope.APP)
-    def provide_google_oauth_provider(
-        self,
-        google_auth_settings: GoogleAuthSettings,
-    ) -> GoogleOAuthProvider:
-        return GoogleOAuthClient(google_auth_settings=google_auth_settings)
-
-    @provide(scope=Scope.REQUEST)
-    def provide_user_repository(self, session: AsyncSession) -> UserRepository:
-        return SqlUserRepository(session=session)
-
-    @provide(scope=Scope.REQUEST)
-    def provide_google_oauth_flow(
-        self,
-        user_repository: UserRepository,
-        google_oauth_provider: GoogleOAuthProvider,
-        token_issuer: TokenIssuer,
-    ) -> GoogleOAuthFlow:
-        return GoogleOAuthFlow(
-            user_repository=user_repository,
-            google_oauth_provider=google_oauth_provider,
-            token_issuer=token_issuer,
-        )
-
-    @provide(scope=Scope.REQUEST)
-    def provide_spotify_oauth_flow(
-        self,
-        user_repository: UserRepository,
-        spotify_login_provider: SpotifyLoginProvider,
-        token_issuer: TokenIssuer,
-    ) -> SpotifyOAuthFlow:
-        return SpotifyOAuthFlow(
-            user_repository=user_repository,
-            spotify_login_provider=spotify_login_provider,
-            token_issuer=token_issuer,
-        )
-
     @provide(scope=Scope.REQUEST)
     def provide_spotify_login_state_cookies(
         self,
@@ -136,25 +102,6 @@ class AuthProvider(Provider):
             frontend_base_url=env_config.frontend_base_url,
             env_config=env_config,
         )
-
-    @provide(scope=Scope.REQUEST)
-    def provide_refresh_session(
-        self,
-        user_repository: UserRepository,
-        token_issuer: TokenIssuer,
-    ) -> RefreshSession:
-        return RefreshSession(
-            user_repository=user_repository,
-            token_issuer=token_issuer,
-        )
-
-    @provide(scope=Scope.REQUEST)
-    def provide_auth_cookies(
-        self,
-        cookie_settings: AuthCookieSettings,
-        env_config: EnvSettings,
-    ) -> AuthCookies:
-        return AuthCookies(cookie_settings=cookie_settings, env_config=env_config)
 
     @provide(scope=Scope.REQUEST)
     def provide_google_oauth_state_cookies(
