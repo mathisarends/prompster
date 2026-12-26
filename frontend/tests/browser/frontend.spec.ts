@@ -111,7 +111,13 @@ test("rename and star propagate to the collection", async ({ page }) => {
   await page.getByRole("button", { name: "Aktionen für 90er Party" }).click();
   await page.getByRole("button", { name: "Als Favorit speichern" }).click();
   await expect(page.getByRole("button", { name: /^Favoriten/ })).toBeVisible();
-  await page.getByRole("button", { name: "Meine Decks", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Meine Decks", exact: true })).toHaveCount(0);
+  const search = page.getByRole("searchbox", { name: "Decks durchsuchen" });
+  await search.fill("Rock");
+  await expect(page.getByRole("button", { name: "90er Party", exact: true })).toHaveCount(0);
+  await search.fill("90er");
+  await expect(page.getByRole("button", { name: "90er Party", exact: true })).toBeVisible();
+  await page.goto("/decks");
   await expect(page.locator("library-page")).toContainText("90er Party");
 });
 test("mobile sidebar, composer and workspace stay usable", async ({ page }) => {

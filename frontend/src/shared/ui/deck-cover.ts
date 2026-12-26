@@ -9,6 +9,7 @@ import "./track-cover";
 @customElement("deck-cover")
 export class DeckCover extends LitElement {
   @property({ attribute: false }) urls: readonly string[] = [];
+  @property({ type: Number }) variant = 0;
   static styles = css`
     :host {
       display: block;
@@ -18,7 +19,8 @@ export class DeckCover extends LitElement {
     }
     .mosaic {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
       width: 100%;
       height: 100%;
     }
@@ -35,6 +37,6 @@ export class DeckCover extends LitElement {
       ? html`<div class="mosaic">
           ${this.urls.slice(0, 4).map((url) => html`<track-cover .src=${url}></track-cover>`)}
         </div>`
-      : html`<track-cover .src=${this.urls[0]}></track-cover>`;
+      : html`<track-cover .variant=${this.variant} .src=${this.urls[0]}></track-cover>`;
   }
 }

@@ -6,6 +6,8 @@ import { customElement, property, state } from "lit/decorators.js";
 import { pageStyles } from "@shared/styles/page";
 import { icon } from "@shared/ui/icons";
 import { emit } from "@shared/events";
+import "../brand-mark";
+import "../deck-cover";
 import type { SidebarEntry } from "./types";
 
 @customElement("side-bar")
@@ -17,6 +19,8 @@ export class Sidebar extends LitElement {
   @property() userName = "";
   @property({ type: Boolean }) loading = false;
   @property() error = "";
+  @property({ type: Boolean }) spotifyConnected = false;
+  @property({ type: Boolean }) spotifyPremium = false;
   @state() private search = "";
   @state() private collapsed = new Set<string>();
   static styles = css`
@@ -31,39 +35,76 @@ export class Sidebar extends LitElement {
       display: flex;
       flex-direction: column;
       height: 100%;
-      padding: 0 8px 10px;
+      padding-inline: 10px;
+      min-height: 0;
     }
-    .icon-button {
-      width: 28px;
-      height: 28px;
-      border-radius: var(--radius-sm);
-      color: var(--color-muted);
-    }
-    header {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      height: 52px;
-      flex-shrink: 0;
-      padding: 0 4px;
-    }
-    .brand {
-      font-size: var(--font-size-body);
-      font-weight: var(--font-weight-semibold);
-      letter-spacing: -0.01em;
-    }
+    header,
+    .nav,
+    footer,
+    .account,
     .search {
       display: flex;
       align-items: center;
-      gap: 4px;
-      height: 32px;
-      margin: 2px 0 6px;
-      padding: 0 2px 0 10px;
+      gap: 10px;
+    }
+    header {
+      height: var(--header-height);
+      flex-shrink: 0;
+      justify-content: space-between;
+      padding: 0 2px 0 6px;
+    }
+    brand-mark {
+      --brand-mark-size: 24px;
+      font-size: 16px;
+    }
+    nav {
+      padding-top: 10px;
+    }
+    .nav,
+    .account {
+      width: 100%;
+      min-width: 0;
+      border: none;
       border-radius: var(--radius-control);
-      color: var(--color-muted);
+      padding: 8px 10px;
+      text-align: left;
+      background: none;
+      color: var(--color-reading);
+      font-size: var(--font-size-label);
+      font-weight: var(--font-weight-medium);
+    }
+    .nav {
+      height: 36px;
+    }
+    .nav:hover,
+    .account:hover {
+      background: var(--color-hover);
+    }
+    .nav[aria-current="page"],
+    .account.active {
+      background: var(--color-active);
+      color: var(--color-text-strong);
+    }
+    .nav svg {
+      color: var(--color-reading);
+    }
+    kbd {
+      margin-left: auto;
+      color: var(--color-faint);
+      font: var(--font-size-micro) var(--font-mono);
+    }
+    .search {
+      height: 34px;
+      margin: 8px 0 6px;
+      gap: 4px;
+      padding-inline: 10px 3px;
+      border-radius: var(--radius-control);
+      background: var(--color-background);
+      border: 1px solid var(--color-border-subtle);
+      color: var(--color-faint);
     }
     .search:focus-within {
-      background: var(--color-surface);
+      border-color: var(--color-focus);
     }
     .search input {
       flex: 1;
@@ -74,14 +115,12 @@ export class Sidebar extends LitElement {
       box-shadow: none;
       background: transparent;
       color: var(--color-text);
-      font-size: var(--font-size-body);
+      font-size: var(--font-size-label);
     }
     .search input::placeholder {
       color: var(--color-muted);
     }
-    .search input::-webkit-search-cancel-button {
-      display: none;
-    }
+
     .decks {
       flex: 1;
       min-height: 0;
@@ -92,19 +131,19 @@ export class Sidebar extends LitElement {
       align-items: center;
       gap: 6px;
       width: 100%;
-      height: 28px;
-      margin-top: 10px;
+      height: 32px;
+      margin-top: 8px;
       padding: 0 10px;
       border: 0;
       border-radius: var(--radius-sm);
       background: none;
-      color: var(--color-faint);
+      color: var(--color-muted);
       font-size: var(--font-size-caption);
       font-weight: var(--font-weight-medium);
       text-align: left;
     }
-    .group:hover {
-      color: var(--color-muted);
+    .group:enabled:hover {
+      color: var(--color-text);
     }
     .group .count {
       margin-left: auto;
@@ -130,19 +169,41 @@ export class Sidebar extends LitElement {
     }
     .open {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: 34px minmax(0, 1fr) 18px;
       align-items: center;
       gap: 9px;
       width: 100%;
-      min-height: 32px;
-      padding: 6px 10px;
+      min-height: 48px;
+      padding: 7px 8px;
       border: 0;
       border-radius: inherit;
       background: none;
       color: var(--color-muted);
       text-align: left;
     }
+    .info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      gap: 2px;
+      line-height: 1.35;
+    }
+    .info small,
+    time {
+      color: var(--color-faint);
+      font-size: var(--font-size-micro);
+      font-weight: var(--font-weight-regular);
+    }
+    .row.active .info time {
+      color: var(--color-muted);
+    }
+    .row.active deck-cover {
+      outline: 1px solid var(--color-border-strong);
+      outline-offset: 1px;
+    }
     .title {
+      color: var(--color-reading);
+      font-weight: var(--font-weight-medium);
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
@@ -154,14 +215,14 @@ export class Sidebar extends LitElement {
     }
     .pin {
       display: flex;
-      color: var(--color-faint);
+      color: var(--color-favorite);
     }
     .row .icon-button {
       position: absolute;
       top: 50%;
       right: 4px;
-      width: 24px;
-      height: 24px;
+      width: 28px;
+      height: 28px;
       transform: translateY(-50%);
       background: var(--color-raised);
       opacity: 0;
@@ -177,33 +238,31 @@ export class Sidebar extends LitElement {
       line-height: 1.7;
     }
     footer {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      padding: 8px 2px 0;
+      border-top: 1px solid var(--color-border-subtle);
+      padding-block: 9px;
+      gap: 4px;
     }
-    footer .icon-button.active {
-      color: var(--color-text);
-      background: var(--color-chip);
+    .account {
+      padding: 6px;
     }
     .avatar {
       display: grid;
       place-items: center;
-      width: 24px;
-      height: 24px;
-      margin-left: auto;
-      margin-right: 4px;
-      padding: 0;
-      border: 0;
+      flex: 0 0 32px;
+      height: 32px;
       border-radius: 50%;
-      background: var(--color-control);
-      color: var(--color-text);
-      font-size: var(--font-size-micro);
-      font-weight: var(--font-weight-medium);
+      background: color-mix(in srgb, var(--color-favorite) 9%, transparent);
+      color: var(--color-favorite);
+      font-weight: var(--font-weight-semibold);
     }
-    .avatar:hover,
-    .avatar.active {
-      background: var(--color-control-hover);
+    .connected::before {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      margin-right: 5px;
+      border-radius: 50%;
+      background: var(--color-play);
+      content: "";
     }
     @media (hover: none) {
       .row .icon-button {
@@ -216,7 +275,7 @@ export class Sidebar extends LitElement {
       }
     }
   `;
-  private row(entry: SidebarEntry) {
+  private row(entry: SidebarEntry, date: Intl.DateTimeFormat) {
     const title = entry.title || msg("Neues Deck");
     return html`<div class="row ${this.activeId === entry.id ? "active" : ""}">
       <button
@@ -225,7 +284,15 @@ export class Sidebar extends LitElement {
         aria-current=${this.activeId === entry.id ? "page" : nothing}
         @click=${() => emit(this, "session-select", entry.id)}
       >
-        <span class="title">${title}</span
+        <deck-cover
+          .urls=${entry.coverUrls ?? []}
+          .variant=${this.entries.indexOf(entry)}
+        ></deck-cover>
+        <span class="info"
+          ><span class="title" title=${title}>${title}</span>
+          <time datetime=${entry.lastActivityAt}
+            >${date.format(new Date(entry.lastActivityAt))}</time
+          ></span
         >${entry.starred ? html`<span class="pin">${icon("star", 12, true)}</span>` : nothing}</button
       ><button
         class="icon-button"
@@ -241,9 +308,15 @@ export class Sidebar extends LitElement {
     if (!entries.length) {
       return nothing;
     }
-    const open = !this.collapsed.has(id);
+    const date = new Intl.DateTimeFormat(getLocale(), {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+    const open = !!this.search || !this.collapsed.has(id);
     return html`<button
         class="group"
+        ?disabled=${!!this.search}
         aria-expanded=${open}
         @click=${() => {
           const next = new Set(this.collapsed);
@@ -257,16 +330,17 @@ export class Sidebar extends LitElement {
       >
         ${label}<span class="count">${entries.length}</span>${icon("right", 12)}
       </button>
-      ${open ? entries.map((entry) => this.row(entry)) : nothing}`;
+      ${open ? entries.map((entry) => this.row(entry, date)) : nothing}`;
   }
   render() {
     const entries = this.entries.filter((entry) =>
-      entry.title
+      (entry.title || msg("Neues Deck"))
         .toLocaleLowerCase(getLocale())
-        .includes(this.search.toLocaleLowerCase(getLocale())),
+        .includes(this.search.trim().toLocaleLowerCase(getLocale())),
     );
     return html`<aside aria-label=${msg("Hauptnavigation")}>
       <header>
+        <brand-mark></brand-mark>
         <button
           class="icon-button"
           aria-label=${msg("Seitenleiste schließen")}
@@ -274,26 +348,31 @@ export class Sidebar extends LitElement {
           aria-keyshortcuts=${shortcutKeys("sidebar")}
           @click=${() => emit(this, "sidebar-toggle")}
         >
-          ${icon("panelLeft", 16)}</button
-        ><span class="brand">prompster</span>
+          ${icon("panelLeft", 16)}
+        </button>
       </header>
-      <label class="search"
-        >${icon("search", 15)}<input
-          type="search"
-          aria-label=${msg("Decks durchsuchen")}
-          placeholder=${msg("Suchen")}
-          .value=${this.search}
-          @input=${(event: Event) => (this.search = (event.target as HTMLInputElement).value)}
-        /><button
-          class="icon-button"
+      <nav>
+        <button
+          class="nav"
           aria-label=${msg("Neues Deck")}
+          aria-current=${this.path === "/new" ? "page" : nothing}
           title=${shortcutTitle(msg("Neues Deck"), "newDeck")}
           aria-keyshortcuts=${shortcutKeys("newDeck")}
           @click=${() => emit(this, "navigate", "/new")}
         >
-          ${icon("compose", 15)}
-        </button></label
-      >
+          ${icon("compose", 17)} ${msg("Neues Deck")} <kbd>${shortcutKeys("newDeck")}</kbd>
+        </button>
+      </nav>
+      <label class="search">
+        ${icon("search", 15)}
+        <input
+          type="search"
+          aria-label=${msg("Decks durchsuchen")}
+          placeholder=${msg("Decks durchsuchen")}
+          .value=${this.search}
+          @input=${(event: Event) => (this.search = (event.target as HTMLInputElement).value)}
+        />
+      </label>
       <div class="decks">
         ${this.loading ? html`<p class="empty" role="status">${msg("Sammlung wird geladen …")}</p>` : nothing}${this.error ? html`<p class="empty" role="alert">${this.error} <button class="text-button" @click=${() => emit(this, "sessions-retry")}>${msg("Erneut versuchen")}</button></p>` : nothing}
         ${this.group(
@@ -310,27 +389,26 @@ export class Sidebar extends LitElement {
       </div>
       <footer>
         <button
-          class="icon-button ${this.path === "/settings" ? "active" : ""}"
+          class="account ${this.path === "/settings" ? "active" : ""}"
+          aria-label=${msg(str`${this.userName} · Konto und Einstellungen`)}
+          @click=${() => emit(this, "navigate", "/settings")}
+        >
+          <span class="avatar">${this.userName.slice(0, 1).toLocaleUpperCase(getLocale())}</span>
+          <span class="info">
+            <span class="title">${this.userName}</span>
+            <small class=${this.spotifyConnected ? "connected" : ""}
+              >${this.spotifyConnected ? (this.spotifyPremium ? "Spotify Premium" : "Spotify") : msg("Spotify verbinden")}</small
+            >
+          </span>
+        </button>
+        <button
+          class="icon-button"
           aria-label=${msg("Einstellungen")}
           title=${shortcutTitle(msg("Einstellungen"), "settings")}
           aria-keyshortcuts=${shortcutKeys("settings")}
           @click=${() => emit(this, "navigate", "/settings")}
         >
-          ${icon("settings", 16)}</button
-        ><button
-          class="icon-button ${this.path === "/decks" ? "active" : ""}"
-          aria-label=${msg("Meine Decks")}
-          title=${msg("Meine Decks")}
-          @click=${() => emit(this, "navigate", "/decks")}
-        >
-          ${icon("layers", 16)}</button
-        ><button
-          class="avatar ${this.path === "/settings" ? "active" : ""}"
-          aria-label=${msg(str`${this.userName} · Konto und Einstellungen`)}
-          title=${this.userName}
-          @click=${() => emit(this, "navigate", "/settings")}
-        >
-          ${this.userName.slice(0, 1).toLocaleUpperCase(getLocale())}
+          ${icon("settings", 17)}
         </button>
       </footer>
     </aside>`;

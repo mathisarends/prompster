@@ -274,10 +274,6 @@
   <source>Spotify-QR-Code</source>
   <target>Spotify QR code</target>
 </trans-unit>
-<trans-unit id="sed3dde3a7a7ae59f">
-  <source>Kein Spotify-Link</source>
-  <target>No Spotify link</target>
-</trans-unit>
 <trans-unit id="scb095b50b9db00e8">
   <source>Karten</source>
   <target>Cards</target>
@@ -762,10 +758,6 @@
   <source>Sprache der Oberfläche und der Spracheingabe.</source>
         <target>Language for the interface and voice input.</target>
 </trans-unit>
-<trans-unit id="s6996a49699e9ebbd">
-  <source>Suchen</source>
-        <target>Search</target>
-</trans-unit>
 <trans-unit id="s20a4e5234e835ff9">
   <source>Favoriten</source>
         <target>Favorites</target>
@@ -813,6 +805,62 @@
 <trans-unit id="sc7db0b8b40fa1c7e">
   <source>Die Playlist konnte nicht zu Spotify exportiert werden.</source>
   <target>The playlist could not be exported to Spotify.</target>
+</trans-unit>
+<trans-unit id="sa03f9b0be41281ae">
+  <source>Karte <x id="0" equiv-text="${this.index + 1}"/> aufdecken</source>
+  <target>Reveal card <x id="0" equiv-text="${this.index + 1}"/></target>
+</trans-unit>
+<trans-unit id="scf36b1643f4f11aa">
+  <source>Karte <x id="0" equiv-text="${this.index + 1}"/> umdrehen</source>
+  <target>Flip card <x id="0" equiv-text="${this.index + 1}"/></target>
+</trans-unit>
+<trans-unit id="s7e63c8caf6e32621">
+  <source>Titel wiederholen</source>
+  <target>Repeat track</target>
+</trans-unit>
+<trans-unit id="s0abeaf6a65407131">
+  <source>Wiederholen</source>
+  <target>Repeat</target>
+</trans-unit>
+<trans-unit id="s9697395b5837bf51">
+  <source>Zufallswiedergabe</source>
+  <target>Shuffle</target>
+</trans-unit>
+<trans-unit id="sae991a18d7bf2220">
+  <source>Song auf Spotify anhören</source>
+  <target>Listen on Spotify</target>
+</trans-unit>
+<trans-unit id="s8f4be6589fbb14f9">
+  <source>Stummschalten</source>
+  <target>Mute</target>
+</trans-unit>
+<trans-unit id="s1d8348824afb9218">
+  <source>Ton einschalten</source>
+  <target>Unmute</target>
+</trans-unit>
+<trans-unit id="s67f1cbc504c36355">
+  <source>1 Song</source>
+  <target>1 song</target>
+</trans-unit>
+<trans-unit id="s28252e2de26a465b">
+  <source><x id="0" equiv-text="${tracks.length}"/> Songs</source>
+  <target><x id="0" equiv-text="${tracks.length}"/> songs</target>
+</trans-unit>
+<trans-unit id="s17d17e75fbaef51b">
+  <source>Hinzufügen</source>
+  <target>Add</target>
+</trans-unit>
+<trans-unit id="sa88122c5cac3b32e">
+  <source><x id="0" equiv-text="${track.title}"/> auswählen</source>
+  <target>Select <x id="0" equiv-text="${track.title}"/></target>
+</trans-unit>
+<trans-unit id="s3b350fbefe3492a5">
+  <source>1 Karte</source>
+  <target>1 card</target>
+</trans-unit>
+<trans-unit id="s09728fe12fe4bf52">
+  <source><x id="0" equiv-text="${tracks.length}"/> Karten</source>
+  <target><x id="0" equiv-text="${tracks.length}"/> cards</target>
 </trans-unit>
 </body>
 </file>

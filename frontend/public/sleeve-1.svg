@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="water" x2="0.3" y2="1">
+      <stop stop-color="#bffaf9"/><stop offset=".38" stop-color="#36c8da"/><stop offset="1" stop-color="#152a9d"/>
+    </linearGradient>
+    <path id="wave" d="M-25 16C39 100 52 -22 145 22"/>
+    <g id="band">
+      <use href="#wave"/><use href="#wave" y="6"/><use href="#wave" y="12"/><use href="#wave" y="18"/><use href="#wave" y="24"/><use href="#wave" y="30"/>
+    </g>
+  </defs>
+  <rect width="120" height="120" fill="url(#water)"/>
+  <circle cx="60" cy="60" r="37" fill="#121840"/>
+  <g fill="none" stroke="#dcfff7" stroke-width="1.45" transform="rotate(-17 60 60)">
+    <use href="#band"/><use href="#band" y="36"/><use href="#band" y="72"/>
+  </g>
+</svg>

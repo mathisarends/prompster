@@ -33,12 +33,13 @@ test("language switching preserves a draft, deck tabs and content, then persists
   await expect(page.locator("chat-page .toolbar")).toHaveCSS("border-bottom-width", "0px");
   await expect(page.locator("deck-panel header")).toHaveCSS("border-bottom-width", "0px");
   await page.reload();
-  await expect(page.getByRole("button", { name: "My decks", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "My decks", exact: true }).click();
+  await expect(page.getByRole("searchbox", { name: "Search decks" })).toBeVisible();
+  await page.goto("/decks");
   await expect(page.locator("library-page")).toContainText("October");
   await page.keyboard.press("ControlOrMeta+,");
   await page.getByRole("combobox", { name: "Language" }).selectOption("de");
-  await page.getByRole("button", { name: "Meine Decks", exact: true }).click();
+  await expect(page.getByRole("searchbox", { name: "Decks durchsuchen" })).toBeVisible();
+  await page.goto("/decks");
   await expect(page.locator("library-page")).toContainText("Oktober");
   await expect(page).toHaveTitle("Meine Decks · Prompster");
   expect(errors).toEqual([]);

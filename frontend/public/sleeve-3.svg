@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <g id="tile">
+      <rect width="60" height="60" fill="#ff9f79"/>
+      <path d="M0 0a60 60 0 0 0 60 60V0" fill="#932755"/>
+      <path d="M0 0a40 40 0 0 0 40 40V0" fill="#ffddd3"/>
+      <path d="M0 0a20 20 0 0 0 20 20V0" fill="#412345"/>
+    </g>
+  </defs>
+  <use href="#tile"/><use href="#tile" transform="rotate(90 60 60)"/>
+  <use href="#tile" transform="rotate(180 60 60)"/><use href="#tile" transform="rotate(270 60 60)"/>
+  <circle cx="60" cy="60" r="19" fill="#ffcd5f"/>
+</svg>

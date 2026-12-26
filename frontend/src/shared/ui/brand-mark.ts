@@ -7,11 +7,11 @@ export class BrandMark extends LitElement {
     :host {
       display: inline-flex;
       align-items: center;
-      gap: 9px;
+      gap: 7px;
       font-family: var(--font-sans);
       font-size: 18px;
-      font-weight: var(--font-weight-medium);
-      letter-spacing: -0.6px;
+      font-weight: var(--font-weight-semibold);
+      letter-spacing: -0.035em;
     }
     .mark {
       width: var(--brand-mark-size, 36px);
@@ -21,6 +21,6 @@ export class BrandMark extends LitElement {
   `;
   render() {
     return html`<img class="mark" src="/prompster-mark.svg" alt="" width="36" height="36" />
-      <span>prompster<span aria-hidden="true">.</span></span>`;
+      <span>prompster</span>`;
   }
 }

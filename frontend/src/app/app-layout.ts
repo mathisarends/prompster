@@ -19,7 +19,11 @@ import "@features/settings/settings-page";
 export class AppLayout extends LitElement {
   @property() path = "/new";
   @property({ attribute: false }) user!: UserMeResponse;
-  @state() private sidebarOpen = window.innerWidth > 800;
+  private narrow = window.matchMedia("(max-width: 800px)");
+  @state() private sidebarOpen = !this.narrow.matches;
+  private syncSidebar = () => {
+    this.sidebarOpen = !this.narrow.matches;
+  };
   @state() private selectedId = "";
   @state() private deckTitle = "";
   @state() private error = "";
@@ -30,9 +34,11 @@ export class AppLayout extends LitElement {
   connectedCallback(): void {
     super.connectedCallback();
     window.addEventListener("keydown", this.keydown);
+    this.narrow.addEventListener("change", this.syncSidebar);
   }
   disconnectedCallback(): void {
     window.removeEventListener("keydown", this.keydown);
+    this.narrow.removeEventListener("change", this.syncSidebar);
     super.disconnectedCallback();
   }
   protected willUpdate(changed: PropertyValues): void {
@@ -44,14 +50,14 @@ export class AppLayout extends LitElement {
       } else if (this.path !== "/settings") {
         this.retainedSessionId = null;
       }
-      if (window.innerWidth <= 800) {
+      if (this.narrow.matches) {
         this.sidebarOpen = false;
       }
     }
   }
   private keydown = (event: KeyboardEvent): void => {
     if (event.key === "Escape") {
-      if (window.innerWidth <= 800) {
+      if (this.narrow.matches) {
         this.sidebarOpen = false;
       }
       return;
@@ -136,6 +142,7 @@ export class AppLayout extends LitElement {
       flex-shrink: 0;
       gap: 8px;
       padding: 0 12px 0 16px;
+      box-shadow: inset 0 -1px var(--color-border-subtle);
     }
     .topbar app-breadcrumb {
       flex: 1;
@@ -196,11 +203,16 @@ export class AppLayout extends LitElement {
     const listError = list.isError ? msg("Deine Sammlung konnte nicht geladen werden.") : "";
     return html`<div
         class="shell"
-        @session-select=${(event: CustomEvent<string>) => emit(this, "navigate", chatPath(event.detail))}
+        @session-select=${(event: CustomEvent<string>) => {
+          if (this.narrow.matches) {
+            this.sidebarOpen = false;
+          }
+          emit(this, "navigate", chatPath(event.detail));
+        }}
         @session-menu=${(event: CustomEvent<string>) => this.menu(event.detail)}
         @sessions-retry=${() => this.sessions.refresh()}
       >
-        ${this.sidebarOpen ? html`<button class="scrim" aria-label=${msg("Navigation schließen")} @click=${() => (this.sidebarOpen = false)}></button><side-bar .entries=${sessions.map((session) => ({ id: session.id, title: session.title, starred: session.isStarred }))} .activeId=${id} .path=${this.path} .userName=${this.user.name} ?loading=${list.isPending} .error=${listError} @sidebar-toggle=${() => (this.sidebarOpen = false)}></side-bar>` : nothing}
+        ${this.sidebarOpen ? html`<button class="scrim" aria-label=${msg("Navigation schließen")} @click=${() => (this.sidebarOpen = false)}></button><side-bar .entries=${sessions.map((session) => ({ id: session.id, title: session.title, starred: session.isStarred, coverUrls: session.coverUrls, lastActivityAt: session.lastActivityAt }))} .activeId=${id} .path=${this.path} .userName=${this.user.name} ?spotifyConnected=${this.user.spotifyConnected} ?spotifyPremium=${this.user.spotifyPremium} ?loading=${list.isPending} .error=${listError} @sidebar-toggle=${() => (this.sidebarOpen = false)}></side-bar>` : nothing}
         <main>
           ${
             !isChat

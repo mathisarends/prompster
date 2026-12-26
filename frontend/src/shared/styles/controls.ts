@@ -29,7 +29,7 @@ export const controls = css`
   input,
   textarea,
   select {
-    accent-color: var(--color-text);
+    accent-color: var(--color-accent);
   }
   input::placeholder,
   textarea::placeholder {
@@ -58,7 +58,7 @@ export const controls = css`
     min-height: 34px;
     padding: 0 14px;
     border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-control);
     background: transparent;
     color: var(--color-text);
     font-size: var(--font-size-label);

@@ -28,7 +28,7 @@ export class ModelSelect extends LitElement {
       position: relative;
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 5px;
       height: 32px;
       padding: 0 8px;
       border-radius: var(--radius-control);
@@ -45,15 +45,21 @@ export class ModelSelect extends LitElement {
     }
     .provider {
       display: flex;
-      color: var(--color-text);
+      color: var(--color-model);
     }
     .name {
       overflow: hidden;
       text-overflow: ellipsis;
-      color: var(--color-text);
+      color: var(--color-model);
       font-weight: var(--font-weight-semibold);
     }
+    @media (max-width: 400px) {
+      .profile {
+        display: none;
+      }
+    }
     .profile {
+      font-weight: var(--font-weight-medium);
       color: var(--color-muted);
     }
     select {
@@ -71,7 +77,7 @@ export class ModelSelect extends LitElement {
       opacity: 0.6;
     }
     option {
-      color: var(--color-text);
+      color: var(--color-model);
       background: var(--color-surface);
     }
   `;

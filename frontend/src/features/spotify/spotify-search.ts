@@ -53,6 +53,11 @@ export class SpotifySearch extends LitElement {
       }
     }
   };
+  protected firstUpdated(): void {
+    if (this.hasAttribute("autofocus")) {
+      this.renderRoot.querySelector("input")?.focus({ preventScroll: true });
+    }
+  }
   static styles = css`
     ${pageStyles}
     :host {
@@ -72,7 +77,7 @@ export class SpotifySearch extends LitElement {
     .input {
       height: 40px;
       padding-left: 38px;
-      border-radius: var(--radius-pill);
+      border-radius: var(--radius-control);
     }
     .results {
       max-height: 300px;
