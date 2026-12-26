@@ -1,6 +1,6 @@
 import { msg, str } from "@lit/localize";
 import type { ReactiveController, ReactiveControllerHost } from "lit";
-import { spotifyGetAccessToken } from "@api/generated/spotify";
+import { api } from "@api/api";
 import { loadSpotifySdk } from "./services/spotify-sdk";
 import { errorMessage } from "@shared/events";
 
@@ -45,7 +45,8 @@ export class PlaybackController implements ReactiveController {
         name: "Prompster Web Player",
         volume: this.volume,
         getOAuthToken: (callback) => {
-          void spotifyGetAccessToken()
+          void api.spotify
+            .getAccessToken()
             .then((result) => callback(result.accessToken))
             .catch((error) => {
               this.error = errorMessage(error);
@@ -136,7 +137,7 @@ export class PlaybackController implements ReactiveController {
         return;
       }
       await this.player!.activateElement();
-      const { accessToken } = await spotifyGetAccessToken();
+      const { accessToken } = await api.spotify.getAccessToken();
       const response = await fetch(
         `https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(this.deviceId!)}`,
         {

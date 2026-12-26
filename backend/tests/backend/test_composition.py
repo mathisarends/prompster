@@ -1,0 +1,127 @@
+import json
+import logging
+from collections.abc import Callable
+from importlib.metadata import version
+from io import StringIO
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from fastapi_canon import Service, inspect_app
+from fastapi_canon.integrations import Database
+
+from backend.composition import create_composition
+from backend.env import EnvSettings
+from backend.features.auth.infrastructure import GoogleAuthSettings, JwtSettings
+from backend.features.llm.infrastructure.settings import LLMCredentials
+from backend.features.oauth_connections.infrastructure.settings import (
+    SpotifyAuthSettings,
+)
+from backend.features.spotify.infrastructure import SpotifyProvider
+from backend.platform.storage import S3StorageCredentials
+
+
+@pytest.fixture
+def production_api(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
+    monkeypatch.setenv("ENV", "prod")
+    monkeypatch.setenv("LOG_LEVEL", "INFO")
+    composition = create_composition(EnvSettings())
+    return composition.for_test(
+        features=["health"], database=Database.for_test()
+    ).build(FastAPI())
+
+
+def test_production_logs_identify_the_service_and_protect_callback_urls(
+    production_api: FastAPI, capsys: pytest.CaptureFixture[str]
+) -> None:
+    service = inspect_app(production_api).service
+    assert service == Service(
+        name="prompster", version=version("backend"), environment="prod"
+    )
+
+    with TestClient(production_api):
+        logging.getLogger("agent.deck.store").info(
+            "Callback /login?code=private-code&state=private-state",
+            exc_info=ValueError("Search /search?query=private-search&q=private-term"),
+            extra={"requested": 5, "added": 3, "prompt": "private-prompt"},
+        )
+
+    output = capsys.readouterr().out
+    assert "private-" not in output
+    records = [json.loads(line) for line in output.splitlines()]
+    [record] = [item for item in records if item["logger"] == "agent.deck.store"]
+    assert record["service"] == "prompster"
+    assert record["service_version"] == service.version
+    assert record["environment"] == "prod"
+    assert record["service_instance_id"] == service.instance_id
+    assert "ValueError" in record["exception"]
+    assert record["requested"] == 5
+    assert record["added"] == 3
+
+
+@pytest.mark.parametrize(
+    ("variable", "load"),
+    [
+        ("JWT_SECRET", JwtSettings),
+        ("GOOGLE_CLIENT_SECRET", GoogleAuthSettings),
+        ("SPOTIFY_CLIENT_SECRET", SpotifyAuthSettings),
+        ("SPOTIFY_CLIENT_SECRET", SpotifyProvider().spotify_credentials),
+        ("SPOTIFY_TOKEN_ENCRYPTION_KEY", SpotifyAuthSettings),
+        ("OPENAI_API_KEY", LLMCredentials),
+        ("S3_SECRET_KEY", S3StorageCredentials),
+    ],
+)
+def test_production_logs_mask_loaded_secrets_in_plain_text(
+    variable: str,
+    load: Callable[[], object],
+    production_api: FastAPI,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    request: pytest.FixtureRequest,
+) -> None:
+    monkeypatch.setenv("S3_ENDPOINT_URL", "http://storage.test")
+    monkeypatch.setenv("S3_ACCESS_KEY", "access")
+    monkeypatch.setenv("SPOTIFY_CLIENT_ID", "client")
+    monkeypatch.setenv("SPOTIFY_CLIENT_SECRET", "client-secret")
+    monkeypatch.setenv("SPOTIFY_REDIRECT_URI", "http://127.0.0.1:8000/callback")
+    unique = request.node.callspec.indices["variable"]
+    monkeypatch.setenv(variable, f"configured/{unique}+1")
+    load()
+
+    with TestClient(production_api):
+        logging.getLogger("backend.provider").warning(
+            "Provider rejected configured/%s+1",
+            unique,
+            exc_info=RuntimeError(f"body: configured%2F{unique}%2B1"),
+        )
+
+    output = capsys.readouterr().out
+    records = [json.loads(line) for line in output.splitlines()]
+    [record] = [item for item in records if item["logger"] == "backend.provider"]
+    assert record["event"] == "Provider rejected [REDACTED]"
+    assert "body: [REDACTED]" in record["exception"]
+
+
+def test_production_logs_mask_crashes_that_the_server_reports(
+    production_api: FastAPI,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    server_output = StringIO()
+    server = logging.getLogger("uvicorn")
+    monkeypatch.setattr(server, "handlers", [logging.StreamHandler(server_output)])
+
+    with TestClient(production_api):
+        logging.getLogger("uvicorn.error").error(
+            "Exception in ASGI application",
+            exc_info=RuntimeError(
+                "GET /callback?code=private-code&state=private-state"
+            ),
+        )
+
+    output = capsys.readouterr().out
+    records = [json.loads(line) for line in output.splitlines()]
+    [record] = [item for item in records if item["logger"] == "uvicorn.error"]
+    assert "RuntimeError" in record["exception"]
+    assert "private-" not in output
+    assert server_output.getvalue() == ""

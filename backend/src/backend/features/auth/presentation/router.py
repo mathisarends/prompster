@@ -21,6 +21,7 @@ from backend.features.auth.presentation.state_cookies import (
 )
 
 router = Router(
+    namespace="auth",
     prefix="/auth",
     tags=["auth"],
 )

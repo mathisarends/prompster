@@ -1,12 +1,10 @@
 package-lock.json
 node_modules/
 dist/
-.codegen-check/
 test-results/
 playwright-report/
 legacy/
-src/api/session-rpc/
-.codegen-check-*/
+src/api/client/
 .claude/
 src/shared/i18n/generated/
 src/shared/i18n/locale-codes.ts

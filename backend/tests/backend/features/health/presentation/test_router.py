@@ -5,7 +5,7 @@ from fastapi_canon import Composition, ErrorOptions, Feature
 
 from backend.features.health.application import ReadinessCheck
 from backend.features.health.domain import ServiceNotReadyError
-from backend.features.health.presentation import HEALTH_ERRORS, router
+from backend.features.health.presentation import router
 
 
 class _ReadinessCheckStub(ReadinessCheck):
@@ -33,7 +33,6 @@ def _client(*, ready: bool = True) -> TestClient:
         name="health",
         routers=[router],
         providers=[_StubProvider(ready)],
-        errors=HEALTH_ERRORS,
     )
     Composition(
         features=[feature],

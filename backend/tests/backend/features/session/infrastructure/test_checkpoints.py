@@ -4,7 +4,7 @@ from uuid import UUID
 
 import pytest
 from fastapi_canon import Composition, Feature, Scoped
-from fastapi_canon.integrations.database import Database
+from fastapi_canon.integrations import Database
 from sqlalchemy import Column, MetaData, Table, Uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 

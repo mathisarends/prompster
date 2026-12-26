@@ -1,22 +1,15 @@
+from fastapi_canon.integrations import Settings
 from pydantic import SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from backend.env import AppSettings
 
 
-class S3StorageCredentials(BaseSettings):
+class S3StorageCredentials(Settings, env_prefix="S3_"):
     endpoint_url: str
     access_key: str
     secret_key: SecretStr
     public_endpoint_url: str | None = None
 
-    model_config = SettingsConfigDict(env_prefix="S3_")
 
-
-class StorageSettings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-        populate_by_name=True,
-    )
-
+class StorageSettings(AppSettings):
     storage_bucket_name: str

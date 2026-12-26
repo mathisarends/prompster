@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient
 from fastapi_canon import Composition, Feature, Inject, Router
 
 from backend.features.auth.presentation.authentication import (
-    AUTHENTICATION_REQUIRED_ERROR,
     AuthCookieSettings,
     RefreshingUser,
     refreshing_session,
@@ -60,7 +59,6 @@ def _client(tokens: TokenIssuer) -> TestClient:
     feature = Feature(
         name="probe",
         routers=[guarded, open_router],
-        errors=[AUTHENTICATION_REQUIRED_ERROR],
         providers=[Settings()],
     )
     return TestClient(Composition(features=[feature]).build(FastAPI()))

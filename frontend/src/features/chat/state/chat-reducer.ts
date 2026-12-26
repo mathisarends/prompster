@@ -1,17 +1,17 @@
 import type {
   AssistantMessageEntryResponse,
   OnboardingQuestionResponse,
+  PlaylistPayload,
   PlaylistResponse,
+  RunStatus,
   SessionResponse,
-  ToolCallSequenceEntryResponse,
+  SessionSnapshotPayload,
+  SessionStreamEvent,
   ToolCallResponse,
+  ToolCallSequenceEntryResponse,
   UserCurationEventResponse,
   UserMessageEntryResponse,
-} from "@api/generated/sessions";
-import { ToolCallState } from "@api/generated/sessions";
-import { EntryKind } from "@api/generated/session-schemas";
-import type { PlaylistPayload, RunStatus, SessionSnapshotPayload } from "@/api/session-rpc";
-import type { SessionStreamEvent } from "@/features/chat/api/session-stream";
+} from "@api/api";
 import type { ChatAttachment } from "@/features/chat/components/attachments/attachment-types";
 import type { ToolCallItem, ToolCallRetry, ToolCallStatus } from "@/features/chat/types";
 
@@ -30,12 +30,12 @@ export type ChatPlaylist = {
 };
 
 export type ChatUserEntry = Omit<UserMessageEntryResponse, "kind"> & {
-  kind: typeof EntryKind.user_message;
+  kind: "user_message";
   isOptimistic?: boolean;
 };
 
 export type ChatAssistantEntry = Omit<AssistantMessageEntryResponse, "kind"> & {
-  kind: typeof EntryKind.assistant_message;
+  kind: "assistant_message";
   isStreaming?: boolean;
 };
 
@@ -217,7 +217,7 @@ export const getLatestUserMessageContent = (session: SessionLike | undefined) =>
 
   for (let index = session.entries.length - 1; index >= 0; index -= 1) {
     const entry = session.entries[index];
-    if (entry.kind === EntryKind.user_message) {
+    if (entry.kind === "user_message") {
       return entry.content;
     }
   }
@@ -230,9 +230,9 @@ export const toToolCallItems = (group: ChatToolCallGroupEntry): ToolCallItem[] =
 
 export const getScrollKey = (entry: ChatEntry): string => {
   switch (entry.kind) {
-    case EntryKind.user_message:
-    case EntryKind.assistant_message:
-      return `${entry.id}:${entry.content.length}:${entry.kind === EntryKind.assistant_message && entry.isStreaming ? "streaming" : "done"}`;
+    case "user_message":
+    case "assistant_message":
+      return `${entry.id}:${entry.content.length}:${entry.kind === "assistant_message" && entry.isStreaming ? "streaming" : "done"}`;
     case "tool_call_group":
       return `${entry.id}:${entry.label ?? ""}:${entry.calls
         .map(
@@ -248,11 +248,11 @@ const normalizeSessionEntries = (entries: SessionLike["entries"]): ChatEntry[] =
 
 const normalizeSessionEntry = (entry: SessionEntryResponse): ChatEntry => {
   switch (entry.kind) {
-    case EntryKind.user_message:
+    case "user_message":
       return normalizeUserEntry(entry);
-    case EntryKind.assistant_message:
+    case "assistant_message":
       return normalizeAssistantEntry(entry);
-    case EntryKind.tool_call_sequence:
+    case "tool_call_sequence":
       return normalizeToolCallGroupEntry(entry);
   }
 
@@ -264,12 +264,12 @@ const normalizeSessionEntry = (entry: SessionEntryResponse): ChatEntry => {
 
 const normalizeUserEntry = (entry: UserMessageEntryResponse): ChatUserEntry => ({
   ...entry,
-  kind: EntryKind.user_message,
+  kind: "user_message",
 });
 
 const normalizeAssistantEntry = (entry: AssistantMessageEntryResponse): ChatAssistantEntry => ({
   ...entry,
-  kind: EntryKind.assistant_message,
+  kind: "assistant_message",
   isStreaming: false,
 });
 
@@ -526,7 +526,7 @@ const reduceSessionStreamEvent = (state: ChatState, event: SessionStreamEvent): 
       return {
         ...state,
         entries: updateToolCall(state.entries, event.sequenceId, event.toolCallId, {
-          state: ToolCallState.completed,
+          state: "completed",
           result: event.result,
           resultItems: event.resultItems ?? [],
           error: null,
@@ -538,7 +538,7 @@ const reduceSessionStreamEvent = (state: ChatState, event: SessionStreamEvent): 
       return {
         ...state,
         entries: updateToolCall(state.entries, event.sequenceId, event.toolCallId, {
-          state: ToolCallState.failed,
+          state: "failed",
           result: null,
           error: event.error,
           retry: null,
@@ -617,7 +617,7 @@ const createOptimisticUserEntry = (
   attachments: ChatAttachment[] = [],
   userCurationEvents: UserCurationEventResponse[] = [],
 ): ChatUserEntry => ({
-  kind: EntryKind.user_message,
+  kind: "user_message",
   id: `user-${crypto.randomUUID()}`,
   content: text,
   imageAttachments: attachments
@@ -640,7 +640,7 @@ const createAssistantEntry = (
   content = "",
   createdAt = new Date().toISOString(),
 ): ChatAssistantEntry => ({
-  kind: EntryKind.assistant_message,
+  kind: "assistant_message",
   id,
   content,
   createdAt,
@@ -666,7 +666,7 @@ const startAssistantMessage = (entries: ChatEntry[], messageId: string, createdA
 
   const nextEntries = [...entries];
   const entry = nextEntries[index];
-  if (entry.kind === EntryKind.assistant_message) {
+  if (entry.kind === "assistant_message") {
     nextEntries[index] = { ...entry, createdAt, isStreaming: true };
   }
   return nextEntries;
@@ -680,7 +680,7 @@ const appendAssistantMessageChunk = (entries: ChatEntry[], messageId: string, ch
 
   const nextEntries = [...entries];
   const entry = nextEntries[index];
-  if (entry.kind === EntryKind.assistant_message) {
+  if (entry.kind === "assistant_message") {
     nextEntries[index] = {
       ...entry,
       content: `${entry.content}${chunk}`,
@@ -692,12 +692,12 @@ const appendAssistantMessageChunk = (entries: ChatEntry[], messageId: string, ch
 
 const cancelAssistantMessage = (entries: ChatEntry[], messageId: string) => {
   const entry = entries.find((candidate) => candidate.id === messageId);
-  if (entry?.kind === EntryKind.assistant_message && !entry.content) {
+  if (entry?.kind === "assistant_message" && !entry.content) {
     return entries.filter((candidate) => candidate.id !== messageId);
   }
 
   return entries.map((candidate) =>
-    candidate.id === messageId && candidate.kind === EntryKind.assistant_message
+    candidate.id === messageId && candidate.kind === "assistant_message"
       ? { ...candidate, isStreaming: false }
       : candidate,
   );
@@ -705,7 +705,7 @@ const cancelAssistantMessage = (entries: ChatEntry[], messageId: string) => {
 
 const finishStreamingAssistantEntries = (entries: ChatEntry[]) =>
   entries.map((entry) =>
-    entry.kind === EntryKind.assistant_message ? { ...entry, isStreaming: false } : entry,
+    entry.kind === "assistant_message" ? { ...entry, isStreaming: false } : entry,
   );
 
 const updateToolCall = (
@@ -748,9 +748,7 @@ const completeToolCallGroup = (entries: ChatEntry[], groupId: string) =>
     return {
       ...entry,
       calls: entry.calls.map((call) =>
-        call.state === ToolCallState.pending
-          ? { ...call, state: ToolCallState.completed, retry: null }
-          : call,
+        call.state === "pending" ? { ...call, state: "completed" as const, retry: null } : call,
       ),
     };
   });
@@ -762,7 +760,7 @@ const removeLastPendingToolCall = (entries: ChatEntry[]): ChatEntry[] => {
       continue;
     }
 
-    const pendingIndex = entry.calls.findLastIndex((call) => call.state === ToolCallState.pending);
+    const pendingIndex = entry.calls.findLastIndex((call) => call.state === "pending");
     if (pendingIndex === -1) {
       continue;
     }
@@ -783,7 +781,7 @@ const removeLastPendingToolCall = (entries: ChatEntry[]): ChatEntry[] => {
 const upsertStreamErrorEntry = (entries: ChatEntry[], message: string): ChatEntry[] => {
   for (let index = entries.length - 1; index >= 0; index -= 1) {
     const entry = entries[index];
-    if (entry.kind !== EntryKind.assistant_message || !entry.isStreaming) {
+    if (entry.kind !== "assistant_message" || !entry.isStreaming) {
       continue;
     }
 
@@ -799,7 +797,7 @@ const upsertStreamErrorEntry = (entries: ChatEntry[], message: string): ChatEntr
   return [
     ...entries,
     {
-      kind: EntryKind.assistant_message,
+      kind: "assistant_message",
       id: `assistant-error-${crypto.randomUUID()}`,
       content: message,
       createdAt: new Date().toISOString(),
@@ -819,10 +817,10 @@ const toToolCallItem = (call: ChatToolCall): ToolCallItem => ({
 });
 
 const toToolCallStatus = (call: ToolCallResponse): ToolCallStatus => {
-  if (call.state === ToolCallState.pending) {
+  if (call.state === "pending") {
     return "running";
   }
-  if (call.state === ToolCallState.failed) {
+  if (call.state === "failed") {
     return "failed";
   }
   return "completed";
@@ -832,10 +830,10 @@ const formatToolCallName = (call: ToolCallResponse) =>
   call.function.statusLabel ?? call.function.name.replaceAll("_", " ");
 
 const getToolCallDetail = (call: ToolCallResponse) => {
-  if (call.state === ToolCallState.failed) {
+  if (call.state === "failed") {
     return call.error ?? undefined;
   }
-  if (call.state === ToolCallState.completed) {
+  if (call.state === "completed") {
     return call.result ?? undefined;
   }
 

@@ -11,8 +11,6 @@ project:
   workspace: uv
   workspace_layout: src
   test_roots: [tests]
-  exclude:
-    "frontend/scripts/**": Build tooling for the frontend, not part of a backend package.
 
 architecture:
   import_graph:
@@ -70,7 +68,12 @@ style:
   docstring_readers: [harnessed.tool]
   imports: {style: absolute}
   # The client groups the Spotify API: client.playlists.create(...).
-  navigation: {namespace_types: [spotifyify.SpotifyClient]}
+  navigation:
+    namespace_types:
+      - backend.features.auth.infrastructure.settings.GoogleAuthSettings
+      - backend.features.auth.infrastructure.settings.JwtSettings
+      - backend.features.oauth_connections.infrastructure.settings.SpotifyAuthSettings
+      - spotifyify.SpotifyClient
   future_annotations: forbid
   forbidden_names: {extend: [manager, managers]}
   file_naming: {compose_basename: compose}

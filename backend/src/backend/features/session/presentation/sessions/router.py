@@ -34,12 +34,13 @@ from backend.features.session.presentation.sessions.schema import (
 from backend.shared.authentication import AuthenticatedUser
 
 sessions_router = Router(
+    namespace="session",
     prefix="/sessions",
     tags=["sessions"],
 )
 
 
-@sessions_router.get("")
+@sessions_router.get("", operation_id="session.list")
 async def list_sessions(
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
@@ -59,7 +60,7 @@ async def list_sessions(
 
 
 @sessions_router.post("", status_code=status.HTTP_201_CREATED)
-async def create_session(
+async def create(
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
     resolve_image_urls: Inject[ResolveImageUrls],
@@ -71,14 +72,16 @@ async def create_session(
 
 
 session_router = Router(
+    namespace="session",
     prefix="/sessions/{session_id}",
     tags=["sessions"],
     raises=[SESSION_NOT_FOUND_ERROR, SESSION_ACCESS_DENIED_ERROR],
+    include=[playlist.router],
 )
 
 
-@session_router.get("", operation_id="get_session")
-async def get_session_by_id(
+@session_router.get("")
+async def get(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
@@ -112,7 +115,7 @@ async def submit_onboarding_answer(
 
 
 @session_router.patch("")
-async def update_session(
+async def update(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     body: SessionUpdateRequest,
@@ -129,7 +132,7 @@ async def update_session(
 
 
 @session_router.post("/star")
-async def star_session(
+async def star(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
@@ -144,7 +147,7 @@ async def star_session(
 
 
 @session_router.post("/unstar")
-async def unstar_session(
+async def unstar(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
@@ -159,7 +162,7 @@ async def unstar_session(
 
 
 @session_router.delete("", response=CanonResponse.empty())
-async def delete_session(
+async def delete(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
@@ -169,7 +172,6 @@ async def delete_session(
 
 @session_router.post(
     "/curation-events/{event_id}/restore",
-    operation_id="restore_user_curation_event",
     raises=[
         PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
         PLAYLIST_TRACK_NOT_FOUND_ERROR,
@@ -178,7 +180,7 @@ async def delete_session(
         USER_CURATION_EVENT_MISSING_TRACK_YEAR_ERROR,
     ],
 )
-async def restore_session_user_curation_event(
+async def restore_curation_event(
     session_id: UUID,
     event_id: UUID,
     current_user: Inject[AuthenticatedUser],
@@ -194,14 +196,13 @@ async def restore_session_user_curation_event(
     return await present_session(session, resolve_image_urls)
 
 
-session_router.include_router(playlist.router)
-
 session_schema_router = Router(
+    namespace="session",
     prefix="/sessions",
     tags=["session_schemas"],
 )
 
 
 @session_schema_router.get("/entries/kind/schema")
-async def get_session_entry_kind_schema() -> EntryKindSchema:
+async def get_entry_kind_schema() -> EntryKindSchema:
     return EntryKindSchema("user_message")

@@ -67,44 +67,6 @@
         "title": "AddSpotifyPlaylistTrackRequest",
         "type": "object"
       },
-      "ArtistReferenceNotFoundProblem": {
-        "additionalProperties": true,
-        "description": "RFC 9457 Problem Details with a stable application code.",
-        "properties": {
-          "code": {
-            "const": "artist_reference_not_found",
-            "type": "string"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "instance": {
-            "format": "uri-reference",
-            "type": "string"
-          },
-          "status": {
-            "const": 404,
-            "type": "integer"
-          },
-          "title": {
-            "type": "string"
-          },
-          "type": {
-            "const": "https://api.prompster.dev/problems/artist_reference_not_found",
-            "format": "uri-reference",
-            "type": "string"
-          }
-        },
-        "required": [
-          "type",
-          "title",
-          "status",
-          "code"
-        ],
-        "title": "ArtistReferenceNotFoundProblem",
-        "type": "object",
-        "x-canon-problem": true
-      },
       "ArtistReferenceResponse": {
         "properties": {
           "followers": {
@@ -238,20 +200,6 @@
         "type": "object",
         "x-canon-problem": true
       },
-      "Body_upload_image_attachment": {
-        "properties": {
-          "file": {
-            "contentMediaType": "application/octet-stream",
-            "title": "File",
-            "type": "string"
-          }
-        },
-        "required": [
-          "file"
-        ],
-        "title": "Body_upload_image_attachment",
-        "type": "object"
-      },
       "EntryKind": {
         "enum": [
           "user_message",
@@ -321,7 +269,7 @@
         "description": "RFC 9457 Problem Details with a stable application code.",
         "properties": {
           "code": {
-            "const": "internal_server_error",
+            "const": "internal_error",
             "type": "string"
           },
           "detail": {
@@ -339,7 +287,7 @@
             "type": "string"
           },
           "type": {
-            "const": "https://api.prompster.dev/problems/internal_server_error",
+            "const": "https://api.prompster.dev/problems/internal_error",
             "format": "uri-reference",
             "type": "string"
           }
@@ -351,44 +299,6 @@
           "code"
         ],
         "title": "InternalServerProblem",
-        "type": "object",
-        "x-canon-problem": true
-      },
-      "InvalidCredentialsProblem": {
-        "additionalProperties": true,
-        "description": "RFC 9457 Problem Details with a stable application code.",
-        "properties": {
-          "code": {
-            "const": "invalid_credentials",
-            "type": "string"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "instance": {
-            "format": "uri-reference",
-            "type": "string"
-          },
-          "status": {
-            "const": 401,
-            "type": "integer"
-          },
-          "title": {
-            "type": "string"
-          },
-          "type": {
-            "const": "https://api.prompster.dev/problems/invalid_credentials",
-            "format": "uri-reference",
-            "type": "string"
-          }
-        },
-        "required": [
-          "type",
-          "title",
-          "status",
-          "code"
-        ],
-        "title": "InvalidCredentialsProblem",
         "type": "object",
         "x-canon-problem": true
       },
@@ -815,44 +725,6 @@
         "title": "Phase",
         "type": "string"
       },
-      "PlaylistReferenceNotFoundProblem": {
-        "additionalProperties": true,
-        "description": "RFC 9457 Problem Details with a stable application code.",
-        "properties": {
-          "code": {
-            "const": "playlist_reference_not_found",
-            "type": "string"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "instance": {
-            "format": "uri-reference",
-            "type": "string"
-          },
-          "status": {
-            "const": 404,
-            "type": "integer"
-          },
-          "title": {
-            "type": "string"
-          },
-          "type": {
-            "const": "https://api.prompster.dev/problems/playlist_reference_not_found",
-            "format": "uri-reference",
-            "type": "string"
-          }
-        },
-        "required": [
-          "type",
-          "title",
-          "status",
-          "code"
-        ],
-        "title": "PlaylistReferenceNotFoundProblem",
-        "type": "object",
-        "x-canon-problem": true
-      },
       "PlaylistReferenceResponse": {
         "properties": {
           "coverUrl": {
@@ -1135,49 +1007,52 @@
         "description": "RFC 9457 Problem Details with a stable application code.",
         "properties": {
           "code": {
-            "const": "request_validation_error",
+            "const": "validation_error",
             "type": "string"
           },
           "detail": {
             "type": "string"
           },
-          "errors": {
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "issues": {
             "items": {
               "additionalProperties": false,
               "properties": {
                 "code": {
+                  "title": "Code",
                   "type": "string"
                 },
-                "detail": {
+                "message": {
+                  "title": "Message",
                   "type": "string"
                 },
-                "in": {
-                  "enum": [
-                    "path",
-                    "query",
-                    "header",
-                    "cookie"
-                  ],
-                  "type": "string"
-                },
-                "parameter": {
-                  "type": "string"
-                },
-                "pointer": {
-                  "type": "string"
+                "path": {
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer"
+                      }
+                    ]
+                  },
+                  "title": "Path",
+                  "type": "array"
                 }
               },
               "required": [
-                "code",
-                "detail"
+                "path",
+                "message",
+                "code"
               ],
+              "title": "ValidationIssue",
               "type": "object"
             },
             "type": "array"
-          },
-          "instance": {
-            "format": "uri-reference",
-            "type": "string"
           },
           "status": {
             "const": 422,
@@ -1187,7 +1062,7 @@
             "type": "string"
           },
           "type": {
-            "const": "https://api.prompster.dev/problems/request_validation_error",
+            "const": "https://api.prompster.dev/problems/validation_error",
             "format": "uri-reference",
             "type": "string"
           }
@@ -1197,7 +1072,7 @@
           "title",
           "status",
           "code",
-          "errors"
+          "issues"
         ],
         "title": "RequestValidationProblem",
         "type": "object",
@@ -1276,44 +1151,6 @@
           "code"
         ],
         "title": "SessionAccessDeniedProblem",
-        "type": "object",
-        "x-canon-problem": true
-      },
-      "SessionExpiredProblem": {
-        "additionalProperties": true,
-        "description": "RFC 9457 Problem Details with a stable application code.",
-        "properties": {
-          "code": {
-            "const": "session_expired",
-            "type": "string"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "instance": {
-            "format": "uri-reference",
-            "type": "string"
-          },
-          "status": {
-            "const": 401,
-            "type": "integer"
-          },
-          "title": {
-            "type": "string"
-          },
-          "type": {
-            "const": "https://api.prompster.dev/problems/session_expired",
-            "format": "uri-reference",
-            "type": "string"
-          }
-        },
-        "required": [
-          "type",
-          "title",
-          "status",
-          "code"
-        ],
-        "title": "SessionExpiredProblem",
         "type": "object",
         "x-canon-problem": true
       },
@@ -2810,6 +2647,20 @@
         ],
         "title": "UserMessageEntryResponse",
         "type": "object"
+      },
+      "upload": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_image_attachments.upload",
+        "type": "object"
       }
     }
   },
@@ -2822,7 +2673,7 @@
   "paths": {
     "/api/v1/auth/google/login": {
       "get": {
-        "operationId": "google_login",
+        "operationId": "auth.google_login",
         "responses": {
           "307": {
             "description": "Redirect to Google authorization.",
@@ -2853,7 +2704,7 @@
     },
     "/api/v1/auth/logout": {
       "post": {
-        "operationId": "logout",
+        "operationId": "auth.logout",
         "responses": {
           "204": {
             "description": "No content"
@@ -2877,7 +2728,7 @@
     },
     "/api/v1/auth/refresh": {
       "post": {
-        "operationId": "refresh",
+        "operationId": "auth.refresh",
         "responses": {
           "204": {
             "description": "No content"
@@ -2925,7 +2776,7 @@
     },
     "/api/v1/auth/spotify": {
       "delete": {
-        "operationId": "spotify_disconnect",
+        "operationId": "spotify.disconnect",
         "responses": {
           "204": {
             "description": "No content"
@@ -2951,7 +2802,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Spotify Disconnect",
+        "summary": "Disconnect",
         "tags": [
           "spotify"
         ]
@@ -2959,7 +2810,7 @@
     },
     "/api/v1/auth/spotify/connect": {
       "get": {
-        "operationId": "spotify_connect",
+        "operationId": "spotify.connect",
         "responses": {
           "307": {
             "description": "Redirect to Spotify authorization.",
@@ -2992,7 +2843,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Spotify Connect",
+        "summary": "Connect",
         "tags": [
           "spotify"
         ]
@@ -3000,7 +2851,7 @@
     },
     "/api/v1/auth/spotify/login": {
       "get": {
-        "operationId": "spotify_login",
+        "operationId": "auth.spotify_login",
         "responses": {
           "307": {
             "description": "Redirect to Spotify authorization.",
@@ -3031,7 +2882,7 @@
     },
     "/api/v1/auth/spotify/token": {
       "get": {
-        "operationId": "spotify_get_access_token",
+        "operationId": "spotify.get_access_token",
         "responses": {
           "200": {
             "content": {
@@ -3084,7 +2935,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Spotify Get Access Token",
+        "summary": "Get Access Token",
         "tags": [
           "spotify"
         ]
@@ -3092,12 +2943,12 @@
     },
     "/api/v1/image-attachments": {
       "post": {
-        "operationId": "upload_image_attachment",
+        "operationId": "image_attachments.upload",
         "requestBody": {
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_upload_image_attachment"
+                "$ref": "#/components/schemas/upload"
               }
             }
           },
@@ -3155,7 +3006,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Upload Image Attachment",
+        "summary": "Upload",
         "tags": [
           "image-attachments"
         ]
@@ -3163,7 +3014,7 @@
     },
     "/api/v1/llm-options": {
       "get": {
-        "operationId": "list_llm_options",
+        "operationId": "llm.list_options",
         "responses": {
           "200": {
             "content": {
@@ -3186,7 +3037,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "List Llm Options",
+        "summary": "List Options",
         "tags": [
           "llm-options"
         ]
@@ -3194,7 +3045,7 @@
     },
     "/api/v1/sessions": {
       "get": {
-        "operationId": "list_sessions",
+        "operationId": "session.list",
         "parameters": [
           {
             "in": "query",
@@ -3286,7 +3137,7 @@
         ]
       },
       "post": {
-        "operationId": "create_session",
+        "operationId": "session.create",
         "responses": {
           "201": {
             "content": {
@@ -3319,7 +3170,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Create Session",
+        "summary": "Create",
         "tags": [
           "sessions"
         ]
@@ -3327,7 +3178,7 @@
     },
     "/api/v1/sessions/entries/kind/schema": {
       "get": {
-        "operationId": "get_session_entry_kind_schema",
+        "operationId": "session.get_entry_kind_schema",
         "responses": {
           "200": {
             "content": {
@@ -3360,7 +3211,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Get Session Entry Kind Schema",
+        "summary": "Get Entry Kind Schema",
         "tags": [
           "session_schemas"
         ]
@@ -3368,7 +3219,7 @@
     },
     "/api/v1/sessions/{session_id}": {
       "delete": {
-        "operationId": "delete_session",
+        "operationId": "session.delete",
         "parameters": [
           {
             "in": "path",
@@ -3436,13 +3287,13 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Delete Session",
+        "summary": "Delete",
         "tags": [
           "sessions"
         ]
       },
       "get": {
-        "operationId": "get_session",
+        "operationId": "session.get",
         "parameters": [
           {
             "in": "path",
@@ -3517,13 +3368,13 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Get Session By Id",
+        "summary": "Get",
         "tags": [
           "sessions"
         ]
       },
       "patch": {
-        "operationId": "update_session",
+        "operationId": "session.update",
         "parameters": [
           {
             "in": "path",
@@ -3608,7 +3459,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Update Session",
+        "summary": "Update",
         "tags": [
           "sessions"
         ]
@@ -3616,7 +3467,7 @@
     },
     "/api/v1/sessions/{session_id}/curation-events/{event_id}/restore": {
       "post": {
-        "operationId": "restore_user_curation_event",
+        "operationId": "session.restore_curation_event",
         "parameters": [
           {
             "in": "path",
@@ -3747,7 +3598,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Restore Session User Curation Event",
+        "summary": "Restore Curation Event",
         "tags": [
           "sessions"
         ]
@@ -3755,7 +3606,7 @@
     },
     "/api/v1/sessions/{session_id}/onboarding-answer": {
       "post": {
-        "operationId": "submit_onboarding_answer",
+        "operationId": "session.submit_onboarding_answer",
         "parameters": [
           {
             "in": "path",
@@ -3848,7 +3699,7 @@
     },
     "/api/v1/sessions/{session_id}/playlist/pdf": {
       "get": {
-        "operationId": "export_session_playlist",
+        "operationId": "session.export_pdf",
         "parameters": [
           {
             "in": "path",
@@ -3959,7 +3810,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Export Session Playlist",
+        "summary": "Export Pdf",
         "tags": [
           "sessions"
         ]
@@ -3967,7 +3818,7 @@
     },
     "/api/v1/sessions/{session_id}/star": {
       "post": {
-        "operationId": "star_session",
+        "operationId": "session.star",
         "parameters": [
           {
             "in": "path",
@@ -4042,7 +3893,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Star Session",
+        "summary": "Star",
         "tags": [
           "sessions"
         ]
@@ -4050,7 +3901,7 @@
     },
     "/api/v1/sessions/{session_id}/tracks": {
       "post": {
-        "operationId": "add_playlist_track",
+        "operationId": "session.add_track",
         "parameters": [
           {
             "in": "path",
@@ -4145,7 +3996,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Add Session Playlist Track",
+        "summary": "Add Track",
         "tags": [
           "sessions"
         ]
@@ -4153,7 +4004,7 @@
     },
     "/api/v1/sessions/{session_id}/tracks/spotify": {
       "post": {
-        "operationId": "add_spotify_playlist_track",
+        "operationId": "session.add_spotify_track",
         "parameters": [
           {
             "in": "path",
@@ -4286,7 +4137,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Add Session Spotify Playlist Track",
+        "summary": "Add Spotify Track",
         "tags": [
           "sessions"
         ]
@@ -4294,7 +4145,7 @@
     },
     "/api/v1/sessions/{session_id}/tracks/{track_id}": {
       "delete": {
-        "operationId": "remove_playlist_track",
+        "operationId": "session.remove_track",
         "parameters": [
           {
             "in": "path",
@@ -4386,7 +4237,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Remove Session Playlist Track",
+        "summary": "Remove Track",
         "tags": [
           "sessions"
         ]
@@ -4394,7 +4245,7 @@
     },
     "/api/v1/sessions/{session_id}/unstar": {
       "post": {
-        "operationId": "unstar_session",
+        "operationId": "session.unstar",
         "parameters": [
           {
             "in": "path",
@@ -4469,7 +4320,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Unstar Session",
+        "summary": "Unstar",
         "tags": [
           "sessions"
         ]
@@ -4477,7 +4328,7 @@
     },
     "/api/v1/spotify/search": {
       "get": {
-        "operationId": "search_spotify",
+        "operationId": "spotify.search",
         "parameters": [
           {
             "description": "Search query",
@@ -4567,7 +4418,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Search Spotify",
+        "summary": "Search",
         "tags": [
           "spotify"
         ]
@@ -4575,7 +4426,7 @@
     },
     "/api/v1/users/me": {
       "delete": {
-        "operationId": "delete_me",
+        "operationId": "users.delete_me",
         "responses": {
           "204": {
             "description": "No content"
@@ -4621,7 +4472,7 @@
         ]
       },
       "get": {
-        "operationId": "get_me",
+        "operationId": "users.get_me",
         "responses": {
           "200": {
             "content": {
@@ -4676,7 +4527,7 @@
     },
     "/api/v1/users/me/delete-information": {
       "get": {
-        "operationId": "get_delete_information",
+        "operationId": "users.get_delete_information",
         "responses": {
           "200": {
             "content": {
@@ -4731,7 +4582,7 @@
     },
     "/health": {
       "get": {
-        "operationId": "health_check",
+        "operationId": "system.health_check",
         "responses": {
           "200": {
             "content": {
@@ -4762,7 +4613,7 @@
     },
     "/readiness": {
       "get": {
-        "operationId": "readiness_check",
+        "operationId": "system.readiness_check",
         "responses": {
           "200": {
             "content": {

@@ -9,6 +9,7 @@ from backend.features.user.presentation.schema import (
 from backend.shared.authentication import AuthenticatedUser
 
 router = Router(
+    namespace="users",
     prefix="/users",
     tags=["users"],
 )

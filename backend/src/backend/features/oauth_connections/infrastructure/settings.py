@@ -1,17 +1,11 @@
 from urllib.parse import urlparse
 
 from pydantic import Field, SecretStr, ValidationInfo, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from backend.env import AppSettings
 
 
-class SpotifyAuthSettings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-        env_prefix="SPOTIFY_",
-    )
-
+class SpotifyAuthSettings(AppSettings, env_prefix="SPOTIFY_"):
     client_id: str = Field(default="")
     client_secret: SecretStr = Field(default=SecretStr(""))
     redirect_uri: str = Field(default="")

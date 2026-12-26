@@ -1,7 +1,7 @@
 import { msg, localized } from "@lit/localize";
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import type { UserMeResponse } from "@api/generated/users";
+import type { UserMeResponse } from "@api/api";
 import { pageStyles } from "@shared/styles/page";
 import { icon } from "@shared/ui/icons";
 import { emit, errorMessage } from "@shared/events";
@@ -87,7 +87,7 @@ export class AppLayout extends LitElement {
         if (!this.deckTitle.trim()) {
           return;
         }
-        await this.sessions.rename.mutateAsync([id, { title: this.deckTitle.trim() }]);
+        await this.sessions.rename.mutateAsync({ sessionId: id, title: this.deckTitle.trim() });
       }
       if (operation === "star") {
         const starred = this.sessions

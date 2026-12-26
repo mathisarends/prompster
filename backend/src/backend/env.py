@@ -1,8 +1,9 @@
 from enum import StrEnum
-from typing import Final, Literal
+from typing import Literal
 
-from pydantic import AliasChoices, Field, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from fastapi_canon.integrations import Settings
+from pydantic import AliasChoices, Field, field_validator
+from pydantic_settings import SettingsConfigDict
 
 
 class _EnvironmentMode(StrEnum):
@@ -10,12 +11,10 @@ class _EnvironmentMode(StrEnum):
     PROD = "prod"
 
 
-_MIN_MASKABLE_SECRET_LENGTH: Final = 8
-
 type _LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 
-class EnvSettings(BaseSettings):
+class AppSettings(Settings):
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -23,6 +22,8 @@ class EnvSettings(BaseSettings):
         populate_by_name=True,
     )
 
+
+class EnvSettings(AppSettings):
     env: _EnvironmentMode = _EnvironmentMode.DEV
     frontend_base_url: str = "http://127.0.0.1:5173"
 
@@ -46,14 +47,7 @@ class EnvSettings(BaseSettings):
         return value.rstrip("/")
 
 
-class LoggingLevelSettings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-        populate_by_name=True,
-    )
-
+class LoggingLevelSettings(AppSettings):
     env: _EnvironmentMode = _EnvironmentMode.DEV
     log_level: _LogLevel | None = Field(
         default=None,
@@ -78,36 +72,3 @@ class LoggingLevelSettings(BaseSettings):
         if not normalized:
             return None
         return normalized
-
-
-class LogSecretSettings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-        populate_by_name=True,
-    )
-
-    jwt_secret: SecretStr | None = None
-    google_client_secret: SecretStr | None = None
-    spotify_client_secret: SecretStr | None = None
-    spotify_token_encryption_key: SecretStr | None = None
-    openai_api_key: SecretStr | None = None
-    s3_secret_key: SecretStr | None = None
-
-    @property
-    def maskable(self) -> list[SecretStr]:
-        configured = (
-            self.jwt_secret,
-            self.google_client_secret,
-            self.spotify_client_secret,
-            self.spotify_token_encryption_key,
-            self.openai_api_key,
-            self.s3_secret_key,
-        )
-        return [
-            secret
-            for secret in configured
-            if secret is not None
-            and len(secret.get_secret_value().strip()) >= _MIN_MASKABLE_SECRET_LENGTH
-        ]

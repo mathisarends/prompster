@@ -1,13 +1,7 @@
 import { msg } from "@lit/localize";
-import type { SendMessageParams, Session, WebSocketStream } from "@/api/session-rpc";
-import {
-  callStreamingSocket,
-  openSessionStream,
-  streamFailure,
-  type SessionStreamEvent,
-} from "@/shared/api/session-rpc";
+import { api, type SendMessageParams, type SessionStreamEvent } from "@api/api";
+import { streamFailure } from "@shared/api/stream-failure";
 
-export type { SessionStreamEvent };
 export type SendMessageBody = Omit<SendMessageParams, "sessionId" | "modelId">;
 
 type StreamSessionOptions = {
@@ -18,11 +12,11 @@ type StreamSessionOptions = {
 
 /** Feeds every event to `onEvent`; the stream ends when the turn is done. */
 const consume = async (
-  open: (session: Session) => Promise<WebSocketStream<SessionStreamEvent>>,
+  opening: ReturnType<typeof api.session.sendMessage>,
   onEvent: StreamSessionOptions["onEvent"],
 ): Promise<void> => {
   try {
-    await using events = await openSessionStream(open);
+    await using events = await opening;
     for await (const event of events) {
       onEvent?.(event);
     }
@@ -36,21 +30,10 @@ export const streamSendMessage = (
   body: SendMessageBody,
   { signal, onEvent, modelId }: StreamSessionOptions,
 ): Promise<void> =>
-  consume((session) => session.sendMessage({ ...body, sessionId, modelId }, { signal }), onEvent);
+  consume(api.session.sendMessage({ ...body, sessionId, modelId }, { signal }), onEvent);
 
 export const streamCompleteOnboarding = (
   sessionId: string,
   { signal, onEvent, modelId }: StreamSessionOptions,
 ): Promise<void> =>
-  consume((session) => session.completeOnboarding({ sessionId, modelId }, { signal }), onEvent);
-
-/** Stops the running turn now; its stream ends with the cancellation. */
-export const stopRun = (sessionId: string): Promise<void> =>
-  callStreamingSocket((session) => session.stopRun({ sessionId }));
-
-/** Pauses the running turn after its current step; the stream reports the pause. */
-export const pauseRun = (sessionId: string): Promise<void> =>
-  callStreamingSocket((session) => session.pauseRun({ sessionId }));
-
-export const resumeRun = (sessionId: string): Promise<void> =>
-  callStreamingSocket((session) => session.resumeRun({ sessionId }));
+  consume(api.session.completeOnboarding({ sessionId, modelId }, { signal }), onEvent);

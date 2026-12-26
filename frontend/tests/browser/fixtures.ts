@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { LLMOptionResponse } from "../../src/api/generated/llm-options";
+import type { LlmOptionResponse } from "../../src/api/api";
 import { mockSessionRpc, type MethodCall, type StreamReply } from "./session-rpc-mock";
 
 // Representative entries from the backend registry, including its actual default.
@@ -27,7 +27,7 @@ export const modelOptions = (
       isDefault: false,
     },
   ] as const
-).map<LLMOptionResponse>((model) => ({
+).map<LlmOptionResponse>((model) => ({
   ...model,
   capabilities: { temperature: false, reasoningEffort: ["low", "medium", "high"] },
   defaults: { reasoningEffort: "medium" },

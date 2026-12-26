@@ -2,24 +2,16 @@ import { msg } from "@lit/localize";
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { queryClient } from "@api/query-client";
 import {
-  createSession,
-  getSessionQuery,
-  submitOnboardingAnswer,
+  api,
   type SessionResponse,
+  type SessionStreamEvent,
   type SubmitOnboardingAnswerRequest,
-} from "@api/generated/sessions";
-import { uploadImageAttachment } from "@api/generated/image-attachments";
+} from "@api/api";
+import { sessionQuery } from "@api/queries";
 import { emit, errorMessage } from "@shared/events";
 import { Feed } from "@shared/feed";
 import { chatReducer, createInitialChatState, type ChatAction } from "./state/chat-reducer";
-import {
-  pauseRun,
-  resumeRun,
-  stopRun,
-  streamCompleteOnboarding,
-  streamSendMessage,
-  type SessionStreamEvent,
-} from "./api/session-stream";
+import { streamCompleteOnboarding, streamSendMessage } from "./api/session-stream";
 import type { ChatAttachment } from "./components/attachments/attachment-types";
 
 type Host = ReactiveControllerHost & HTMLElement;
@@ -73,7 +65,7 @@ export class ChatController implements ReactiveController {
     this.loading = true;
     this.host.requestUpdate();
     try {
-      const session = await queryClient.fetchQuery({ ...getSessionQuery(id), staleTime: 0 });
+      const session = await queryClient.fetchQuery({ ...sessionQuery(id), staleTime: 0 });
       if (revision === this.revision) {
         this.accept(session);
       }
@@ -99,7 +91,7 @@ export class ChatController implements ReactiveController {
     if (!id) {
       return;
     }
-    const session = await queryClient.fetchQuery({ ...getSessionQuery(id), staleTime: 0 });
+    const session = await queryClient.fetchQuery({ ...sessionQuery(id), staleTime: 0 });
     if (revision === this.revision) {
       this.accept(session);
     }
@@ -110,7 +102,7 @@ export class ChatController implements ReactiveController {
     }
     return this.run(async (signal) => {
       if (!this.id) {
-        const session = await createSession({ signal });
+        const session = await api.session.create({ signal });
         signal.throwIfAborted();
         this.id = session.id;
         this.accept(session);
@@ -134,7 +126,10 @@ export class ChatController implements ReactiveController {
                 msg("Die Bilddatei ist nicht mehr verfügbar. Bitte erneut hinzufügen."),
               );
             }
-            const image = await uploadImageAttachment({ file: item.file }, { signal });
+            const image = await api.imageAttachments.upload(
+              { body: { file: item.file } },
+              { signal },
+            );
             return {
               id: image.id,
               storageKey: image.storageKey,
@@ -181,7 +176,7 @@ export class ChatController implements ReactiveController {
     }
     await this.run(async (signal) => {
       for (const answer of answers) {
-        await submitOnboardingAnswer(this.id, answer, { signal });
+        await api.session.submitOnboardingAnswer({ sessionId: this.id, body: answer }, { signal });
       }
       if (complete) {
         this.dispatch({ type: "stream/started" });
@@ -250,7 +245,10 @@ export class ChatController implements ReactiveController {
       return;
     }
     try {
-      await (this.state.runStatus === "paused" ? resumeRun : pauseRun)(this.id);
+      const run = { sessionId: this.id };
+      await (this.state.runStatus === "paused"
+        ? api.session.resumeRun(run)
+        : api.session.pauseRun(run));
     } catch (error) {
       this.error = errorMessage(error);
       this.host.requestUpdate();
@@ -265,7 +263,7 @@ export class ChatController implements ReactiveController {
     const abort = this.abort;
     try {
       if (this.id && this.state.isStreaming) {
-        await stopRun(this.id);
+        await api.session.stopRun({ sessionId: this.id });
       }
       this.stopTimer = window.setTimeout(() => abort?.abort(), 1500);
     } catch (error) {

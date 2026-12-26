@@ -10,6 +10,7 @@ from backend.features.health.presentation.schema import (
 )
 
 router = Router(
+    namespace="system",
     tags=["system"],
 )
 

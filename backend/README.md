@@ -48,8 +48,11 @@ Mirror these packages under `tests/backend/features/`.
 
 ### HTTP routes
 
-Use the handler's return type as the response model and its name as the
-operation ID. Keep an explicit `operation_id` when the public ID differs.
+Use the handler's return type as the response model. `Router(namespace="session")` and
+the handler's name form the operation ID (`session.star`) and the client method
+(`api.session.star`). HTTP routes and WebSocket handlers share the namespace. Set
+`operation_id` only where the name would shadow a builtin, as in `session.list`.
+
 Omit the default HTTP 200 status and declare other statuses such as 201.
 For a 204 response, use `response=CanonResponse.empty()` and return `None`.
 
@@ -64,9 +67,8 @@ Protected HTTP routers and the session WebSocket use the same `signed_in` gate.
 It validates the access cookie once per request or connection. Canon supplies the
 result to handlers via `Inject[AuthenticatedUser]`.
 
-The session router uses
-`include_routers` so even the schema endpoint, which takes no user argument,
-requires authentication. Login stays public. Only the refresh endpoint uses
+The session router lists its groups in `include=[...]`, so even the schema endpoint,
+which takes no user argument, requires authentication. Login stays public. Only the refresh endpoint uses
 `refreshing_session`, which accepts the refresh cookie independently of the access cookie.
 
 ### Access logs
@@ -83,10 +85,9 @@ agent's `requested`, `added`, `track_count` and `concerns` counters. It masks
 OAuth callback parameters (`code`, `state`) and search terms (`q`, `query`) in
 URLs, including those in exception messages.
 
-`LogSecretSettings` in `env.py` lists the application's secrets. Canon masks
-their values anywhere in its log output, also when URL-encoded. Add new secrets
-there. Values shorter than 8 characters are skipped because they would mask
-ordinary text.
+Settings classes inherit `AppSettings` in `env.py`. Canon then masks every loaded
+`SecretStr` anywhere in its log output, also when URL-encoded. `SpotifyCredentials`
+comes from a library, so its provider calls `register_secrets`.
 
 In production Canon also detaches Uvicorn's own log handlers. Uvicorn reports
 unhandled exceptions itself, so its plain-text traceback would bypass this masking.
@@ -99,9 +100,11 @@ Run the workspace policy from the repository root:
 
 ```bash
 uv run smelt verify
-uv run --package backend fastapi-canon check composition --app backend.main:app --fail-on warning
-uv run --package backend fastapi-canon check errors backend/src --strict --require-complete
+uv run --package backend fastapi-canon check composition
+uv run --package backend fastapi-canon check errors
 ```
+
+[`fastapi-canon.toml`](../fastapi-canon.toml) names the app and how strict both checks are.
 
 `smelt verify` covers the shared policy in `.smelt/`, Ruff, formatting and Smelt.
 The commit hook and CI both run it on the full workspace.
@@ -122,8 +125,8 @@ design into this file or the README of the library.
 Agent runs and Spotify exports are message streams on one authenticated
 WebSocket, `/api/v1/sessions/rpc`. A client opens a single socket and
 multiplexes every stream over it; each stream names its session in its params.
-The session feature declares its handlers on `WebSocketNamespace("session")` and
-serves them with one `WebSocket`.
+The session feature declares its handlers on `Router(namespace="session")`. The
+router that includes it owns the `WebSocket`.
 
 | Stream | Params | Events |
 |---|---|---|
@@ -149,7 +152,7 @@ or expired credential returns 401. Both rejections appear in OpenRPC. The
 `expires_at` callback closes an open socket with `credentials_expired` when
 the access token expires.
 
-Params are validated when a stream opens (`invalid_params`). Canon ends a
+Params are validated when a stream opens (`validation_error`). Canon ends a
 stream with `complete: true`, or with `complete: false` and the declared problem
 in `error.data.problem` (`raises=`, reusing the HTTP `Error` declarations).
 Undeclared failures return JSON-RPC error `-32603` with
@@ -157,8 +160,8 @@ Undeclared failures return JSON-RPC error `-32603` with
 
 Each message stream gets its own Dishka request scope. Cancelling it closes the
 application stream and cancels pending export tasks before the scope is
-released. Errors shared by all operations are declared once on the namespace.
-On the socket, `raises=` would also promise them for the handshake.
+released. Errors shared by all operations are declared once on the namespaced router.
+On the router that owns the socket, `raises=` would also promise them for the handshake.
 
 A stream holds no database connection while the model or Spotify works.
 `Conversation` and `SpotifyExport` open a `ServiceScope[SessionRepository]` to load and
@@ -179,10 +182,9 @@ a completed checkpoint survives cancellation of the surrounding stream.
 Set `TEST_POSTGRES_URI` to run the checkpoint integration test locally.
 Canon creates and removes a separate schema in that test database.
 
-`src/backend/features/session/presentation/socket.py` declares `session_socket` with
-its path and the origin and sign-in checks. The handlers live next to it in `streams/`:
+The handlers live in `src/backend/features/session/presentation/streams/`:
 
-- `namespace.py` declares `session_namespace` with its stream and method handlers.
+- `router.py` declares the stream and method handlers, the socket's path and its origin and sign-in checks.
 - `schema.py` defines method and stream parameters.
 - `events.py` defines the event payloads using `Schema` and camelCase wire names.
 - `stream.py`, `mapper.py`, and `spotify_export.py` adapt application events and export progress.
@@ -196,24 +198,22 @@ passing it through the application layer.
 Python modules use absolute imports. Relative imports are reserved for package
 exports in `__init__.py`.
 
-The OpenAPI and OpenRPC contracts in `schema/` and the TypeScript RPC client are
-generated from `codegen.toml`:
+The OpenAPI and OpenRPC contracts in `schema/` and the TypeScript client in
+`frontend/src/api/client/` are generated from `fastapi-canon.toml`:
 
 ```bash
-uv run --package backend fastapi-canon generate --config codegen.toml
-uv run --package backend fastapi-canon generate --config codegen.toml --check --diff
+uv run --package backend fastapi-canon generate
+uv run --package backend fastapi-canon generate --check --diff
 ```
 
-From `frontend/`, the equivalent commands are `npm run generate:rpc` and
-`npm run check:rpc`. Commit the contracts and the generated client in
-`frontend/src/api/session-rpc/` together; the CI check rejects stale generated
-files.
+From `frontend/`, the equivalent commands are `npm run api:generate` and
+`npm run api:check`. Commit contracts and client together; the CI check rejects
+stale generated files.
 
-The frontend keeps one lazily opened socket per tab
-(`src/shared/api/session-rpc.ts`) and consumes each stream as a typed async
-iterable; an `AbortSignal` cancels a stream. Streams are commands, so the
-client does not reconnect them automatically. `onCredentialsExpired` renews the
-session cookie once after a refused handshake, before any stream is opened.
+The client covers REST and the socket. It opens one socket per tab with the first
+stream and consumes each stream as a typed async iterable; an `AbortSignal` cancels
+a stream. Streams are commands, so the client does not reconnect them.
+`frontend/src/api/api.ts` renews the session cookie once for REST and the handshake.
 
 ### platform
 

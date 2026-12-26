@@ -11,11 +11,9 @@ on:
       - "smelt.yml"
       - ".pre-commit-config.yaml"
       - ".smelt/**"
-      - "codegen.toml"
+      - "fastapi-canon.toml"
       - "schema/**"
-      - "frontend/src/api/session-rpc/**"
-      - "frontend/openapi.json"
-      - "frontend/scripts/export-openapi.py"
+      - "frontend/src/api/client/**"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     branches: [main]
@@ -27,11 +25,9 @@ on:
       - "smelt.yml"
       - ".pre-commit-config.yaml"
       - ".smelt/**"
-      - "codegen.toml"
+      - "fastapi-canon.toml"
       - "schema/**"
-      - "frontend/src/api/session-rpc/**"
-      - "frontend/openapi.json"
-      - "frontend/scripts/export-openapi.py"
+      - "frontend/src/api/client/**"
       - ".github/workflows/backend-ci.yml"
 
 jobs:
@@ -88,22 +84,19 @@ jobs:
         run: uv run --package deck-pdf pytest libs/deck_pdf/tests/ -v
 
       - name: Check composition
-        run: uv run --package backend fastapi-canon check composition --app backend.main:app --fail-on warning
+        run: uv run --package backend fastapi-canon check composition
 
       - name: Check declared application errors
-        run: uv run --package backend fastapi-canon check errors backend/src --strict --require-complete
+        run: uv run --package backend fastapi-canon check errors
 
       - name: Inspect table ownership and foreign keys
-        run: uv run --package backend fastapi-canon db --config backend/pyproject.toml tables
+        run: uv run --package backend fastapi-canon db tables
 
       - name: Apply migrations to an empty database
-        run: uv run --package backend fastapi-canon db --config backend/pyproject.toml upgrade head
+        run: uv run --package backend fastapi-canon db upgrade head
 
       - name: Check migrations against the models
-        run: uv run --package backend fastapi-canon db --config backend/pyproject.toml check
+        run: uv run --package backend fastapi-canon db check
 
-      - name: Check stream contract and client
-        run: uv run --package backend fastapi-canon generate --config codegen.toml --check --diff
-
-      - name: Check OpenAPI document
-        run: uv run --package backend python frontend/scripts/export-openapi.py --check
+      - name: Check API contracts and client
+        run: uv run --package backend fastapi-canon generate --check --diff

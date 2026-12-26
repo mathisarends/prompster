@@ -26,16 +26,15 @@ from backend.features.session.presentation.playlist.schema import (
 )
 from backend.shared.authentication import AuthenticatedUser
 
-router = Router()
+router = Router(namespace="session")
 
 
 @router.post(
     "/tracks",
     status_code=status.HTTP_201_CREATED,
-    operation_id="add_playlist_track",
     raises=[PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR],
 )
-async def add_session_playlist_track(
+async def add_track(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     body: AddPlaylistTrackRequest,
@@ -57,7 +56,6 @@ async def add_session_playlist_track(
 @router.post(
     "/tracks/spotify",
     status_code=status.HTTP_201_CREATED,
-    operation_id="add_spotify_playlist_track",
     raises=[
         PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
         INVALID_SPOTIFY_TRACK_URI_ERROR,
@@ -65,7 +63,7 @@ async def add_session_playlist_track(
         SPOTIFY_TRACK_YEAR_MISSING_ERROR,
     ],
 )
-async def add_session_spotify_playlist_track(
+async def add_spotify_track(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     body: AddSpotifyPlaylistTrackRequest,
@@ -80,11 +78,10 @@ async def add_session_spotify_playlist_track(
 
 @router.delete(
     "/tracks/{track_id}",
-    operation_id="remove_playlist_track",
     raises=[PLAYLIST_TRACK_NOT_FOUND_ERROR],
     response=CanonResponse.empty(),
 )
-async def remove_session_playlist_track(
+async def remove_track(
     session_id: UUID,
     track_id: UUID,
     current_user: Inject[AuthenticatedUser],
@@ -107,7 +104,7 @@ async def remove_session_playlist_track(
         headers=("Content-Disposition",),
     ),
 )
-async def export_session_playlist(
+async def export_pdf(
     session_id: UUID,
     current_user: Inject[AuthenticatedUser],
     export_playlist_pdf: Inject[ExportPlaylistPdf],

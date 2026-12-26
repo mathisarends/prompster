@@ -8,5 +8,3 @@ SERVICE_NOT_READY_ERROR = Error(
     status=status.HTTP_503_SERVICE_UNAVAILABLE,
     code="service_not_ready",
 )
-
-HEALTH_ERRORS = (SERVICE_NOT_READY_ERROR,)

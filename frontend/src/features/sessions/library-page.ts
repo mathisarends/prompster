@@ -2,7 +2,7 @@ import { msg, localized } from "@lit/localize";
 import { formatDate, getLocale } from "@shared/i18n";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import type { SessionSummaryResponse } from "@api/generated/sessions";
+import type { SessionSummaryResponse } from "@api/api";
 import { pageStyles } from "@shared/styles/page";
 import { icon } from "@shared/ui/icons";
 import { emit } from "@shared/events";

@@ -1,13 +1,6 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
-import {
-  addPlaylistTrack,
-  removePlaylistTrack,
-  restoreUserCurationEvent,
-  exportSessionPlaylist,
-} from "@api/generated/sessions";
-import type { SpotifyTrackResponse } from "@api/generated/spotify";
+import { api, type SpotifyPlaylistExportResponse, type SpotifyTrackResponse } from "@api/api";
 import { streamSpotifyExport } from "./api/spotify-export-stream";
-import type { SpotifyPlaylistExportResponse } from "@/api/session-rpc";
 import { emit, errorMessage } from "@shared/events";
 
 export class DeckController implements ReactiveController {
@@ -60,14 +53,16 @@ export class DeckController implements ReactiveController {
   }
   add(sessionId: string, track: SpotifyTrackResponse): Promise<void> {
     return this.run("add", async (signal) => {
-      await addPlaylistTrack(
-        sessionId,
+      await api.session.addTrack(
         {
-          title: track.title,
-          artist: track.artist,
-          year: track.year,
-          spotifyUri: `spotify:track:${track.id}`,
-          coverUrl: track.coverUrl,
+          sessionId,
+          body: {
+            title: track.title,
+            artist: track.artist,
+            year: track.year,
+            spotifyUri: `spotify:track:${track.id}`,
+            coverUrl: track.coverUrl,
+          },
         },
         { signal },
       );
@@ -77,23 +72,24 @@ export class DeckController implements ReactiveController {
   }
   remove(sessionId: string, trackId: string): Promise<void> {
     return this.run(trackId, async (signal) => {
-      await removePlaylistTrack(sessionId, trackId, { signal });
+      await api.session.removeTrack({ sessionId, trackId }, { signal });
       signal.throwIfAborted();
       emit(this.host, "deck-changed");
     });
   }
   restore(sessionId: string, eventId: string): Promise<void> {
     return this.run(eventId, async (signal) => {
-      await restoreUserCurationEvent(sessionId, eventId, { signal });
+      await api.session.restoreCurationEvent({ sessionId, eventId }, { signal });
       signal.throwIfAborted();
       emit(this.host, "deck-changed");
     });
   }
   pdf(sessionId: string, preview: boolean): Promise<void> {
     return this.run("pdf", async (signal) => {
-      const blob = await exportSessionPlaylist(sessionId, preview ? { pages: 1 } : undefined, {
-        signal,
-      });
+      const blob = await api.session.exportPdf(
+        { sessionId, pages: preview ? 1 : undefined },
+        { signal },
+      );
       signal.throwIfAborted();
       const url = URL.createObjectURL(blob);
       if (preview) {

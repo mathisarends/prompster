@@ -20,6 +20,7 @@ from backend.features.oauth_connections.presentation.state_cookies import (
 from backend.shared.authentication import AuthenticatedUser
 
 router = Router(
+    namespace="spotify",
     prefix="/auth/spotify",
     tags=["spotify"],
     requires=signed_in,
@@ -34,7 +35,7 @@ router = Router(
         headers=("Location",),
     ),
 )
-async def spotify_connect(
+async def connect(
     current_user: Inject[AuthenticatedUser],
     service: Inject[SpotifyOAuthConnectionService],
     spotify_oauth_state_cookies: Inject[SpotifyOAuthStateCookies],
@@ -52,7 +53,7 @@ async def spotify_connect(
 
 
 @router.delete("", response=CanonResponse.empty())
-async def spotify_disconnect(
+async def disconnect(
     current_user: Inject[AuthenticatedUser],
     service: Inject[SpotifyOAuthConnectionService],
 ) -> None:
@@ -66,7 +67,7 @@ async def spotify_disconnect(
         SPOTIFY_TOKEN_REVOKED_ERROR,
     ],
 )
-async def spotify_get_access_token(
+async def get_access_token(
     current_user: Inject[AuthenticatedUser],
     response: Response,
     token_service: Inject[GetSpotifyAccessToken],

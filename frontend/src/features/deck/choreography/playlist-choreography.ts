@@ -1,5 +1,5 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
-import type { SessionStreamEvent } from "@/shared/api/session-rpc";
+import type { SessionStreamEvent } from "@api/api";
 import type { ToolCallProgress } from "@features/chat/types";
 import type { Feed } from "@shared/feed";
 import { CueScript, type Cue, type StageTrack } from "./cues";

@@ -3,8 +3,7 @@ import { getLocale } from "@shared/i18n";
 import { deleteAccountDescription } from "@shared/i18n/messages";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { spotifyDisconnect } from "@api/generated/spotify";
-import { deleteMe, getDeleteInformation, type UserMeResponse } from "@api/generated/users";
+import { api, type UserMeResponse } from "@api/api";
 import { pageStyles } from "@shared/styles/page";
 import { emit, errorMessage } from "@shared/events";
 import { OAuthController } from "@features/auth/oauth-controller";
@@ -23,7 +22,7 @@ export class SettingsPage extends LitElement {
   private async disconnect(): Promise<void> {
     this.pending = true;
     try {
-      await spotifyDisconnect();
+      await api.spotify.disconnect();
       emit(this, "user-refresh");
     } catch (error) {
       this.error = errorMessage(error);
@@ -34,7 +33,7 @@ export class SettingsPage extends LitElement {
   private async prepareDelete(): Promise<void> {
     this.pending = true;
     try {
-      const info = await getDeleteInformation();
+      const info = await api.users.getDeleteInformation();
       this.deleteCount = info.sessionCount;
       this.renderRoot.querySelector("dialog")?.showModal();
     } catch (error) {
@@ -46,7 +45,7 @@ export class SettingsPage extends LitElement {
   private async removeAccount(): Promise<void> {
     this.pending = true;
     try {
-      await deleteMe();
+      await api.users.deleteMe();
       emit(this, "user-refresh");
     } catch (error) {
       this.error = errorMessage(error);
