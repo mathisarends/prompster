@@ -1,0 +1,180 @@
+{
+  "files": [
+    ".canon-app-sdk.json",
+    "package.json",
+    "src/client.ts",
+    "src/context.ts",
+    "src/index.ts",
+    "src/models.ts",
+    "src/namespaces/auth.ts",
+    "src/namespaces/imageAttachments.ts",
+    "src/namespaces/llm.ts",
+    "src/namespaces/session.ts",
+    "src/namespaces/spotify.ts",
+    "src/namespaces/system.ts",
+    "src/namespaces/users.ts",
+    "src/problems.ts",
+    "src/runtime/auth.ts",
+    "src/runtime/fields.ts",
+    "src/runtime/http-errors.ts",
+    "src/runtime/http.ts",
+    "src/runtime/problem.ts",
+    "src/runtime/url.ts",
+    "src/runtime/websocket/client.ts",
+    "src/runtime/websocket/core.ts",
+    "src/runtime/websocket/endpoints.ts",
+    "src/runtime/websocket/errors.ts",
+    "src/runtime/websocket/index.ts",
+    "src/runtime/websocket/models.ts",
+    "src/runtime/websocket/namespaces.ts",
+    "src/runtime/websocket/namespaces/session.ts",
+    "src/runtime/websocket/problem.ts",
+    "src/runtime/websocket/routes.ts",
+    "src/runtime/websocket/transport.ts",
+    "tsconfig.json"
+  ],
+  "generation": {
+    "generator": "fastapi-canon",
+    "generator_version": "0.47.0",
+    "schema_sha256": "eee6563c4f53ccb2ae16f9ef9df88a1ec371f731de3bb696dc5af84a00f5baac",
+    "schema_hash_encoding": "canonical-json-v1",
+    "target": "typescript",
+    "python_http_client": null
+  },
+  "operations": {
+    "http:auth.google_login": {
+      "route": "GET /api/v1/auth/google/login",
+      "client": "auth.googleLogin"
+    },
+    "http:auth.logout": {
+      "route": "POST /api/v1/auth/logout",
+      "client": "auth.logout"
+    },
+    "http:auth.refresh": {
+      "route": "POST /api/v1/auth/refresh",
+      "client": "auth.refresh"
+    },
+    "http:spotify.disconnect": {
+      "route": "DELETE /api/v1/auth/spotify",
+      "client": "spotify.disconnect"
+    },
+    "http:spotify.connect": {
+      "route": "GET /api/v1/auth/spotify/connect",
+      "client": "spotify.connect"
+    },
+    "http:auth.spotify_login": {
+      "route": "GET /api/v1/auth/spotify/login",
+      "client": "auth.spotifyLogin"
+    },
+    "http:spotify.get_access_token": {
+      "route": "GET /api/v1/auth/spotify/token",
+      "client": "spotify.getAccessToken"
+    },
+    "http:image_attachments.upload": {
+      "route": "POST /api/v1/image-attachments",
+      "client": "imageAttachments.upload"
+    },
+    "http:llm.list_options": {
+      "route": "GET /api/v1/llm-options",
+      "client": "llm.listOptions"
+    },
+    "http:session.list": {
+      "route": "GET /api/v1/sessions",
+      "client": "session.list"
+    },
+    "http:session.create": {
+      "route": "POST /api/v1/sessions",
+      "client": "session.create"
+    },
+    "http:session.get_entry_kind_schema": {
+      "route": "GET /api/v1/sessions/entries/kind/schema",
+      "client": "session.getEntryKindSchema"
+    },
+    "http:session.delete": {
+      "route": "DELETE /api/v1/sessions/{session_id}",
+      "client": "session.delete"
+    },
+    "http:session.get": {
+      "route": "GET /api/v1/sessions/{session_id}",
+      "client": "session.get"
+    },
+    "http:session.update": {
+      "route": "PATCH /api/v1/sessions/{session_id}",
+      "client": "session.update"
+    },
+    "http:session.restore_curation_event": {
+      "route": "POST /api/v1/sessions/{session_id}/curation-events/{event_id}/restore",
+      "client": "session.restoreCurationEvent"
+    },
+    "http:session.submit_onboarding_answer": {
+      "route": "POST /api/v1/sessions/{session_id}/onboarding-answer",
+      "client": "session.submitOnboardingAnswer"
+    },
+    "http:session.export_pdf": {
+      "route": "GET /api/v1/sessions/{session_id}/playlist/pdf",
+      "client": "session.exportPdf"
+    },
+    "http:session.star": {
+      "route": "POST /api/v1/sessions/{session_id}/star",
+      "client": "session.star"
+    },
+    "http:session.add_track": {
+      "route": "POST /api/v1/sessions/{session_id}/tracks",
+      "client": "session.addTrack"
+    },
+    "http:session.add_spotify_track": {
+      "route": "POST /api/v1/sessions/{session_id}/tracks/spotify",
+      "client": "session.addSpotifyTrack"
+    },
+    "http:session.remove_track": {
+      "route": "DELETE /api/v1/sessions/{session_id}/tracks/{track_id}",
+      "client": "session.removeTrack"
+    },
+    "http:session.unstar": {
+      "route": "POST /api/v1/sessions/{session_id}/unstar",
+      "client": "session.unstar"
+    },
+    "http:spotify.search": {
+      "route": "GET /api/v1/spotify/search",
+      "client": "spotify.search"
+    },
+    "http:users.delete_me": {
+      "route": "DELETE /api/v1/users/me",
+      "client": "users.deleteMe"
+    },
+    "http:users.get_me": {
+      "route": "GET /api/v1/users/me",
+      "client": "users.getMe"
+    },
+    "http:users.get_delete_information": {
+      "route": "GET /api/v1/users/me/delete-information",
+      "client": "users.getDeleteInformation"
+    },
+    "http:system.health_check": {
+      "route": "GET /health",
+      "client": "system.healthCheck"
+    },
+    "http:system.readiness_check": {
+      "route": "GET /readiness",
+      "client": "system.readinessCheck"
+    },
+    "websocket:session.stop_run": {
+      "client": "session.stopRun"
+    },
+    "websocket:session.pause_run": {
+      "client": "session.pauseRun"
+    },
+    "websocket:session.resume_run": {
+      "client": "session.resumeRun"
+    },
+    "websocket:session.send_message": {
+      "client": "session.sendMessage"
+    },
+    "websocket:session.complete_onboarding": {
+      "client": "session.completeOnboarding"
+    },
+    "websocket:session.export_spotify": {
+      "client": "session.exportSpotify"
+    }
+  }
+}

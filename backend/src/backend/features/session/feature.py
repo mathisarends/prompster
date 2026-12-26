@@ -20,17 +20,11 @@ from backend.features.session.infrastructure.orm import (
     ToolCallSequenceRow,
     UserMessageRow,
 )
-from backend.features.session.presentation import (
-    SESSION_ERRORS,
-    router,
-    session_socket,
-)
+from backend.features.session.presentation import router, streams_router
 
 feature = Feature(
     name="session",
-    routers=[router],
-    sockets=[session_socket],
-    errors=SESSION_ERRORS,
+    routers=[router, streams_router],
     providers=[SessionProvider, CheckpointProvider],
     tables=[
         SessionRow,

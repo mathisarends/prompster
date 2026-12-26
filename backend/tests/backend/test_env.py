@@ -1,7 +1,7 @@
 import pytest
-from pydantic import SecretStr, ValidationError
+from pydantic import ValidationError
 
-from backend.env import EnvSettings, LoggingLevelSettings, LogSecretSettings
+from backend.env import EnvSettings, LoggingLevelSettings
 
 
 class TestEnvSettings:
@@ -51,17 +51,3 @@ class TestLoggingLevelSettings:
         settings = LoggingLevelSettings(env="prod", log_level="   ", _env_file=None)
 
         assert settings.effective_log_level == "INFO"
-
-
-class TestLogSecretSettings:
-    def test_skips_secrets_that_are_too_short_to_mask(self) -> None:
-        settings = LogSecretSettings(
-            jwt_secret=SecretStr("long-enough"),
-            google_client_secret=SecretStr(""),
-            s3_secret_key=SecretStr("  short  "),
-            _env_file=None,
-        )
-
-        assert SecretStr("long-enough") in settings.maskable
-        assert SecretStr("") not in settings.maskable
-        assert SecretStr("  short  ") not in settings.maskable

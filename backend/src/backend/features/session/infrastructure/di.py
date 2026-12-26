@@ -1,5 +1,5 @@
-from dishka import AsyncContainer, Provider, Scope, provide
-from fastapi_canon import Scoped, ServiceScope
+from dishka import Provider, Scope, provide
+from fastapi_canon import Scoped
 from pydantic_ai.models import Model
 from spotifyify import SpotifyClient
 
@@ -44,7 +44,6 @@ from backend.features.session.infrastructure.summary import (
 from backend.features.session.infrastructure.titles import (
     LLMTitleGenerator,
 )
-from backend.features.user.domain import UserRepository
 from deck_pdf import SPOTIFY_COVER_HOSTS, DeckRenderer, HttpCoverArtLoader
 
 
@@ -106,18 +105,6 @@ class SessionProvider(Provider):
             save_checkpoint=save_checkpoint,
             llm_registry=llm_registry,
         )
-
-    @provide(scope=Scope.APP)
-    def provide_session_scope(
-        self, container: AsyncContainer
-    ) -> ServiceScope[SessionRepository]:
-        return ServiceScope(container, SessionRepository)
-
-    @provide(scope=Scope.APP)
-    def provide_user_scope(
-        self, container: AsyncContainer
-    ) -> ServiceScope[UserRepository]:
-        return ServiceScope(container, UserRepository)
 
     @provide(scope=Scope.APP)
     def provide_playlist_deck_generator(self) -> PlaylistDeckGenerator:

@@ -1,0 +1,20 @@
+app = "backend.main:app"
+
+[checks.composition]
+fail-on = "warning"
+
+[checks.errors]
+roots = ["backend/src"]
+fail-on = "warning"
+require-complete = true
+
+[codegen]
+version = 2
+contracts = "schema"
+
+[codegen.targets.api]
+transports = ["http", "websocket"]
+language = "typescript"
+output = "frontend/src/api/client"
+package-name = "@prompster/api"
+client-name = "PrompsterClient"

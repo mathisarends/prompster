@@ -1,8 +1,8 @@
 from enum import StrEnum
 
 from pydantic import AliasChoices, Field, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from backend.env import AppSettings
 from backend.shared.authentication import SameSitePolicy
 
 
@@ -11,14 +11,7 @@ class _JwtAlgorithm(StrEnum):
     RS256 = "RS256"
 
 
-class AuthSettings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-        populate_by_name=True,
-    )
-
+class AuthSettings(AppSettings):
     access_token_cookie_name: str = "access_token"
     jwt_refresh_token_cookie_name: str = "refresh_token"
 
@@ -26,28 +19,14 @@ class AuthSettings(BaseSettings):
     cookie_samesite_prod: SameSitePolicy = "strict"
 
 
-class JwtSettings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-        populate_by_name=True,
-    )
-
+class JwtSettings(AppSettings):
     jwt_secret: SecretStr = SecretStr("dev-secret-change-me")
     jwt_algorithm: _JwtAlgorithm = _JwtAlgorithm.HS256
     jwt_access_token_expire_minutes: int = 60 * 24
     jwt_refresh_token_expire_days: int = 7
 
 
-class GoogleAuthSettings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-        env_prefix="GOOGLE_",
-    )
-
+class GoogleAuthSettings(AppSettings, env_prefix="GOOGLE_"):
     client_id: str = Field(
         default="",
         validation_alias=AliasChoices("GOOGLE_CLIENT_ID", "google_client_id"),
@@ -103,12 +82,5 @@ class GoogleAuthSettings(BaseSettings):
         return v.rstrip("/") if v else v
 
 
-class OAuthStateSettings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-        env_prefix="OAUTH_STATE_",
-    )
-
+class OAuthStateSettings(AppSettings, env_prefix="OAUTH_STATE_"):
     ttl_seconds: int = 60 * 10

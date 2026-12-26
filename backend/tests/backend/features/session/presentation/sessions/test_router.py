@@ -20,9 +20,9 @@ from backend.features.session.presentation.playlist.schema import (
     UserCurationEventTypeResponse,
 )
 from backend.features.session.presentation.sessions.router import (
-    create_session,
-    get_session_by_id,
-    restore_session_user_curation_event,
+    create,
+    get,
+    restore_curation_event,
     submit_onboarding_answer,
 )
 from backend.features.session.presentation.sessions.schema import (
@@ -131,7 +131,7 @@ class TestGetSessionByIdRoute:
         service = _SessionServiceStub(session=session)
 
         response = asyncio.run(
-            get_session_by_id(
+            get(
                 session_id=session_id,
                 current_user=_signed_in(user_id),
                 service=cast(Sessions, service),
@@ -174,7 +174,7 @@ class TestGetSessionByIdRoute:
         attachment_store = FakeMessageAttachmentStore()
 
         response = asyncio.run(
-            get_session_by_id(
+            get(
                 session_id=session_id,
                 current_user=_signed_in(user_id),
                 service=cast(Sessions, service),
@@ -198,7 +198,7 @@ class TestCreateSessionRoute:
         service = _SessionServiceStub(session=session)
 
         response = asyncio.run(
-            create_session(
+            create(
                 current_user=_signed_in(user_id),
                 service=cast(Sessions, service),
                 resolve_image_urls=ResolveImageUrls(FakeMessageAttachmentStore()),
@@ -258,7 +258,7 @@ class TestRestoreUserCurationEventRoute:
         service = _SessionServiceStub(session=session)
 
         response = asyncio.run(
-            restore_session_user_curation_event(
+            restore_curation_event(
                 session_id=session_id,
                 event_id=event.id,
                 current_user=_signed_in(user_id),

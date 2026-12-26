@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { SessionStreamEvent } from "../../src/shared/api/session-rpc";
+import type { SessionStreamEvent } from "../../src/api/api";
 import { session, song } from "./fixtures";
 import { mockSessionRpc } from "./session-rpc-mock";
 

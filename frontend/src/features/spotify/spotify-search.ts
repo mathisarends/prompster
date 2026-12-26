@@ -1,11 +1,7 @@
 import { msg, localized } from "@lit/localize";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import {
-  searchSpotify,
-  type SpotifyUnifiedSearchResponse,
-  type SpotifySearchType,
-} from "@api/generated/spotify";
+import { api, type SpotifyUnifiedSearchResponse, type SpotifySearchType } from "@api/api";
 import { pageStyles } from "@shared/styles/page";
 import { emit, errorMessage } from "@shared/events";
 import { icon } from "@shared/ui/icons";
@@ -40,7 +36,7 @@ export class SpotifySearch extends LitElement {
     this.pending = true;
     const types: SpotifySearchType[] = this.references ? ["playlist", "artist"] : ["track"];
     try {
-      const results = await searchSpotify(
+      const results = await api.spotify.search(
         { query: this.query.trim(), types, limit: 12 },
         { signal: abort.signal },
       );

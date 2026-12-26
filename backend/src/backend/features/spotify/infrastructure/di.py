@@ -1,6 +1,7 @@
 from collections.abc import AsyncGenerator
 
 from dishka import Provider, Scope, provide
+from fastapi_canon.logging import register_secrets
 from spotifyify import SpotifyClient, SpotifyCredentials
 from spotifyify.cache_handler import MemoryCacheHandler
 
@@ -29,7 +30,9 @@ class SpotifyProvider(Provider):
 
     @provide(scope=Scope.APP)
     def spotify_credentials(self) -> SpotifyCredentials:
-        return SpotifyCredentials()
+        credentials = SpotifyCredentials()
+        register_secrets(credentials)
+        return credentials
 
     @provide(scope=Scope.APP)
     async def spotify(

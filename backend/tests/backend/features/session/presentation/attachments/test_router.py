@@ -11,7 +11,7 @@ from backend.features.session.application import (
     StashImage,
 )
 from backend.features.session.presentation.attachments.router import (
-    upload_image_attachment,
+    upload,
 )
 from backend.shared.authentication import AuthenticatedUser
 
@@ -28,7 +28,7 @@ class TestUploadImageAttachmentRoute:
         )
 
         response = asyncio.run(
-            upload_image_attachment(
+            upload(
                 current_user=AuthenticatedUser(
                     id=user_id, access_expires_at=datetime(2100, 1, 1, tzinfo=UTC)
                 ),

@@ -6,14 +6,12 @@ from backend.features.session.application import (
     RunInProgressError,
 )
 from backend.features.session.domain import (
-    ArtistReferenceNotFoundError,
     EmptyPlaylistError,
     InvalidPhaseTransitionError,
     NoCurrentAssistantMessageError,
     NoPendingToolCallSequenceError,
     NoSpotifyTracksError,
     PendingToolCallsError,
-    PlaylistReferenceNotFoundError,
     PlaylistTrackLimitExceededError,
     PlaylistTrackNotFoundError,
     SessionAccessDeniedError,
@@ -60,16 +58,6 @@ PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR = Error(
     error=PlaylistTrackLimitExceededError,
     status=status.HTTP_409_CONFLICT,
     code="playlist_track_limit_exceeded",
-)
-_PLAYLIST_REFERENCE_NOT_FOUND_ERROR = Error(
-    error=PlaylistReferenceNotFoundError,
-    status=status.HTTP_404_NOT_FOUND,
-    code="playlist_reference_not_found",
-)
-_ARTIST_REFERENCE_NOT_FOUND_ERROR = Error(
-    error=ArtistReferenceNotFoundError,
-    status=status.HTTP_404_NOT_FOUND,
-    code="artist_reference_not_found",
 )
 SESSION_PLAYLIST_EMPTY_ERROR = Error(
     error=EmptyPlaylistError,
@@ -155,30 +143,4 @@ SPOTIFY_TRACK_YEAR_MISSING_ERROR = Error(
     status=status.HTTP_409_CONFLICT,
     code="spotify_track_year_missing",
     title="Spotify track release year missing",
-)
-
-SESSION_ERRORS = (
-    SESSION_NOT_FOUND_ERROR,
-    INVALID_IMAGE_ATTACHMENT_ERROR,
-    SESSION_ACCESS_DENIED_ERROR,
-    INVALID_SESSION_PHASE_TRANSITION_ERROR,
-    PLAYLIST_TRACK_NOT_FOUND_ERROR,
-    PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
-    _PLAYLIST_REFERENCE_NOT_FOUND_ERROR,
-    _ARTIST_REFERENCE_NOT_FOUND_ERROR,
-    SESSION_PLAYLIST_EMPTY_ERROR,
-    SESSION_PLAYLIST_MISSING_SPOTIFY_TRACKS_ERROR,
-    SESSION_EXPORT_REQUIRES_SPOTIFY_CONNECTION_ERROR,
-    TOOL_CALL_NOT_FOUND_ERROR,
-    TOOL_CALL_ALREADY_RESOLVED_ERROR,
-    NO_PENDING_TOOL_CALL_SEQUENCE_ERROR,
-    PENDING_TOOL_CALLS_ERROR,
-    SESSION_RUN_IN_PROGRESS_ERROR,
-    NO_CURRENT_ASSISTANT_MESSAGE_ERROR,
-    USER_CURATION_EVENT_NOT_FOUND_ERROR,
-    USER_CURATION_EVENT_ALREADY_CONSUMED_ERROR,
-    USER_CURATION_EVENT_MISSING_TRACK_YEAR_ERROR,
-    INVALID_SPOTIFY_TRACK_URI_ERROR,
-    SPOTIFY_TRACK_NOT_FOUND_ERROR,
-    SPOTIFY_TRACK_YEAR_MISSING_ERROR,
 )

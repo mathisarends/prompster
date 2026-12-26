@@ -9,7 +9,7 @@
 - Migrationen liegen in `backend/migrations/versions`. `backend/migrations/env.py`
   ruft nur `run_alembic_environment()` auf.
 - `fastapi-canon db` liest sein Ziel (`backend.main:app`) aus
-  `[tool.fastapi-canon.database]` in `backend/pyproject.toml` und die Verbindung
+  `fastapi-canon.toml` im Projektverzeichnis und die Verbindung
   aus `DB_URI`. Außerhalb von Compose `DB_URI` selbst setzen, z. B.
   `postgresql://<user>:<passwort>@localhost:5432/prompster`.
 - Beim Start prüft die App, dass die Datenbank auf dem Stand der Revisionen ist,
@@ -18,7 +18,7 @@
 ## Tabellen ohne Datenbankverbindung prüfen
 
 ```bash
-uv run --package backend fastapi-canon db --config backend/pyproject.toml tables
+uv run --package backend fastapi-canon db tables
 ```
 
 Der Befehl zeigt für jede Tabelle das zuständige Feature und die Ziele ihrer
@@ -45,14 +45,14 @@ Oder alles zusammen starten (backend wartet auf erfolgreiche Migration):
    `tables=[...]` des Features eintragen, dem sie gehört (`feature.py` des
    Features, z. B. `backend/src/backend/features/session/feature.py`).
 2. Revision erzeugen:
-   uv run --package backend fastapi-canon db --config backend/pyproject.toml revision --autogenerate -m "describe_change"
+   uv run --package backend fastapi-canon db revision --autogenerate -m "describe_change"
    Soll eine Tabelle entfallen, nach Prüfung für jede solche Tabelle
    `--allow-drop-table <tabellenname>` an den Befehl anhängen.
 3. Generierte Datei prüfen/aufräumen. Die Revisions-ID im bisherigen Schema
    (`0041_describe_change`) im Dateinamen, in `revision` und `down_revision`
    nachziehen.
 4. Migration anwenden:
-   uv run --package backend fastapi-canon db --config backend/pyproject.toml upgrade head
+   uv run --package backend fastapi-canon db upgrade head
 
 ## Recovery bei Fehlern
 
@@ -68,7 +68,7 @@ Häufiger Fehler:
 
 ## Nützliche Befehle
 
-Alle mit dem Präfix `uv run --package backend fastapi-canon db --config backend/pyproject.toml`:
+Alle mit dem Präfix `uv run --package backend fastapi-canon db`:
 
 - Auf letzte Version: `upgrade head`
 - Auf eine bestimmte Revision zurück: `downgrade <revision>`

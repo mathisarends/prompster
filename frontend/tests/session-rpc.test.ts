@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import { openSessionStream } from "../src/shared/api/session-rpc.ts";
+import { createApi } from "../src/api/api.ts";
 
 type Request = { id: number; method: string };
 
@@ -48,10 +48,8 @@ class SessionSocket extends EventTarget {
   }
 }
 
-const sendMessage = async (): Promise<void> => {
-  await using events = await openSessionStream((session) =>
-    session.sendMessage({ sessionId: "deck", content: "Hallo" }),
-  );
+const sendMessage = async (api: ReturnType<typeof createApi>): Promise<void> => {
+  await using events = await api.session.sendMessage({ sessionId: "deck", content: "Hallo" });
   for await (const event of events) {
     assert.fail(`unexpected event ${event.type}`);
   }
@@ -76,7 +74,7 @@ test("a refused handshake renews the cookie once and sends the message once", as
     return new Response(null, { status: 204 });
   });
 
-  await sendMessage();
+  await sendMessage(createApi());
 
   assert.equal(refresh.mock.callCount(), 1);
   assert.equal(SessionSocket.handshakes, 2);
@@ -89,11 +87,12 @@ test("a refused handshake renews the cookie once and sends the message once", as
 test("a failed renewal fails the stream and the next stream opens a new socket", async (t) => {
   t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 401 }));
 
-  await assert.rejects(sendMessage());
+  const api = createApi();
+  await assert.rejects(sendMessage(api));
   assert.deepEqual(SessionSocket.received, []);
 
   SessionSocket.cookieIsValid = true;
-  await sendMessage();
+  await sendMessage(api);
 
   assert.equal(SessionSocket.handshakes, 2);
 });

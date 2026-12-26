@@ -15,6 +15,7 @@ from backend.features.spotify.presentation.schema import (
 from backend.shared.authentication import AuthenticatedUser
 
 router = Router(
+    namespace="spotify",
     prefix="/spotify",
     tags=["spotify"],
     requires=signed_in,
@@ -27,7 +28,7 @@ _DEFAULT_SEARCH_TYPES = (
 
 
 @router.get("/search")
-async def search_spotify(
+async def search(
     current_user: Inject[AuthenticatedUser],
     spotify_search: Inject[SpotifySearch],
     query: Annotated[

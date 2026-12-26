@@ -3,7 +3,7 @@ from contextlib import closing
 
 import pytest
 from fastapi.testclient import TestClient
-from fastapi_canon import export_contracts
+from fastapi_canon import export_contracts, inspect_app
 
 from backend.env import EnvSettings
 from backend.main import app
@@ -31,6 +31,24 @@ def test_protected_routes_require_an_access_cookie(method: str, path: str) -> No
     assert response.json()["code"] == "authentication_required"
 
 
+def test_only_sign_in_and_model_options_are_public() -> None:
+    public = {
+        operation.operation_id
+        for feature in inspect_app(app).features
+        for operation in (*feature.operations, *feature.websocket_operations)
+        if not operation.gates
+    }
+
+    assert public == {
+        "auth.google_callback",
+        "auth.google_login",
+        "auth.logout",
+        "auth.spotify_login",
+        "auth.spotify_login_callback",
+        "llm.list_options",
+    }
+
+
 def test_access_logs_correlate_problems_without_logging_credentials(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -51,7 +69,7 @@ def test_access_logs_correlate_problems_without_logging_credentials(
     ]
     assert access.request_id == response.headers["x-request-id"]
     assert access.problem_code == "authentication_required"
-    assert access.route == "/api/v1/sessions"
+    assert access.operation == "session.list"
     assert "invalid-credential" not in str(vars(access))
     assert "private-search" not in str(vars(access))
 

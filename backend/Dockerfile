@@ -36,6 +36,7 @@ COPY libs/deck_pdf/src ./libs/deck_pdf/src
 COPY backend/src ./backend/src
 COPY backend/pyproject.toml ./backend/pyproject.toml
 COPY backend/migrations ./backend/migrations
+COPY fastapi-canon.toml ./
 
 ENV PYTHONPATH=/app/backend/src \
     PATH="/app/.venv/bin:$PATH" \

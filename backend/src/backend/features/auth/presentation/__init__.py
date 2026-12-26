@@ -4,7 +4,7 @@ from backend.features.auth.presentation.authentication import (
     signed_in,
 )
 from backend.features.auth.presentation.cookies import AuthCookies
-from backend.features.auth.presentation.errors import AUTH_ERRORS, SESSION_INVALID_ERROR
+from backend.features.auth.presentation.errors import SESSION_INVALID_ERROR
 from backend.features.auth.presentation.router import router
 from backend.features.auth.presentation.state_cookies import (
     GoogleOAuthStateCookies,
@@ -13,7 +13,6 @@ from backend.features.auth.presentation.state_cookies import (
 )
 
 __all__ = [
-    "AUTH_ERRORS",
     "SESSION_INVALID_ERROR",
     "AuthCookieSettings",
     "AuthCookies",

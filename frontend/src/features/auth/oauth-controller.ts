@@ -1,6 +1,6 @@
 import { msg } from "@lit/localize";
 import type { ReactiveController, ReactiveControllerHost } from "lit";
-import { resolveApiBaseUrl } from "@api/request";
+import { resolveApiBaseUrl } from "@api/api";
 
 export type OAuthProvider = "google" | "spotify" | "spotify-connect";
 const flows = {

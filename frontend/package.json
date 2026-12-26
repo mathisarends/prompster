@@ -8,14 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "api:generate": "node scripts/prepare-api.mjs && orval --config orval.config.mjs && node scripts/verify-api.mjs",
-    "api:check": "node scripts/check-api.mjs",
-    "api:export": "cd .. && uv run --package backend python frontend/scripts/export-openapi.py",
-    "api:check-backend": "cd .. && uv run --package backend python frontend/scripts/export-openapi.py --check",
-    "generate:api": "npm run api:generate",
-    "download:openapi": "node scripts/download-openapi.mjs",
-    "generate:rpc": "cd .. && uv run --package backend fastapi-canon generate --config codegen.toml",
-    "check:rpc": "cd .. && uv run --package backend fastapi-canon generate --config codegen.toml --check --diff",
+    "api:generate": "cd .. && uv run --package backend fastapi-canon generate",
+    "api:check": "cd .. && uv run --package backend fastapi-canon generate --check --diff",
     "lint": "npm run typecheck && npm run format:check",
     "format": "node scripts/curly.mjs --write && prettier --write .",
     "format:check": "node scripts/curly.mjs --check && prettier --check .",
@@ -47,13 +41,9 @@
     "@playwright/test": "^1.58.2",
     "@types/qrcode": "^1.5.6",
     "@types/spotify-web-playback-sdk": "^0.1.19",
-    "orval": "8.38.0",
     "prettier": "3.9.9",
     "tsx": "^4.21.0",
     "typescript": "^6.0.3",
     "vite": "^8.2.2"
-  },
-  "overrides": {
-    "undici": "^7.29.1"
   }
 }

@@ -7,13 +7,14 @@ from backend.features.llm.presentation.schema import (
 )
 
 router = Router(
+    namespace="llm",
     prefix="/llm-options",
     tags=["llm-options"],
 )
 
 
 @router.get("")
-async def list_llm_options(
+async def list_options(
     registry: Inject[LLMRegistry],
 ) -> LLMOptionsResponse:
     return to_llm_options_response(registry)

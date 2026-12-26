@@ -21,7 +21,7 @@ async def allowed_origin(websocket: WebSocket, env: Inject[EnvSettings]) -> bool
 
 
 @authenticated(
-    error=AUTHENTICATION_REQUIRED_ERROR,
+    denied=AUTHENTICATION_REQUIRED_ERROR,
     expires_at=lambda user: user.access_expires_at.timestamp(),
 )
 async def signed_in(
@@ -38,7 +38,7 @@ async def signed_in(
     return AuthenticatedUser(id=payload.user_id, access_expires_at=payload.expires_at)
 
 
-@authenticated(error=AUTHENTICATION_REQUIRED_ERROR)
+@authenticated(denied=AUTHENTICATION_REQUIRED_ERROR)
 async def refreshing_session(
     conn: HTTPConnection,
     cookie_settings: Inject[AuthCookieSettings],

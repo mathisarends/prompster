@@ -19,6 +19,7 @@ from backend.features.session.presentation.errors import (
 from backend.shared.authentication import AuthenticatedUser
 
 router = Router(
+    namespace="image_attachments",
     prefix="/image-attachments",
     tags=["image-attachments"],
 )
@@ -29,7 +30,7 @@ router = Router(
     status_code=status.HTTP_201_CREATED,
     raises=[INVALID_IMAGE_ATTACHMENT_ERROR],
 )
-async def upload_image_attachment(
+async def upload(
     current_user: Inject[AuthenticatedUser],
     stash_image: Inject[StashImage],
     file: Annotated[UploadFile, File()],

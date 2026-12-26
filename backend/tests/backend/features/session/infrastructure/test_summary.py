@@ -5,7 +5,7 @@ from uuid import UUID
 import pytest
 import pytest_asyncio
 from fastapi_canon import Composition, Feature
-from fastapi_canon.integrations.database import Database
+from fastapi_canon.integrations import Database
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.features.session.infrastructure.orm import (

@@ -2,15 +2,14 @@ import { msg, localized } from "@lit/localize";
 import { createQueryController } from "@tanstack/lit-query";
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { listLlmOptionsQuery } from "@api/generated/llm-options";
-import type { UserMeResponse } from "@api/generated/users";
+import { llmOptionsQuery } from "@api/queries";
+import type { SubmitOnboardingAnswerRequest, UserMeResponse } from "@api/api";
 import { pageStyles } from "@shared/styles/page";
 import { icon } from "@shared/ui/icons";
 import { emit } from "@shared/events";
 import { matchesShortcut, shortcutKeys, shortcutTitle } from "@shared/shortcuts";
 import { ChatController } from "./chat-controller";
 import type { ChatAttachment } from "./components/attachments/attachment-types";
-import type { SubmitOnboardingAnswerRequest } from "@api/generated/sessions";
 import type { ToolCallProgress } from "./types";
 import "./chat-welcome";
 import "./components/chat-message-list";
@@ -36,7 +35,7 @@ export class ChatPage extends LitElement {
   @state() private progress: ToolCallProgress | null = null;
   private drafts = new Map<string, { text: string; attachments: ChatAttachment[] }>();
   private chat = new ChatController(this);
-  private models = createQueryController(this, listLlmOptionsQuery());
+  private models = createQueryController(this, llmOptionsQuery());
   connectedCallback(): void {
     super.connectedCallback();
     window.addEventListener("keydown", this.keydown);

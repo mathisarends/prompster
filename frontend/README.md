@@ -31,10 +31,10 @@ und `/settings` sowie einen Proxy unter `/api`, der WebSocket-Upgrades
 src/
   app/                     # Session-Gate, Routen und Layout
   api/
-    request.ts             # Fetch, Cookies, einmaliger Session-Refresh, PDF, Fehler
+    client/                # von fastapi-canon erzeugter Client für REST und WebSocket
+    api.ts                 # `api`-Instanz mit Cookies und einmaligem Session-Refresh
+    queries.ts             # TanStack-Query-Optionen
     query-client.ts        # gemeinsamer Query-Cache
-    generated/<tag>/       # api.ts, models.ts, queries.ts, mutations.ts, index.ts
-    session-rpc/           # unveränderter, von fastapi-canon erzeugter WebSocket-RPC-Client
   features/
     auth/                  # Login-Seite und OAuth-ReactiveController
     chat/                  # Chat-Seite, ChatController, reiner Stream-Reducer
@@ -48,7 +48,7 @@ src/
     i18n/                  # Locale-Auswahl, Intl-Formatierung und generierte Übersetzungen
     ui/                    # wiederverwendbare UI: Sidebar, Chat, Breadcrumb, Logo
     styles/                # native Controls, Workspace- und Seitenstile
-    api/                   # gemeinsamer Session-Socket für alle Streams
+    api/                   # Fehlertexte der Session-Streams
   style.css                # gemeinsame Farben, Typografie und Radien
 ```
 
@@ -59,34 +59,26 @@ Der bestehende fachliche Chat-Reducer bleibt unabhängig von Lit. Imports nutzen
 `@app`, `@api`, `@features`, `@shared` und `@chat`; der Alias `@/` bleibt für
 übernommene Stream- und Reducer-Module verfügbar.
 
-## HTTP- und Stream-Generierung
+## API-Client
 
-Die echte API-Spec liegt in `openapi.json`. Sie wird direkt aus der vorhandenen
-FastAPI-Anwendung exportiert. Orval erzeugt pro OpenAPI-Tag unabhängige Module.
-Der AST-basierte Nachlauf aus der Vorlage normalisiert Funktionssignaturen,
-URL-Parameter und Query-/Mutation-Optionen. `system` wird ausgelassen.
-OAuth-GETs gelten als Aktionen; im UI starten sie per Popup-Navigation.
+`fastapi-canon` erzeugt aus der Backend-Anwendung die Verträge in `schema/` und
+einen Client für REST und den Session-WebSocket. Dafür ist die Backend-Umgebung
+über uv erforderlich. Generierte Dateien werden nicht von Hand bearbeitet.
 
 ```sh
-npm run api:export          # Backend-Umgebung über uv erforderlich
-npm run api:generate        # Spec -> Fetch-Funktionen + TanStack-Optionen
-npm run api:check-backend   # Backend -> Spec ohne Drift
-npm run api:check           # Spec -> generierter Client ohne Drift
-npm run generate:rpc       # Backend -> OpenRPC-Vertrag + WebSocket-Client
-npm run check:rpc
+npm run api:generate        # Backend -> Verträge + Client
+npm run api:check           # dasselbe ohne zu schreiben, meldet Abweichungen
 ```
 
-`generate:api` bleibt als Alias erhalten. `download:openapi` kann alternativ
-von einer laufenden API exportieren; `OPENAPI_URL` überschreibt deren Adresse.
-`OPENAPI_SPEC_PATH` überschreibt den Orval-Eingang. Generierte Dateien werden
-nicht von Hand bearbeitet. Ein zusätzlicher Prüfprozess erkennt fehlgeschlagene
-Orval-Post-Hooks auch dann, wenn Orval selbst Exit-Code 0 liefert.
+`api.session.get({ sessionId })` ruft REST auf, `api.session.sendMessage(...)`
+öffnet einen Stream über den Socket des Tabs. Methoden liefern den typisierten
+Body, `undefined` für leere Antworten und einen `Blob` für PDFs. Fehler erben von
+`ApiError` und tragen HTTP-Status und Problem-Details.
 
-`apiFetch` liefert den typisierten Body direkt, `undefined` für leere Antworten
-und einen `Blob` für PDFs. Fehler werfen `ApiError` mit HTTP-Status und
-Problem-Details. Gleichzeitige 401-Antworten teilen sich genau einen Refresh;
-AbortSignals, Multipart-Uploads und wiederholte Query-Parameter bleiben erhalten.
-Fachliche Cache-Invalidierung gehört in die Feature-Controller.
+Gleichzeitige 401-Antworten teilen sich genau einen Refresh. Der Client wiederholt
+eine Anfrage nicht, die erst während des Refreshs startet; `api.ts` lässt sie
+deshalb auf das neue Cookie warten. Fachliche Cache-Invalidierung gehört in die
+Feature-Controller.
 
 ## Funktionsumfang und Prüfungen
 
@@ -112,8 +104,8 @@ Provider, Spotify-Premium-Wiedergabe und Modellanbieter benötigen verbundene
 Konten und einen gesonderten Live-Test.
 
 CI prüft Formatierung, Typen, Build,
-HTTP-Codegenerierung, vollständige Übersetzungen, Unit- und Browser-Tests; Backend-CI prüft zusätzlich die
-Spec und den generierten WebSocket-RPC-Client.
+vollständige Übersetzungen, Unit- und Browser-Tests; Backend-CI prüft die
+Verträge und den generierten Client.
 
 ## Mehrsprachigkeit
 

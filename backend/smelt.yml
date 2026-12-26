@@ -13,6 +13,7 @@ architecture:
     - backend.main
     - backend.lifespan
     - backend.app
+    - backend.composition
   wiring:
     - backend.features.*.feature
     - backend.features.*.infrastructure.di

@@ -1,0 +1,90 @@
+export { createClient, type PrompsterClient } from "./client.js";
+export type {
+  ClientOptions,
+  WebSocketOptions,
+  WebSocketAdapter,
+  WebSocketConnectOptions,
+} from "./context.js";
+export type {
+  ClientAuth,
+  AuthContext,
+  AuthCredentials,
+} from "./runtime/auth.js";
+export type * from "./models.js";
+export { problemFrom, type ProblemByCode } from "./problems.js";
+export {
+  ApiError,
+  ProblemError,
+  ProtocolError,
+  TransportError,
+  type Problem,
+  type ValidationIssue,
+} from "./runtime/problem.js";
+export type { HttpOptions } from "./runtime/http.js";
+export { HttpError, isHttpError } from "./runtime/http-errors.js";
+export type {
+  ClientTransport,
+  WebSocketClientCall,
+  WebSocketClientCallOutcome,
+  WebSocketClientMiddleware,
+  WebSocketConnectionState,
+  WebSocketStreamInfo,
+  WebSocketStreamOverflowHandler,
+  ConnectionName,
+  Endpoint,
+  WebSocketRequestOptions,
+} from "./runtime/websocket/index.js";
+export {
+  WebSocketError,
+  WebSocketConnectError,
+  WebSocketConnectionLostError,
+  WebSocketRemoteError,
+  WebSocketRequestTimeoutError,
+  WebSocketResponseValidationError,
+  WebSocketTransportError,
+  SessionNotFoundError as WebSocketSessionNotFoundError,
+  SessionAccessDeniedError as WebSocketSessionAccessDeniedError,
+  PendingToolCallsError as WebSocketPendingToolCallsError,
+  InvalidImageAttachmentError as WebSocketInvalidImageAttachmentError,
+  SessionRunInProgressError as WebSocketSessionRunInProgressError,
+  PlaylistTrackLimitExceededError as WebSocketPlaylistTrackLimitExceededError,
+  PlaylistTrackNotFoundError as WebSocketPlaylistTrackNotFoundError,
+  NoCurrentAssistantMessageError as WebSocketNoCurrentAssistantMessageError,
+  NoPendingToolCallSequenceError as WebSocketNoPendingToolCallSequenceError,
+  ToolCallAlreadyResolvedError as WebSocketToolCallAlreadyResolvedError,
+  ToolCallNotFoundError as WebSocketToolCallNotFoundError,
+  InvalidSessionPhaseTransitionError as WebSocketInvalidSessionPhaseTransitionError,
+  SessionPlaylistEmptyError as WebSocketSessionPlaylistEmptyError,
+  SessionPlaylistMissingSpotifyTracksError as WebSocketSessionPlaylistMissingSpotifyTracksError,
+  SessionExportRequiresSpotifyConnectionError as WebSocketSessionExportRequiresSpotifyConnectionError,
+} from "./runtime/websocket/index.js";
+export const problemCodes = {
+  authenticationRequired: "authentication_required",
+  internalError: "internal_error",
+  invalidImageAttachment: "invalid_image_attachment",
+  invalidSessionPhaseTransition: "invalid_session_phase_transition",
+  invalidSpotifyTrackUri: "invalid_spotify_track_uri",
+  noCurrentAssistantMessage: "no_current_assistant_message",
+  noPendingToolCallSequence: "no_pending_tool_call_sequence",
+  pendingToolCalls: "pending_tool_calls",
+  playlistTrackLimitExceeded: "playlist_track_limit_exceeded",
+  playlistTrackNotFound: "playlist_track_not_found",
+  serviceNotReady: "service_not_ready",
+  sessionAccessDenied: "session_access_denied",
+  sessionExportRequiresSpotifyConnection: "session_export_requires_spotify_connection",
+  sessionInvalid: "session_invalid",
+  sessionNotFound: "session_not_found",
+  sessionPlaylistEmpty: "session_playlist_empty",
+  sessionPlaylistMissingSpotifyTracks: "session_playlist_missing_spotify_tracks",
+  sessionRunInProgress: "session_run_in_progress",
+  spotifyConnectionNotFound: "spotify_connection_not_found",
+  spotifyTokenRevoked: "spotify_token_revoked",
+  spotifyTrackNotFound: "spotify_track_not_found",
+  spotifyTrackYearMissing: "spotify_track_year_missing",
+  toolCallAlreadyResolved: "tool_call_already_resolved",
+  toolCallNotFound: "tool_call_not_found",
+  userCurationEventAlreadyConsumed: "user_curation_event_already_consumed",
+  userCurationEventMissingTrackYear: "user_curation_event_missing_track_year",
+  userCurationEventNotFound: "user_curation_event_not_found",
+  validationError: "validation_error",
+} as const;

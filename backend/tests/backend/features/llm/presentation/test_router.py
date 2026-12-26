@@ -5,7 +5,7 @@ from backend.features.llm.domain import LLMProvider
 from backend.features.llm.infrastructure.registry_loader import (
     load_llm_registry,
 )
-from backend.features.llm.presentation.router import list_llm_options
+from backend.features.llm.presentation.router import list_options
 
 _CONFIG_PATH = (
     Path(__file__).parents[5] / "src" / "backend" / "features" / "llm" / "models.yml"
@@ -16,7 +16,7 @@ class TestListLlmOptionsRoute:
     def test_returns_enabled_models_in_presentation_order(self) -> None:
         registry = load_llm_registry(_CONFIG_PATH)
 
-        response = asyncio.run(list_llm_options(registry))
+        response = asyncio.run(list_options(registry))
 
         assert [item.id for item in response.items] == [
             "gpt-6-luna-US",

@@ -2,9 +2,8 @@ import { msg, localized } from "@lit/localize";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { queryClient } from "@api/query-client";
-import { ApiError } from "@api/request";
-import { getMeQuery, type UserMeResponse } from "@api/generated/users";
-import { logout } from "@api/generated/auth";
+import { api, ApiError, type UserMeResponse } from "@api/api";
+import { meQuery } from "@api/queries";
 import { pageStyles } from "@shared/styles/page";
 import "@features/auth/login-page";
 import "./app-layout";
@@ -54,7 +53,7 @@ export class PrompsterApp extends LitElement {
     const revision = ++this.authRevision;
     this.errorText = null;
     try {
-      const user = await queryClient.fetchQuery({ ...getMeQuery(), staleTime: 0, retry: false });
+      const user = await queryClient.fetchQuery({ ...meQuery(), staleTime: 0, retry: false });
       if (revision !== this.authRevision) {
         return;
       }
@@ -85,7 +84,7 @@ export class PrompsterApp extends LitElement {
   };
   private signOut = async (): Promise<void> => {
     try {
-      await logout();
+      await api.auth.logout();
       this.authRevision++;
       queryClient.clear();
       this.user = null;

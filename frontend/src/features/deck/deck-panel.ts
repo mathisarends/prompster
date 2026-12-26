@@ -4,10 +4,12 @@ import { shortcutKeys, shortcutTitle } from "@shared/shortcuts";
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
-import type { UserMeResponse } from "@api/generated/users";
-import type { UserCurationEventResponse } from "@api/generated/sessions";
-import type { SpotifyTrackResponse } from "@api/generated/spotify";
-import type { SessionStreamEvent } from "@/shared/api/session-rpc";
+import type {
+  SessionStreamEvent,
+  SpotifyTrackResponse,
+  UserCurationEventResponse,
+  UserMeResponse,
+} from "@api/api";
 import type { ChatPlaylist } from "@features/chat/state/chat-reducer";
 import type { Feed } from "@shared/feed";
 import { pageStyles } from "@shared/styles/page";

@@ -8,8 +8,11 @@ from backend.features.user.infrastructure.orm import (
     UserRow,
 )
 
-router = Router(requires=signed_in, raises=[SESSION_INVALID_ERROR])
-router.include_router(presentation.router)
+router = Router(
+    requires=signed_in,
+    raises=[SESSION_INVALID_ERROR],
+    include=[presentation.router],
+)
 
 feature = Feature(
     name="user",
