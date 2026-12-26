@@ -1,14 +1,18 @@
 from datetime import datetime
 from enum import StrEnum
+from typing import NewType
 from uuid import UUID
 
 from pydantic import Field
 
 from backend.presentation import Schema
 
+PlaylistTrackId = NewType("PlaylistTrackId", UUID)
+UserCurationEventId = NewType("UserCurationEventId", UUID)
+
 
 class PlaylistTrackResponse(Schema):
-    id: UUID
+    id: PlaylistTrackId
     title: str
     artist: str
     year: int
@@ -28,9 +32,9 @@ class UserCurationEventTypeResponse(StrEnum):
 
 
 class UserCurationEventResponse(Schema):
-    id: UUID
+    id: UserCurationEventId
     event_type: UserCurationEventTypeResponse
-    track_id: UUID
+    track_id: PlaylistTrackId
     track_title: str
     track_artist: str
     track_year: int | None = Field(default=None, ge=1900, le=2100)

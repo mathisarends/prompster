@@ -7,15 +7,19 @@ from backend.features.session.presentation.playlist.mapper import (
 from backend.features.session.presentation.playlist.router import router
 from backend.features.session.presentation.playlist.schema import (
     PlaylistResponse,
+    PlaylistTrackId,
     PlaylistTrackResponse,
     SpotifyPlaylistExportResponse,
+    UserCurationEventId,
     UserCurationEventResponse,
 )
 
 __all__ = [
     "PlaylistResponse",
+    "PlaylistTrackId",
     "PlaylistTrackResponse",
     "SpotifyPlaylistExportResponse",
+    "UserCurationEventId",
     "UserCurationEventResponse",
     "router",
     "to_playlist_response",

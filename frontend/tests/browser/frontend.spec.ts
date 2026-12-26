@@ -6,6 +6,15 @@ test("protected route shows real login and retries a failed session", async ({ p
   await page.goto("/chat/deck-1");
   await expect(page.getByRole("button", { name: "Mit Spotify fortfahren" })).toBeVisible();
   await expect(page.locator("chat-page")).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+test("a renewal the server cannot answer reports the connection", async ({ page }) => {
+  await mockApi(page, false);
+  await page.route("**/api/v1/auth/refresh", (route) => route.fulfill({ status: 503 }));
+  await page.goto("/chat/deck-1");
+  await expect(page.getByRole("alert")).toContainText(
+    "Die Verbindung zum Server ist gerade nicht verfügbar.",
+  );
 });
 test("welcome, new session and streaming over the session socket", async ({ page }) => {
   const fixture = await mockApi(page);

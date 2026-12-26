@@ -18,6 +18,7 @@ from backend.features.session.presentation.errors import (
     USER_CURATION_EVENT_MISSING_TRACK_YEAR_ERROR,
     USER_CURATION_EVENT_NOT_FOUND_ERROR,
 )
+from backend.features.session.presentation.playlist import UserCurationEventId
 from backend.features.session.presentation.schema import (
     EntryKindSchema,
     SessionResponse,
@@ -40,7 +41,7 @@ sessions_router = Router(
 )
 
 
-@sessions_router.get("", operation_id="session.list")
+@sessions_router.get("", name="list")
 async def list_sessions(
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
@@ -182,7 +183,7 @@ async def delete(
 )
 async def restore_curation_event(
     session_id: UUID,
-    event_id: UUID,
+    event_id: UserCurationEventId,
     current_user: Inject[AuthenticatedUser],
     *,
     service: Inject[Sessions],

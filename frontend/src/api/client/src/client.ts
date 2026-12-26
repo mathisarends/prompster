@@ -19,7 +19,7 @@ export interface PrompsterClient extends AsyncDisposable {
 }
 
 export function createClient(config: ClientOptions): PrompsterClient {
-  const ctx = makeContext(config);
+  const ctx = makeContext(config, createClient);
   return {
     auth: new AuthApi(ctx),
     imageAttachments: new ImageAttachmentsApi(ctx),

@@ -84,6 +84,30 @@ test("a refused handshake renews the cookie once and sends the message once", as
   );
 });
 
+test("a stream and a request share one renewal", async (t) => {
+  const requests: string[] = [];
+  t.mock.method(globalThis, "fetch", async ({ pathname }: URL) => {
+    requests.push(pathname);
+    if (pathname.endsWith("/auth/refresh")) {
+      await new Promise((resolve) => setTimeout(resolve, 15));
+      SessionSocket.cookieIsValid = true;
+      return new Response(null, { status: 204 });
+    }
+    return SessionSocket.cookieIsValid
+      ? Response.json({ items: [] })
+      : new Response(null, { status: 401 });
+  });
+  const api = createApi();
+
+  await Promise.all([sendMessage(api), api.session.list()]);
+
+  assert.equal(requests.filter((path) => path.endsWith("/auth/refresh")).length, 1);
+  assert.deepEqual(
+    SessionSocket.received.filter((method) => method.endsWith(".open")),
+    ["session.send_message.open"],
+  );
+});
+
 test("a failed renewal fails the stream and the next stream opens a new socket", async (t) => {
   t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 401 }));
 

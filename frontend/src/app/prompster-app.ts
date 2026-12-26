@@ -2,7 +2,7 @@ import { msg, localized } from "@lit/localize";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { queryClient } from "@api/query-client";
-import { api, ApiError, type UserMeResponse } from "@api/api";
+import { api, isSignedOut, type UserMeResponse } from "@api/api";
 import { meQuery } from "@api/queries";
 import { pageStyles } from "@shared/styles/page";
 import "@features/auth/login-page";
@@ -66,7 +66,7 @@ export class PrompsterApp extends LitElement {
         return;
       }
       this.user = null;
-      if (!(error instanceof ApiError && error.status === 401)) {
+      if (!isSignedOut(error)) {
         this.errorText = () => msg("Die Verbindung zum Server ist gerade nicht verfügbar.");
       }
     } finally {

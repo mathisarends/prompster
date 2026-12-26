@@ -31,7 +31,7 @@ def test_protected_routes_require_an_access_cookie(method: str, path: str) -> No
     assert response.json()["code"] == "authentication_required"
 
 
-def test_only_sign_in_and_model_options_are_public() -> None:
+def test_only_probes_sign_in_and_model_options_are_public() -> None:
     public = {
         operation.operation_id
         for feature in inspect_app(app).features
@@ -46,6 +46,8 @@ def test_only_sign_in_and_model_options_are_public() -> None:
         "auth.spotify_login",
         "auth.spotify_login_callback",
         "llm.list_options",
+        "system.health_check",
+        "system.readiness_check",
     }
 
 

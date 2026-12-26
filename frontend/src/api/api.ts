@@ -1,4 +1,4 @@
-import { createClient, type PrompsterClient } from "@api/client/src";
+import { ApiError, createClient, type PrompsterClient } from "@api/client/src";
 
 export type * from "@api/client/src";
 export { ApiError, ProblemError } from "@api/client/src";
@@ -17,25 +17,26 @@ export function resolveApiBaseUrl(): string {
  * reopening one would send a message twice.
  */
 export function createApi(): PrompsterClient {
-  const options = { baseUrl: resolveApiBaseUrl(), credentials: "include" } as const;
-  const authentication = createClient(options);
-  let renewal: Promise<unknown> = Promise.resolve();
   return createClient({
-    ...options,
-    // The client does not repeat a request that started during a renewal, so it waits here.
-    fetch: async (input, init) => {
-      await renewal;
-      return fetch(input, init);
-    },
+    baseUrl: resolveApiBaseUrl(),
+    credentials: "include",
     auth: {
-      onCredentialsExpired: () => {
-        const renewed = authentication.auth.refresh();
-        renewal = renewed.catch(() => undefined);
-        return renewed;
-      },
+      onCredentialsExpired: ({ client, signal }) => client.auth.refresh({ signal }),
       allowWriteRetry: () => true,
     },
   });
+}
+
+/**
+ * A call also fails with its 401 when the renewal could not reach the server, with
+ * that failure as `cause`. The user is signed out only if the renewal was refused too.
+ */
+export function isSignedOut(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === 401 &&
+    (error.cause === undefined || isSignedOut(error.cause))
+  );
 }
 
 export const api = createApi();

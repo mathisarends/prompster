@@ -51,7 +51,7 @@ Mirror these packages under `tests/backend/features/`.
 Use the handler's return type as the response model. `Router(namespace="session")` and
 the handler's name form the operation ID (`session.star`) and the client method
 (`api.session.star`). HTTP routes and WebSocket handlers share the namespace. Set
-`operation_id` only where the name would shadow a builtin, as in `session.list`.
+`name` only where the handler's name would shadow a builtin, as in `session.list`.
 
 Omit the default HTTP 200 status and declare other statuses such as 201.
 For a 204 response, use `response=CanonResponse.empty()` and return `None`.
@@ -214,6 +214,9 @@ The client covers REST and the socket. It opens one socket per tab with the firs
 stream and consumes each stream as a typed async iterable; an `AbortSignal` cancels
 a stream. Streams are commands, so the client does not reconnect them.
 `frontend/src/api/api.ts` renews the session cookie once for REST and the handshake.
+
+IDs that share a request with another ID are a `NewType`, such as `PlaylistTrackId`.
+The compiler then rejects a mix-up in the client. Socket params stay plain strings.
 
 ### platform
 

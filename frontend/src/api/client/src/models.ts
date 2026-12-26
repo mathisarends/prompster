@@ -239,7 +239,7 @@ export type PlaylistTrackReplacedEvent = {
 export type PlaylistTrackResponse = {
   artist: string;
   coverUrl?: string | null;
-  id: string;
+  id: PlaylistTrackId;
   spotifyUri?: string | null;
   title: string;
   year: number;
@@ -625,11 +625,11 @@ export type UserCurationEventNotFoundProblem = {
 };
 export type UserCurationEventResponse = {
   eventType: UserCurationEventTypeResponse;
-  id: string;
+  id: UserCurationEventId;
   occurredAt: string;
   trackArtist: string;
   trackCoverUrl?: string | null;
-  trackId: string;
+  trackId: PlaylistTrackId;
   trackSpotifyUri?: string | null;
   trackTitle: string;
   trackYear?: number | null;
@@ -659,4 +659,31 @@ export type Upload = {
 };
 export type UploadForm = {
   file: globalThis.Blob;
+};
+function parseUuid(value: unknown, name: string): string {
+  const pattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+  if (typeof value !== "string" || !pattern.test(value)) {
+    throw new globalThis.TypeError(`Invalid ${name}`);
+  }
+  return value;
+}
+
+declare const brand: unique symbol;
+
+export type PlaylistTrackId = string & {
+  readonly [brand]: "PlaylistTrackId";
+};
+export const PlaylistTrackId = {
+  parse(value: unknown): PlaylistTrackId {
+    return parseUuid(value, "PlaylistTrackId") as PlaylistTrackId;
+  },
+};
+
+export type UserCurationEventId = string & {
+  readonly [brand]: "UserCurationEventId";
+};
+export const UserCurationEventId = {
+  parse(value: unknown): UserCurationEventId {
+    return parseUuid(value, "UserCurationEventId") as UserCurationEventId;
+  },
 };
