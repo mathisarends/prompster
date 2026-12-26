@@ -44,27 +44,33 @@ class ResearchPlugin(Plugin):
     def instructions(self) -> str:
         return _INSTRUCTIONS
 
-    @tool(readonly=True, parallel=True)
+    @tool(
+        description=(
+            "Search Spotify tracks.\n\n"
+            "Results include each track's URI, artist, title, and release year."
+        ),
+        readonly=True,
+        parallel=True,
+    )
     async def search_tracks(
         self, query: Query, limit: Limit = 10, *, ctx: Inject[ToolContext]
     ) -> str:
-        """Search Spotify tracks.
-
-        Results include each track's URI, artist, title, and release year.
-        """
         with self._reporting_retries(ctx):
             result = await self._spotify.search_tracks(query, limit=limit)
         await ctx.emit(TracksFoundEvent(call_id=ctx.call.id, tracks=result.tracks))
         return result.text_for_model
 
-    @tool(readonly=True, parallel=True)
+    @tool(
+        description=(
+            "Search Spotify playlists to discover clusters of candidate tracks.\n\n"
+            "Open promising ones with get_spotify_playlist_tracks."
+        ),
+        readonly=True,
+        parallel=True,
+    )
     async def search_playlists(
         self, query: Query, limit: Limit = 10, *, ctx: Inject[ToolContext]
     ) -> str:
-        """Search Spotify playlists to discover clusters of candidate tracks.
-
-        Open promising ones with get_spotify_playlist_tracks.
-        """
         with self._reporting_retries(ctx):
             result = await self._spotify.search_playlists(query, limit=limit)
         await ctx.emit(
@@ -72,7 +78,15 @@ class ResearchPlugin(Plugin):
         )
         return result.text_for_model
 
-    @tool(readonly=True, parallel=True)
+    @tool(
+        description=(
+            "Read one page of an external Spotify playlist for research.\n\n"
+            "Start at offset 0 and request the next offset from the result only if\n"
+            "you need more tracks. Does not read or change the Hitster deck."
+        ),
+        readonly=True,
+        parallel=True,
+    )
     async def get_spotify_playlist_tracks(
         self,
         playlist_id: Annotated[str, Field(description="Spotify playlist URI or ID.")],
@@ -91,11 +105,6 @@ class ResearchPlugin(Plugin):
         *,
         ctx: Inject[ToolContext],
     ) -> str:
-        """Read one page of an external Spotify playlist for research.
-
-        Start at offset 0 and request the next offset from the result only if
-        you need more tracks. Does not read or change the Hitster deck.
-        """
         del playlist_name
         with self._reporting_retries(ctx):
             result = await self._spotify.get_playlist_tracks(playlist_id, offset=offset)

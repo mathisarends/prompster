@@ -11,8 +11,8 @@ from agent.conversation.input import (
     render_user_text,
     user_input,
 )
-from agent.conversation.replay import ProviderReplayGuard
 from agent.conversation.reply import AssistantRepliedEvent, ReplyEventKind, ReplyPlugin
+from agent.conversation.skills import WithoutSkillTools
 
 __all__ = [
     "AgentCheckpoint",
@@ -21,11 +21,11 @@ __all__ = [
     "CheckpointStore",
     "CommitSink",
     "InputImage",
-    "ProviderReplayGuard",
     "ReplyEventKind",
     "ReplyPlugin",
     "UserCurationEventType",
     "UserEvent",
+    "WithoutSkillTools",
     "render_user_text",
     "user_input",
 ]

@@ -1,10 +1,17 @@
 from uuid import UUID
 
 from harnessed import RunResult, SessionStatus
-from harnessed.events import Compaction, Session, Text, Tool
+from harnessed.events import (
+    CompactionFinishedEvent,
+    CompactionStartedEvent,
+    SessionStatusChangedEvent,
+    TextDeltaEvent,
+    ToolCallFinishedEvent,
+    TurnOutcome,
+)
 from harnessed.events.compaction import CompactionOutcome
-from harnessed.events.stream import TurnResultEvent
-from harnessed.models import StopReason, TextPartRef, TextPurpose, ToolCall, ToolResult
+from harnessed.events.stream import RunResultEvent
+from harnessed.models import TextPartRef, TextPurpose, ToolCall, ToolResult
 
 from agent import (
     ActionType,
@@ -52,14 +59,12 @@ def _track(track_id: str = _TRACK_ID) -> DeckTrack:
     return DeckTrack(id=track_id, title="Take On Me", artist="a-ha", year=1985)
 
 
-def _finished(call: ToolCall, text: str = "ok") -> Tool.CallFinishedEvent:
-    return Tool.CallFinishedEvent(call=call, result=ToolResult(text))
+def _finished(call: ToolCall, text: str = "ok") -> ToolCallFinishedEvent:
+    return ToolCallFinishedEvent(call=call, result=ToolResult(text))
 
 
-def _turn_result(stop_reason: StopReason) -> TurnResultEvent[None]:
-    return TurnResultEvent(
-        result=RunResult(text="", events=(), stop_reason=stop_reason)
-    )
+def _run_result(outcome: TurnOutcome) -> RunResultEvent[None]:
+    return RunResultEvent(result=RunResult(text="", events=(), outcome=outcome))
 
 
 def test_text_deltas_and_replies_map_to_assistant_messages() -> None:
@@ -67,14 +72,14 @@ def test_text_deltas_and_replies_map_to_assistant_messages() -> None:
 
     events = [
         *mapper.map(
-            Text.DeltaEvent(
+            TextDeltaEvent(
                 message_id="m1",
                 text="Searching...",
                 text_part=TextPartRef(0, TextPurpose.PROGRESS),
             )
         ),
-        *mapper.map(Text.DeltaEvent(message_id="m1", text="Hal")),
-        *mapper.map(Text.DeltaEvent(message_id="m1", text="")),
+        *mapper.map(TextDeltaEvent(message_id="m1", text="Hal")),
+        *mapper.map(TextDeltaEvent(message_id="m1", text="")),
         *mapper.map(
             AssistantRepliedEvent(message_id="m1", text="Hallo", ends_tool_loop=True)
         ),
@@ -184,9 +189,9 @@ def test_only_the_last_onboarding_question_suspends_the_run() -> None:
 def test_compaction_reports_its_status_and_result() -> None:
     mapper = AgentRunEventMapper()
 
-    started = mapper.map(Compaction.StartedEvent("c1", before_tokens=900))
+    started = mapper.map(CompactionStartedEvent("c1", before_tokens=900))
     finished = mapper.map(
-        Compaction.FinishedEvent(
+        CompactionFinishedEvent(
             "c1",
             CompactionOutcome.APPLIED,
             before_tokens=900,
@@ -205,7 +210,7 @@ def test_pause_and_resume_change_the_run_status_once() -> None:
     mapper = AgentRunEventMapper()
 
     def status(value: SessionStatus) -> list[object]:
-        return list(mapper.map(Session.StatusChangedEvent(status=value)))
+        return list(mapper.map(SessionStatusChangedEvent(status=value)))
 
     assert status(SessionStatus.RUNNING) == []
     assert status(SessionStatus.PAUSED) == [
@@ -220,6 +225,6 @@ def test_pause_and_resume_change_the_run_status_once() -> None:
 def test_only_interrupted_turns_are_cancelled() -> None:
     mapper = AgentRunEventMapper()
 
-    assert mapper.map(_turn_result(StopReason.END)) == []
-    assert mapper.map(_turn_result(StopReason.ABORTED)) == [RunnerCancelled()]
-    assert mapper.map(_turn_result(StopReason.STOPPED)) == [RunnerCancelled()]
+    assert mapper.map(_run_result(TurnOutcome.COMPLETED)) == []
+    assert mapper.map(_run_result(TurnOutcome.ABORTED)) == [RunnerCancelled()]
+    assert mapper.map(_run_result(TurnOutcome.STOPPED)) == [RunnerCancelled()]

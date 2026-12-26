@@ -4,9 +4,16 @@ from typing import Any
 from uuid import UUID
 
 from harnessed import SessionStatus
-from harnessed.events import Compaction, Session, Text, Tool
-from harnessed.events.stream import TurnResultEvent
-from harnessed.models import StopReason, TextPurpose
+from harnessed.events import (
+    CompactionFinishedEvent,
+    CompactionStartedEvent,
+    SessionStatusChangedEvent,
+    TextDeltaEvent,
+    ToolCallFinishedEvent,
+    TurnOutcome,
+)
+from harnessed.events.stream import RunResultEvent
+from harnessed.models import TextPurpose
 
 from agent import (
     AgentEvent,
@@ -65,17 +72,17 @@ class AgentRunEventMapper:
         self, event: AgentEvent
     ) -> list[RunnerEvent]:
         match event:
-            case Text.DeltaEvent(text_part=part) if (
+            case TextDeltaEvent(text_part=part) if (
                 part and part.purpose is TextPurpose.PROGRESS
             ):
                 return []
-            case Text.DeltaEvent(text=text) if text:
+            case TextDeltaEvent(text=text) if text:
                 return [RunnerAssistantMessageChunk(chunk=text)]
             case AssistantRepliedEvent():
                 return [RunnerAssistantMessage(content=event.text)]
             case ToolCallAnnouncedEvent():
                 return self._announce(event)
-            case Tool.CallFinishedEvent():
+            case ToolCallFinishedEvent():
                 return self._finish(event)
             case TracksFoundEvent() | PlaylistsFoundEvent():
                 self._previews_of_running_calls[event.call_id] = _previews(event)
@@ -92,13 +99,13 @@ class AgentRunEventMapper:
                 return [_playlist_change(event)]
             case QuestionAskedEvent():
                 return [_question(event)]
-            case Compaction.StartedEvent():
+            case CompactionStartedEvent():
                 return self._compaction_started()
-            case Compaction.FinishedEvent():
+            case CompactionFinishedEvent():
                 return self._compaction_finished(event)
-            case Session.StatusChangedEvent():
+            case SessionStatusChangedEvent():
                 return self._status_changed(event.status)
-            case TurnResultEvent():
+            case RunResultEvent():
                 return _turn_ended(event)
         return []
 
@@ -123,7 +130,7 @@ class AgentRunEventMapper:
             ),
         ]
 
-    def _finish(self, event: Tool.CallFinishedEvent) -> list[RunnerEvent]:
+    def _finish(self, event: ToolCallFinishedEvent) -> list[RunnerEvent]:
         call_id = event.call.id
         items = self._previews_of_running_calls.pop(call_id, [])
         shown_in_ui = call_id in self._call_ids_shown_in_ui
@@ -139,9 +146,7 @@ class AgentRunEventMapper:
     def _compaction_started(self) -> list[RunnerEvent]:
         return self._set_status(RunStatus.COMPACTING)
 
-    def _compaction_finished(
-        self, event: Compaction.FinishedEvent
-    ) -> list[RunnerEvent]:
+    def _compaction_finished(self, event: CompactionFinishedEvent) -> list[RunnerEvent]:
         events: list[RunnerEvent] = []
         if event.after_tokens is not None:
             events.append(
@@ -166,8 +171,8 @@ class AgentRunEventMapper:
         return [RunnerStatusChanged(status=status)]
 
 
-def _turn_ended(event: TurnResultEvent[Any]) -> list[RunnerEvent]:
-    if event.result.stop_reason in (StopReason.ABORTED, StopReason.STOPPED):
+def _turn_ended(event: RunResultEvent[Any]) -> list[RunnerEvent]:
+    if event.result.outcome in (TurnOutcome.ABORTED, TurnOutcome.STOPPED):
         return [RunnerCancelled()]
     return []
 

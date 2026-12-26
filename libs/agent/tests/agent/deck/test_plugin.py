@@ -3,7 +3,7 @@ from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
 import pytest
-from harnessed.events import Tool
+from harnessed.events import ToolCallFinishedEvent
 from tests.agent.conftest import TAKE_ON_ME, FakeSpotify
 
 from agent import Agent, Deck, DeckTrack, FoundTrack, Phase
@@ -40,7 +40,7 @@ async def _tool_result(
     )
     async with agent:
         events = [event async for event in agent.stream("Los")]
-    finished = [e for e in events if isinstance(e, Tool.CallFinishedEvent)]
+    finished = [e for e in events if isinstance(e, ToolCallFinishedEvent)]
     return finished[-1].result.text, agent
 
 

@@ -29,8 +29,9 @@ def _deck(*tracks: tuple[str, int]) -> Deck:
 
 def _critic(calls: list[list[ModelMessage]], *, target_size: int = 50) -> DeckCritic:
     async def respond(
-        messages: list[ModelMessage], _info: AgentInfo
+        messages: list[ModelMessage], info: AgentInfo
     ) -> AsyncIterator[str]:
+        assert info.function_tools == []
         calls.append(messages)
         yield json.dumps(
             {
