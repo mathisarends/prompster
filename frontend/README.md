@@ -152,16 +152,16 @@ gesperrten Speicher sowie fehlgeschlagene Sprachdownloads.
 
 ## Review-Aufnahmen
 
-Die [Review-Galerie](../docs/reviews/lit-frontend/README.md) enthält Desktop- und
-Mobil-Screenshots, MP4-Videos und animierte Vorschauen. `npm run review:capture`
-erstellt die Aufnahmen gegen den laufenden Vite-Server mit den kontrollierten
-Browser-Testdaten neu. Voraussetzungen und Video-Konvertierung stehen in der
-Galerie.
+Die [Review-Galerie](../docs/reviews/lit-frontend/README.md) zeigt den aktuellen
+Desktop- und Mobilbereich. Frühere Videos und animierte Vorschauen sind dort
+verlinkt. Mit `npm run review:capture` erstellst du die nummerierten Screenshots
+und Videos mit Testdaten am laufenden Vite-Server. Die Galerie erklärt die
+Voraussetzungen und die Video-Konvertierung.
 
-`npm run review:choreography` nimmt einen zeitlich getakteten Agentenlauf im
-Deck-Arbeitsbereich auf und legt das Video unter `test-results/choreography/` ab;
-die [aktuelle Aufnahme](../docs/reviews/playlist-choreography/deck-build.mp4)
-liegt als MP4 bei den Reviews.
+`npm run review:choreography` zeichnet den Aufbau einer Playlist auf und
+speichert das Video unter `test-results/choreography/`. Die
+[frühere Aufnahme](../docs/reviews/playlist-choreography/deck-build.mp4)
+zeigt den Ablauf im alten Design.
 
 ## Workspace, Karten und Diktieren
 
