@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.36.0/docs/schema/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.37.0/docs/schema/smelt.schema.json
 project:
   exclude:
     "migrations/**": Alembic revisions are immutable history and run outside the app.
@@ -73,12 +73,6 @@ rules:
   fastapi-canon/redundant-server-name: on
 
 ignore:
-  - rule: complexity/excess-module-imports
-    modules: [backend.features.session.infrastructure.di]
-    reason: A wiring module imports every implementation it provides.
-  - rule: layout/module-name-convention
-    paths: [src/backend/shared]
-    reason: The shared kernel declared in architecture.shared. Every feature may use it.
   - rule: pydantic/prefer-model
     paths:
       - src/backend/features/auth/infrastructure/jwt.py

@@ -14,7 +14,7 @@ members = [
 
 [dependency-groups]
 dev = [
-    "smelt-cli[policy]==0.36.0",
+    "smelt-cli[policy]==0.37.0",
 ]
 
 [tool.ruff]
@@ -23,6 +23,6 @@ src = ["backend/src", "libs/*/src"]
 
 [tool.ruff.lint.extend-per-file-ignores]
 # Applied revisions stay as they ran.
-"backend/migrations/versions/**" = ["C901", "E501", "PERF401", "PLR0912", "PLR0915", "SIM102"]
+"backend/migrations/versions/**" = ["C901", "E501", "PLR0912", "PLR0915", "SIM102"]
 # Prompts are kept verbatim: a line break changes what the model reads.
 "libs/agent/src/agent/*/plugin.py" = ["E501"]
