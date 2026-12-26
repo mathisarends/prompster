@@ -2,7 +2,6 @@
 project:
   exclude:
     "migrations/**": Alembic revisions are immutable history and run outside the app.
-    "src/backend/__init__.py": Packaging placeholder for the console script entry point.
 
 architecture:
   features:
