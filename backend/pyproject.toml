@@ -22,7 +22,7 @@ dependencies = [
     "alembic>=1.18.4",
     "PyJWT>=2.10.1",
     "cryptography>=45.0.7",
-    "harnessed[openai]==0.37.0",
+    "harnessed[openai]==0.40.0",
     "pydantic-ai-slim[openai]>=2.71.0",
     "spotifyify==0.9.0",
     "tokenary>=0.1.1",

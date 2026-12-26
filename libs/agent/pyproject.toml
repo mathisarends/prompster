@@ -12,7 +12,7 @@ dependencies = [
     "pydantic-settings>=2.14.1",
     "spotifyify==0.9.0",
     "tokenary>=0.1.1",
-    "harnessed[openai]==0.37.0",
+    "harnessed[openai]==0.40.0",
     "pydantic-ai-slim[openai]>=2.71.0",
 ]
 

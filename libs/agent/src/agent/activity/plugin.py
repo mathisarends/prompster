@@ -1,5 +1,5 @@
 from harnessed import Plugin, hook, needs
-from harnessed.events import Message, Tool
+from harnessed.events import AssistantMessageEvent, ToolCallRequestedEvent
 from harnessed.plugins import CallEnvelope
 from harnessed.sessions import SessionContext
 from harnessed.tools import EnvelopePosition, InvalidEnvelope
@@ -23,14 +23,14 @@ class ToolActivityPlugin(Plugin):
         super().__init__()
         self._batch_labels: dict[str, str | None] = {}
 
-    @hook(Message.AssistantEvent)
-    def remember_batch(self, event: Message.AssistantEvent) -> None:
+    @hook(AssistantMessageEvent)
+    def remember_batch(self, event: AssistantMessageEvent) -> None:
         calls = event.message.tool_calls
         label = batch_label(calls)
         self._batch_labels.update((call.id, label) for call in calls)
 
-    @hook(Tool.CallRequestedEvent)
-    async def announce(self, event: Tool.CallRequestedEvent) -> None:
+    @hook(ToolCallRequestedEvent)
+    async def announce(self, event: ToolCallRequestedEvent) -> None:
         call = event.call
         await self.session.emit(
             ToolCallAnnouncedEvent(

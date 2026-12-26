@@ -4,18 +4,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from harnessed import (
-    Approvals,
-    Context,
-    Harness,
-    ReActLoop,
-    StepLimit,
-    SystemPrompt,
-    TokenEstimates,
-)
+from harnessed import Agent, Limits
 from harnessed.models import Model
 from pydantic import BaseModel, Field
 
+from agent.conversation import WithoutSkillTools
 from agent.deck import Deck, DeckTrack
 from agent.prompts import read_prompt
 
@@ -69,14 +62,11 @@ class DeckReview:
 
 class DeckCritic:
     def __init__(self, model: Model, *, target_size: int = 50) -> None:
-        self._agent = Harness(
-            model,
-            SystemPrompt(read_prompt(Path(__file__).with_name("critic.md"))),
-            Approvals(),
-            TokenEstimates(),
-            Context(),
-            ReActLoop(),
-            StepLimit(max_steps=3),
+        self._agent = Agent(
+            model=model,
+            instructions=read_prompt(Path(__file__).with_name("critic.md")),
+            limits=Limits(max_steps=3),
+            plugins=[WithoutSkillTools()],
         )
         self._target_size = target_size
 

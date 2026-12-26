@@ -18,7 +18,7 @@ from backend.features.session.infrastructure.orm import AgentCheckpointRow
 
 
 @pytest.mark.asyncio
-async def test_checkpoint_survives_stream_rollback_and_journal_only_updates() -> None:
+async def test_checkpoint_survives_stream_rollback_and_execution_only_updates() -> None:
     url = os.getenv("TEST_POSTGRES_URI")
     if not url:
         pytest.skip("Set TEST_POSTGRES_URI to exercise PostgreSQL checkpoint storage")
@@ -48,7 +48,7 @@ async def test_checkpoint_survives_stream_rollback_and_journal_only_updates() ->
                 await db.execute(sessions.insert().values(id=UUID(int=2)))
                 await save(
                     session_id,
-                    AgentCommit(state={"step": 1}, execution={"journal": []}),
+                    AgentCommit(state={"step": 1}, execution={"messages": []}),
                 )
                 raise asyncio.CancelledError
 
@@ -56,9 +56,9 @@ async def test_checkpoint_survives_stream_rollback_and_journal_only_updates() ->
             db = await request.get(AsyncSession)
             assert (await db.scalars(sessions.select())).all() == [session_id]
         assert await load(session_id) == AgentCheckpoint(
-            state={"step": 1}, execution={"journal": []}
+            state={"step": 1}, execution={"messages": []}
         )
-        await save(session_id, AgentCommit(execution={"journal": [1]}))
+        await save(session_id, AgentCommit(execution={"messages": [1]}))
         assert await load(session_id) == AgentCheckpoint(
-            state={"step": 1}, execution={"journal": [1]}
+            state={"step": 1}, execution={"messages": [1]}
         )

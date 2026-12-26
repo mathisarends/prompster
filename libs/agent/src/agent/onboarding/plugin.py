@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from harnessed import Inject, Plugin, ToolContext, hook, tool
-from harnessed.events import Turn, TurnOutcome
+from harnessed.events import TurnOutcome, TurnStartedEvent
 from harnessed.hooks import BeforeNextStep
 from harnessed.models import ToolResult
 from pydantic import Field
@@ -46,7 +46,7 @@ class OnboardingPlugin(Plugin):
     def instructions(self) -> str:
         return _INSTRUCTIONS
 
-    @tool
+    @tool(description="Ask the user one onboarding question with short answer options.")
     async def ask_onboarding_question(
         self,
         *,
@@ -81,7 +81,6 @@ class OnboardingPlugin(Plugin):
         ] = False,
         ctx: Inject[ToolContext],
     ) -> ToolResult:
-        """Ask the user one onboarding question with short answer options."""
         await ctx.emit(
             QuestionAskedEvent(
                 question=question,
@@ -98,8 +97,8 @@ class OnboardingPlugin(Plugin):
         self._waiting_for_answers = True
         return ToolResult(result, break_chain=True)
 
-    @hook(Turn.StartedEvent)
-    def start_asking(self, _event: Turn.StartedEvent) -> None:
+    @hook(TurnStartedEvent)
+    def start_asking(self, _event: TurnStartedEvent) -> None:
         self._waiting_for_answers = False
 
     @hook(BeforeNextStep)

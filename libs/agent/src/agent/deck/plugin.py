@@ -2,7 +2,7 @@ from typing import Annotated
 from uuid import UUID, uuid4
 
 from harnessed import Inject, Plugin, ToolContext, hook, needs, tool
-from harnessed.events import Message
+from harnessed.events import AssistantMessageEvent
 from harnessed.hooks import Next, PrepareRequest
 from harnessed.models import ModelRequest, UserMessage
 from harnessed.sessions import SessionContext, SessionValue
@@ -86,26 +86,27 @@ class DeckPlugin(Plugin):
 
         await self.known_tracks.update(remember)
 
-    @hook(Message.AssistantEvent)
-    async def settle_deck(self, event: Message.AssistantEvent) -> None:
+    @hook(AssistantMessageEvent)
+    async def settle_deck(self, event: AssistantMessageEvent) -> None:
         ends_tool_loop = not event.interrupted and not event.message.tool_calls
         if not ends_tool_loop:
             return
         if (change := self._store.remove_duplicates()) is not None:
             await self.session.emit(change)
 
-    @tool
+    @tool(
+        description=(
+            "Add tracks to the Hitster deck by Spotify URI.\n\n"
+            "Creates the deck if needed and skips tracks already in it. Does not\n"
+            "touch Spotify playlists."
+        ),
+    )
     async def add_deck_tracks(
         self,
         uris: Annotated[list[TrackUri], Field(min_length=1)],
         *,
         ctx: Inject[ToolContext],
     ) -> str:
-        """Add tracks to the Hitster deck by Spotify URI.
-
-        Creates the deck if needed and skips tracks already in it. Does not
-        touch Spotify playlists.
-        """
         before = self._store.track_count
         tracks = [self._resolve(uri) for uri in uris]
         await self._publish(ctx, self._store.add(tracks))
@@ -129,7 +130,7 @@ class DeckPlugin(Plugin):
             )
         return f"{message} The others were already in the deck."
 
-    @tool
+    @tool(description="Remove tracks from the Hitster deck by their deck track ID.")
     async def remove_deck_tracks(
         self,
         track_ids: Annotated[
@@ -139,12 +140,11 @@ class DeckPlugin(Plugin):
         *,
         ctx: Inject[ToolContext],
     ) -> str:
-        """Remove tracks from the Hitster deck by their deck track ID."""
         removed = [str(track_id) for track_id in track_ids]
         await self._publish(ctx, self._store.remove(removed))
         return f"{len(removed)} track(s) removed from Hitster deck."
 
-    @tool
+    @tool(description="Swap Hitster deck tracks for other tracks by Spotify URI.")
     async def replace_deck_tracks(
         self,
         swaps: Annotated[
@@ -157,7 +157,6 @@ class DeckPlugin(Plugin):
         *,
         ctx: Inject[ToolContext],
     ) -> str:
-        """Swap Hitster deck tracks for other tracks by Spotify URI."""
         replacements = [
             TrackReplacement(track_id=str(swap.track_id), track=self._resolve(swap.uri))
             for swap in swaps
