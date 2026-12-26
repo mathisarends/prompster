@@ -11,6 +11,8 @@ export type PlayerTrack = {
   title: string;
   artist: string;
   coverUrl?: string | null;
+  uri: string;
+  index: number;
 };
 
 const clock = (ms: number) => {
@@ -23,18 +25,17 @@ const setProgress = (event: Event, max: number) => {
   input.style.setProperty("--progress", `${(Number(input.value) / (max || 1)) * 100}%`);
 };
 
-/**
- * Spotify-style "now playing" bar. Wide containers get Spotify's desktop
- * three-column layout, narrow ones its compact mobile mini player.
- * Purely presentational: it reports intents as `player-*` events.
- */
+/** Adapts the transport to the available width and delegates playback to the deck. */
 @customElement("player-bar")
 @localized()
 export class PlayerBar extends LitElement {
   @property({ attribute: false }) track: PlayerTrack | null = null;
   @property({ type: Boolean }) playing = false;
   @property({ type: Boolean }) live = false;
-  @property({ type: Boolean }) disabled = false;
+  @property({ type: Boolean }) external = false;
+  @property({ type: Boolean }) concealed = false;
+  @property({ type: Boolean }) shuffle = false;
+  @property({ type: Number }) repeatMode = 0;
   @property({ type: Boolean }) busy = false;
   @property({ type: Boolean }) hasPrevious = false;
   @property({ type: Boolean }) hasNext = false;
@@ -42,30 +43,50 @@ export class PlayerBar extends LitElement {
   @property({ type: Number }) duration = 0;
   @property({ type: Number }) volume = 0.72;
   @property() note = "";
+  private lastVolume = 0.72;
+
   static styles = css`
     ${workspaceStyles}
     :host {
       display: block;
       container-type: inline-size;
-      background: var(--color-background);
     }
     .bar {
       display: grid;
-      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr) minmax(0, 0.6fr);
+      grid-template-columns: minmax(0, 1fr) clamp(148px, 34%, 480px) minmax(0, 1fr);
+      grid-template-areas: "now transport volume" "now progress volume";
+      align-content: center;
       align-items: center;
-      gap: 12px;
-      height: 72px;
-      padding: 0 16px 0 10px;
+      gap: 5px 6px;
+      height: var(--player-height);
+      padding: 0 12px;
+      border-radius: var(--radius-panel);
+      background: var(--color-player);
+      border: 1px solid var(--color-composer-border);
+      box-shadow: var(--shadow-player);
+      backdrop-filter: blur(24px);
+    }
+    .external {
+      position: relative;
+      grid-template-areas: "now transport volume";
     }
     .now {
+      grid-area: now;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 7px;
       min-width: 0;
     }
-    track-cover {
-      width: 48px;
-      flex-shrink: 0;
+    track-cover,
+    .anonymous {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: clamp(30px, 7.5cqw, 52px);
+      aspect-ratio: 1;
+      border-radius: var(--radius-xs);
+      color: var(--color-reading);
+      background: var(--color-control);
     }
     .meta {
       min-width: 0;
@@ -79,96 +100,142 @@ export class PlayerBar extends LitElement {
       text-overflow: ellipsis;
     }
     .meta strong {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      white-space: normal;
+      overflow-wrap: anywhere;
       color: var(--color-text-strong);
-      font-size: var(--font-size-body);
-      font-weight: var(--font-weight-regular);
+      font-size: var(--font-size-caption);
+      font-weight: var(--font-weight-semibold);
     }
     .meta span {
+      margin-top: 2px;
       color: var(--color-muted);
-      font-size: var(--font-size-caption);
-    }
-    .center {
-      display: grid;
-      justify-items: center;
-      gap: 6px;
-      min-width: 0;
+      font-size: var(--font-size-micro);
     }
     .transport {
+      grid-area: transport;
       display: flex;
       align-items: center;
-      gap: 14px;
+      justify-content: center;
+      gap: clamp(0px, 1cqw - 4.5px, 10px);
     }
-    .skip {
-      display: grid;
-      place-items: center;
-      width: 32px;
+    .transport .icon-button {
+      width: 28px;
       height: 32px;
-      padding: 0;
-      border: 0;
-      background: none;
-      color: var(--color-muted);
+      border-radius: var(--radius-pill);
+      color: var(--color-reading);
     }
-    .skip:hover:not(:disabled) {
+    .transport .icon-button:hover:not(:disabled) {
       color: var(--color-text-strong);
+      background: none;
     }
-    .skip:disabled,
-    .play:disabled {
-      opacity: 0.3;
-      cursor: default;
-    }
-    .play {
-      display: grid;
-      place-items: center;
+    .transport .play {
       width: 32px;
-      height: 32px;
-      padding: 0;
-      border: 0;
-      border-radius: 50%;
       background: var(--color-text-strong);
       color: var(--color-inverse);
-      transition: transform 0.1s;
     }
-    .play:hover:not(:disabled) {
-      transform: scale(1.06);
+    .transport .play:hover:not(:disabled) {
+      color: var(--color-inverse);
+      background: var(--color-reading);
     }
-    .progress {
+    .transport .icon-button:disabled {
+      opacity: 0.38;
+    }
+    .transport .mode {
+      color: var(--color-muted);
+      position: relative;
+    }
+    .transport .mode[aria-pressed="true"] {
+      color: var(--color-play);
+    }
+    .mode[aria-pressed="true"]::after {
+      content: "";
+      position: absolute;
+      bottom: 1px;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .progress,
+    .volume,
+    .provider {
       display: flex;
       align-items: center;
-      gap: 8px;
-      width: 100%;
+      min-width: 0;
+      gap: 5px;
       color: var(--color-muted);
       font-size: var(--font-size-micro);
       font-variant-numeric: tabular-nums;
     }
-    .time {
-      min-width: 30px;
-      text-align: right;
+    .progress {
+      grid-area: progress;
     }
-    .time.end {
-      text-align: left;
-    }
-    .note {
-      margin: 0;
-      color: var(--color-muted);
-      font-size: var(--font-size-micro);
-      text-align: center;
+    .provider {
+      position: absolute;
+      inset-inline-end: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding-block: 8px;
+      color: var(--color-reading);
+      font-weight: var(--font-weight-medium);
     }
     .volume {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 6px;
-      color: var(--color-muted);
+      grid-area: volume;
+      justify-self: end;
+      width: min(100%, 116px);
+      gap: 1px;
     }
-    .volume input {
-      flex: 0 1 92px;
+    .volume .icon-button {
+      color: var(--color-reading);
+    }
+    @container (max-width: 378px) {
+      .bar {
+        grid-template-columns: minmax(0, 1fr) 92px minmax(0, 1fr);
+        grid-template-areas: "now transport volume" "progress progress progress";
+        gap: 6px;
+        padding-inline: 12px;
+      }
+      .external {
+        grid-template-areas: "now transport volume";
+      }
+      .now {
+        gap: 6px;
+      }
+      .volume {
+        width: min(100%, 92px);
+      }
+      .transport .mode {
+        display: none;
+      }
+    }
+    @container (max-width: 360px) {
+      .bar {
+        padding-inline: 9px;
+        gap: 5px 2px;
+      }
+      .now {
+        gap: 5px;
+      }
+      .meta strong {
+        font-size: var(--font-size-micro);
+      }
+      track-cover,
+      .anonymous {
+        width: 26px;
+      }
+      .volume .icon-button {
+        width: 26px;
+      }
     }
     /* Spotify's thin range: white fill that turns green with a thumb on hover. */
     input[type="range"] {
       --fill: var(--color-text-strong);
       flex: 1;
       min-width: 0;
-      height: 12px;
+      height: 20px;
       margin: 0;
       background: transparent;
       appearance: none;
@@ -222,60 +289,6 @@ export class PlayerBar extends LitElement {
       border-radius: 50%;
       background: var(--color-text-strong);
     }
-    input[type="range"]:focus-visible {
-      outline: none;
-      box-shadow: none;
-    }
-    /* Compact mini player, like Spotify mobile: card, play icon, hairline progress. */
-    .mini {
-      display: none;
-    }
-    @container (max-width: 460px) {
-      .bar {
-        position: relative;
-        margin: 8px;
-        grid-template-columns: minmax(0, 1fr) auto;
-        height: 56px;
-        padding: 0 8px;
-        overflow: hidden;
-        border-radius: var(--radius-sm);
-        background: var(--color-control);
-      }
-      track-cover {
-        width: 40px;
-      }
-      .meta strong {
-        font-weight: var(--font-weight-medium);
-      }
-      .progress,
-      .volume,
-      .note,
-      .skip {
-        display: none;
-      }
-      .play {
-        width: 36px;
-        height: 36px;
-        background: none;
-        color: var(--color-text-strong);
-      }
-      .mini {
-        display: block;
-        position: absolute;
-        right: 8px;
-        bottom: 0;
-        left: 8px;
-        height: 2px;
-        border-radius: 1px;
-        background: var(--color-player-track);
-      }
-      .mini i {
-        display: block;
-        height: 100%;
-        border-radius: inherit;
-        background: var(--color-text-strong);
-      }
-    }
   `;
   render() {
     const track = this.track;
@@ -285,76 +298,140 @@ export class PlayerBar extends LitElement {
     const position = this.live ? this.position : 0;
     const percent =
       this.live && this.duration ? Math.min(100, (position / this.duration) * 100) : 0;
-    return html`<div class="bar">
-      <div class="now">
-        <track-cover .src=${track.coverUrl}></track-cover>
-        <div class="meta">
-          <strong title=${track.title}>${track.title}</strong><span>${track.artist}</span>
-        </div>
-      </div>
-      <div class="center">
-        <div class="transport">
-          <button
-            class="skip previous"
-            aria-label=${msg("Vorheriger Song")}
-            title=${msg("Vorheriger Song")}
-            ?disabled=${this.disabled || this.busy || !this.hasPrevious}
-            @click=${() => emit(this, "player-previous")}
-          >
-            ${icon("previous", 16, true)}</button
-          ><button
-            class="play"
-            aria-label=${this.playing ? msg("Wiedergabe pausieren") : msg("Wiedergabe starten")}
-            title=${this.playing ? msg("Pausieren") : msg("Abspielen")}
-            ?disabled=${this.disabled || this.busy}
-            @click=${() => emit(this, "player-toggle")}
-          >
-            ${this.playing ? icon("pause", 16, true) : icon("play", 16, true)}</button
-          ><button
-            class="skip"
-            aria-label=${msg("Nächster Song")}
-            title=${msg("Nächster Song")}
-            ?disabled=${this.disabled || this.busy || !this.hasNext}
-            @click=${() => emit(this, "player-next")}
-          >
-            ${icon("next", 16, true)}
-          </button>
-        </div>
+    const url = `https://open.spotify.com/track/${encodeURIComponent(track.uri.slice("spotify:track:".length))}`;
+    const repeatLabel = this.repeatMode === 2 ? msg("Titel wiederholen") : msg("Wiederholen");
+    return html`<div class="bar ${this.external ? "external" : ""}">
+      <div class="now" aria-live="polite">
         ${
-          this.note
-            ? html`<p class="note">${this.note}</p>`
-            : html`<div class="progress">
-                <span class="time">${clock(position)}</span
-                ><input
+          this.concealed
+            ? html`<span class="anonymous">${icon("disc", 18)}</span>
+                <div class="meta">
+                  <strong>${msg("Verdeckte Musik-Karte")}</strong><span>#${track.index + 1}</span>
+                </div>`
+            : html`<track-cover .src=${track.coverUrl} .variant=${track.index}></track-cover>
+                <div class="meta">
+                  <strong title=${track.title}>${track.title}</strong
+                  ><span title=${track.artist}>${track.artist}</span>
+                </div>`
+        }
+      </div>
+      <div class="transport">
+        ${
+          this.external
+            ? nothing
+            : html`<button
+                class="icon-button mode"
+                aria-label=${msg("Zufallswiedergabe")}
+                title=${msg("Zufallswiedergabe")}
+                aria-pressed=${this.shuffle}
+                ?disabled=${!this.live || this.busy}
+                @click=${() => emit(this, "player-shuffle")}
+              >
+                ${icon("shuffle", 15)}
+              </button>`
+        }
+        <button
+          class="icon-button"
+          aria-label=${msg("Vorheriger Song")}
+          title=${msg("Vorheriger Song")}
+          ?disabled=${this.busy || !this.hasPrevious}
+          @click=${() => emit(this, "player-previous")}
+        >
+          ${icon("previous", 16, true)}
+        </button>
+        ${
+          this.external
+            ? html`<a
+                class="icon-button play"
+                href=${url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label=${msg("Song auf Spotify anhören")}
+                title=${[msg("Song auf Spotify anhören"), this.note].filter(Boolean).join(" · ")}
+              >
+                ${icon("play", 17, true)}
+                <span class="provider">Spotify ${icon("external", 12)}</span>
+              </a>`
+            : html`<button
+                class="icon-button play"
+                aria-label=${this.playing ? msg("Wiedergabe pausieren") : msg("Wiedergabe starten")}
+                title=${this.playing ? msg("Pausieren") : msg("Abspielen")}
+                ?disabled=${this.busy}
+                @click=${() => emit(this, "player-toggle")}
+              >
+                ${this.playing ? icon("pause", 17, true) : icon("play", 17, true)}
+              </button>`
+        }
+        <button
+          class="icon-button"
+          aria-label=${msg("Nächster Song")}
+          title=${msg("Nächster Song")}
+          ?disabled=${this.busy || !this.hasNext}
+          @click=${() => emit(this, "player-next")}
+        >
+          ${icon("next", 16, true)}
+        </button>
+        ${
+          this.external
+            ? nothing
+            : html`<button
+                class="icon-button mode"
+                aria-label=${repeatLabel}
+                title=${repeatLabel}
+                aria-pressed=${this.repeatMode !== 0}
+                ?disabled=${!this.live || this.busy}
+                @click=${() => emit(this, "player-repeat")}
+              >
+                ${icon(this.repeatMode === 2 ? "repeatOne" : "repeat", 15)}
+              </button>`
+        }
+      </div>
+      ${
+        this.external
+          ? nothing
+          : html` <div class="progress">
+                <span class="time">${clock(position)}</span>
+                <input
                   type="range"
                   aria-label=${msg("Wiedergabeposition")}
+                  aria-valuetext=${clock(position)}
                   min="0"
                   max=${this.duration || 1}
                   .value=${String(position)}
                   style=${styleMap({ "--progress": `${percent}%` })}
-                  ?disabled=${!this.live}
+                  ?disabled=${!this.live || !this.duration}
                   @input=${(event: Event) => setProgress(event, this.duration)}
                   @change=${(event: Event) => emit(this, "player-seek", Number((event.target as HTMLInputElement).value))}
-                /><span class="time end">${this.live ? clock(this.duration) : "0:00"}</span>
+                />
+                <span class="time end">${this.live ? clock(this.duration) : "0:00"}</span>
+              </div>
+              <div class="volume">
+                <button
+                  class="icon-button"
+                  aria-label=${this.volume ? msg("Stummschalten") : msg("Ton einschalten")}
+                  title=${this.volume ? msg("Stummschalten") : msg("Ton einschalten")}
+                  @click=${() => {
+                    if (this.volume) {
+                      this.lastVolume = this.volume;
+                    }
+                    emit(this, "player-volume", this.volume ? 0 : this.lastVolume);
+                  }}
+                >
+                  ${icon(this.volume ? "volume" : "mute", 17)}
+                </button>
+                <input
+                  type="range"
+                  aria-label=${msg("Lautstärke")}
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  .value=${String(this.volume)}
+                  style=${styleMap({ "--progress": `${this.volume * 100}%` })}
+                  @input=${(event: Event) => setProgress(event, 1)}
+                  @change=${(event: Event) => emit(this, "player-volume", Number((event.target as HTMLInputElement).value))}
+                />
               </div>`
-        }
-      </div>
-      <label class="volume" title=${msg("Lautstärke")}
-        >${icon(this.volume ? "volume" : "mute", 16)}<input
-          type="range"
-          aria-label=${msg("Lautstärke")}
-          min="0"
-          max="1"
-          step="0.01"
-          .value=${String(this.volume)}
-          style=${styleMap({ "--progress": `${this.volume * 100}%` })}
-          ?disabled=${this.disabled}
-          @input=${(event: Event) => setProgress(event, 1)}
-          @change=${(event: Event) => emit(this, "player-volume", Number((event.target as HTMLInputElement).value))}
-      /></label>
-      <span class="mini" aria-hidden="true"
-        ><i style=${styleMap({ width: `${percent}%` })}></i
-      ></span>
+      }
     </div>`;
   }
 }

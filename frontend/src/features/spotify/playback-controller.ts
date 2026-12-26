@@ -10,6 +10,11 @@ export class PlaybackController implements ReactiveController {
   position = 0;
   duration = 0;
   volume = 0.72;
+  shuffle = false;
+  repeatMode: 0 | 1 | 2 = 0;
+  get useDeviceOrder() {
+    return this.shuffle || this.repeatMode === 1;
+  }
   error = "";
   busy = false;
   private player?: Spotify.Player;
@@ -63,6 +68,8 @@ export class PlaybackController implements ReactiveController {
         this.paused = state.paused;
         this.position = state.position;
         this.duration = state.duration;
+        this.shuffle = state.shuffle;
+        this.repeatMode = state.repeat_mode;
         this.host.requestUpdate();
       });
       player.addListener("not_ready", () => {
@@ -102,6 +109,10 @@ export class PlaybackController implements ReactiveController {
           })
           .catch(reject);
       });
+      if (this.disposed) {
+        return;
+      }
+      window.clearInterval(this.clock);
       this.clock = window.setInterval(() => {
         if (!this.paused) {
           this.position = Math.min(this.position + 1000, this.duration);
@@ -120,7 +131,7 @@ export class PlaybackController implements ReactiveController {
       });
     return this.connecting;
   }
-  async toggle(uri: string): Promise<void> {
+  async toggle(uri: string, remaining: string[] = []): Promise<void> {
     if (this.busy) {
       return;
     }
@@ -138,12 +149,15 @@ export class PlaybackController implements ReactiveController {
       }
       await this.player!.activateElement();
       const { accessToken } = await api.spotify.getAccessToken();
+      if (this.disposed) {
+        return;
+      }
       const response = await fetch(
         `https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(this.deviceId!)}`,
         {
           method: "PUT",
           headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ uris: [uri] }),
+          body: JSON.stringify({ uris: [uri, ...remaining] }),
         },
       );
       if (!response.ok) {
@@ -153,7 +167,11 @@ export class PlaybackController implements ReactiveController {
             : msg(str`Spotify-Wiedergabe fehlgeschlagen (${response.status}).`),
         );
       }
-      this.uri = uri;
+      if (this.uri !== uri) {
+        this.position = 0;
+        this.duration = 0;
+        this.uri = uri;
+      }
     } catch (error) {
       this.error = errorMessage(error);
     } finally {
@@ -161,6 +179,53 @@ export class PlaybackController implements ReactiveController {
       this.host.requestUpdate();
     }
   }
+  async changeMode(mode: "shuffle" | "repeat"): Promise<void> {
+    if (!this.deviceId || !this.uri || this.busy) {
+      return;
+    }
+    const nextShuffle = !this.shuffle;
+    const nextRepeat = this.repeatMode === 2 ? 0 : this.repeatMode === 1 ? 2 : 1;
+    const state =
+      mode === "shuffle" ? String(nextShuffle) : ["off", "context", "track"][nextRepeat];
+    const query = new URLSearchParams({ device_id: this.deviceId, state });
+    this.busy = true;
+    this.error = "";
+    this.host.requestUpdate();
+    try {
+      const { accessToken } = await api.spotify.getAccessToken();
+      if (this.disposed) {
+        return;
+      }
+      const response = await fetch(`https://api.spotify.com/v1/me/player/${mode}?${query}`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!response.ok) {
+        throw new Error(msg(str`Spotify-Wiedergabe fehlgeschlagen (${response.status}).`));
+      }
+      if (mode === "shuffle") {
+        this.shuffle = nextShuffle;
+      } else {
+        this.repeatMode = nextRepeat;
+      }
+    } catch (error) {
+      this.error = errorMessage(error);
+    } finally {
+      this.busy = false;
+      this.host.requestUpdate();
+    }
+  }
+
+  async skip(direction: -1 | 1): Promise<void> {
+    this.error = "";
+    try {
+      await (direction === -1 ? this.player?.previousTrack() : this.player?.nextTrack());
+    } catch (error) {
+      this.error = errorMessage(error);
+    }
+    this.host.requestUpdate();
+  }
+
   async seek(position: number): Promise<void> {
     try {
       await this.player?.seek(position);

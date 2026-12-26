@@ -29,12 +29,13 @@ export class LoginPage extends LitElement {
       padding: 0 24px;
     }
     brand-mark {
-      --brand-mark-size: 24px;
-      font-size: var(--font-size-chat);
+      --brand-mark-size: 26px;
+      font-size: 17px;
     }
     main {
       display: grid;
       place-items: center;
+      grid-template-columns: minmax(0, 1fr);
       flex: 1;
       padding: 24px 24px 64px;
     }
@@ -45,26 +46,27 @@ export class LoginPage extends LitElement {
     .cards {
       display: flex;
       justify-content: center;
-      height: 132px;
-      margin-bottom: 36px;
+      align-items: flex-start;
+      margin-bottom: clamp(32px, 5vh, 52px);
     }
     music-card {
-      width: 100px;
-      flex-shrink: 0;
-      border-radius: var(--radius-xs);
-      overflow: hidden;
-      box-shadow: var(--shadow-panel);
+      flex: 0 0 clamp(80px, min(25vw, 15vh), 128px);
+      border-radius: 6%;
+      box-shadow: 0 12px 24px #0005;
+      transform-origin: center bottom;
     }
     music-card:first-child {
-      transform: rotate(-12deg) translate(16px, 12px);
+      transform: translate(9%, 9%) rotate(-12deg);
     }
     music-card:nth-child(2) {
       z-index: 1;
     }
     music-card:last-child {
-      transform: rotate(12deg) translate(-16px, 12px);
+      transform: translate(-9%, 9%) rotate(12deg);
     }
     h1 {
+      text-wrap: balance;
+      letter-spacing: var(--letter-spacing-heading);
       margin: 0;
       font-size: var(--font-size-display);
       font-weight: var(--font-weight-medium);
@@ -87,7 +89,7 @@ export class LoginPage extends LitElement {
     }
     .small {
       margin: 28px 0 0;
-      color: var(--color-faint);
+      color: var(--color-muted);
       font-size: var(--font-size-caption);
     }
   `;
@@ -97,7 +99,7 @@ export class LoginPage extends LitElement {
       <main>
         <section>
           <div class="cards" aria-label=${msg("Beispielkarten")}>
-            ${exampleCards.map((card) => html`<music-card .card=${card}></music-card>`)}
+            ${exampleCards.map((card, i) => html`<music-card .card=${card} .index=${i}></music-card>`)}
           </div>
           <h1>${msg(html`Aus Lieblingssongs<br />werden Spieleabende.`)}</h1>
           <p class="intro">

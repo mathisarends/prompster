@@ -161,7 +161,7 @@ try {
   await desktop.getByRole("tab", { name: "Export", exact: true }).click();
   await shot(desktop, "05-export-desktop");
   await pause(1800);
-  await desktop.getByRole("button", { name: "Meine Decks", exact: true }).click();
+  await desktop.goto(`${baseURL}/decks`);
   await expect(desktop.locator("library-page")).toContainText("Unser Spieleabend");
   await shot(desktop, "06-library-desktop");
   await pause(1700);

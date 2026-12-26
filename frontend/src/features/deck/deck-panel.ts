@@ -25,13 +25,14 @@ import { OAuthController } from "@features/auth/oauth-controller";
 import "@features/spotify/spotify-search";
 import "./components/music-card";
 import "@shared/ui/track-cover";
+import "@shared/ui/deck-cover";
 import "./components/player-bar";
 
 const views = [
-  { id: "playlist", label: () => msg("Playlist") },
-  { id: "cards", label: () => msg("Karten") },
-  { id: "export", label: () => msg("Export") },
-] as const satisfies readonly { id: string; label: () => string }[];
+  { id: "playlist", icon: "playlist", label: () => msg("Playlist") },
+  { id: "cards", icon: "cards", label: () => msg("Karten") },
+  { id: "export", icon: "download", label: () => msg("Export") },
+] as const satisfies readonly { id: string; icon: string; label: () => string }[];
 
 @customElement("deck-panel")
 @localized()
@@ -47,6 +48,8 @@ export class DeckPanel extends LitElement {
   @state() private tab = "playlist";
   @state() private search = false;
   @state() private concealed = false;
+  @state() private flipped = new Set<string>();
+  @state() private selectedUri = "";
   private deck = new DeckController(this);
   private choreography = new PlaylistChoreography(this, {
     tracks: () => this.playlist?.tracks ?? [],
@@ -66,6 +69,10 @@ export class DeckPanel extends LitElement {
     }
     if (changed.has("sessionId")) {
       this.choreography.reset();
+      this.selectedUri = "";
+      this.search = false;
+      this.concealed = false;
+      this.flipped = new Set();
     }
     if (changed.has("stream")) {
       this.choreography.follow(this.stream);
@@ -78,7 +85,11 @@ export class DeckPanel extends LitElement {
       this.flip.capture(this.rows);
     }
   }
-  protected updated(): void {
+  protected updated(changed: PropertyValues): void {
+    if (changed.has("tab") || changed.has("sessionId") || changed.has("search")) {
+      this.renderRoot.querySelector(".body")?.scrollTo(0, 0);
+    }
+
     this.flip.play(this.rows);
     const focus = this.choreography.stage?.focus ?? null;
     if (focus && focus !== this.focused) {
@@ -98,6 +109,16 @@ export class DeckPanel extends LitElement {
   private get disabled(): boolean {
     return this.busy || !!this.deck.pending || !this.sessionId || !!this.choreography.stage;
   }
+  private hiddenAnswer(id: string) {
+    return this.concealed !== this.flipped.has(id);
+  }
+  private flipCard(id: string) {
+    const next = new Set(this.flipped);
+    if (!next.delete(id)) {
+      next.add(id);
+    }
+    this.flipped = next;
+  }
   private selectTab(event: KeyboardEvent): void {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
       return;
@@ -116,23 +137,39 @@ export class DeckPanel extends LitElement {
     );
   }
   private get playable() {
-    return this.tracks.filter((track) => track.spotifyUri);
+    return this.tracks.filter((track) => track.spotifyUri?.startsWith("spotify:track:"));
   }
-  /** Track shown in the player: the live Spotify track, else the first playable song. */
+  /** Standard accounts select the target of the external Spotify link locally. */
   private get current() {
-    return (
-      this.tracks.find((track) => track.spotifyUri && track.spotifyUri === this.playback.uri) ??
-      this.playable[0]
-    );
+    const playable = this.playable;
+    const uri = this.user.spotifyPremium ? this.playback.uri : this.selectedUri;
+    return playable.find((track) => track.spotifyUri === uri) ?? playable[0];
   }
   private step(offset: number): string | undefined {
     const playable = this.playable;
-    const index = playable.findIndex((track) => track.id === this.current?.id);
+    const index = playable.indexOf(this.current);
     return playable[index + offset]?.spotifyUri ?? undefined;
   }
+  private skip(direction: -1 | 1) {
+    if (
+      this.user.spotifyPremium &&
+      this.playback.useDeviceOrder &&
+      this.current?.spotifyUri === this.playback.uri
+    ) {
+      void this.playback.skip(direction);
+    } else {
+      this.play(this.step(direction));
+    }
+  }
   private play(uri: string | null | undefined): void {
-    if (uri) {
-      void this.playback.toggle(uri);
+    if (!uri) {
+      return;
+    }
+    if (this.user.spotifyPremium) {
+      const queue = this.playable.map((track) => track.spotifyUri!);
+      void this.playback.toggle(uri, queue.slice(queue.indexOf(uri) + 1));
+    } else {
+      this.selectedUri = uri;
     }
   }
   private playerNote(): string {
@@ -146,89 +183,100 @@ export class DeckPanel extends LitElement {
   }
   static styles = css`
     ${pageStyles}
-    /* Spotify-style workspace: black panel, pill tabs, track table, player below. */
+
     :host {
       display: flex;
       flex-direction: column;
       min-height: 0;
+      position: relative;
+      isolation: isolate;
+      --player-height: 112px;
+      --player-space: calc(var(--player-height) + var(--footer-bottom) + 32px);
       border-left: 1px solid var(--color-border-subtle);
-      background: var(--color-background);
+      background: var(--color-deck);
     }
     .sheet {
+      container-type: inline-size;
       display: flex;
       flex-direction: column;
       flex: 1;
       min-height: 0;
       overflow: hidden;
     }
+    /* Let content move behind the player, but keep the last item fully reachable. */
+    .sheet:has(+ player-bar) .body {
+      padding-bottom: var(--player-space);
+      scroll-padding-bottom: var(--player-space);
+      mask-image: linear-gradient(
+        to top,
+        transparent calc(var(--player-space) - 36px),
+        black var(--player-space)
+      );
+    }
+    player-bar {
+      position: absolute;
+      inset: auto 0 var(--footer-bottom);
+      margin-inline: auto;
+      width: calc(100% - 48px);
+    }
+    @media (max-width: 1000px) {
+      :host {
+        --player-height: 86px;
+      }
+      player-bar {
+        width: calc(100% - 28px);
+      }
+    }
     header {
       display: flex;
       align-items: center;
       gap: 4px;
-      height: 56px;
-      flex: 0 0 56px;
-      padding: 0 8px 0 16px;
+      height: var(--header-height);
+      flex: none;
+      padding: 0 10px 0 12px;
+      box-shadow: inset 0 -1px var(--color-border-subtle);
     }
     .tabs {
       display: flex;
       align-items: center;
       flex: 1;
       min-width: 0;
-      gap: 8px;
+      gap: 2px;
+      height: 100%;
     }
     .tabs button {
-      height: 32px;
-      padding: 0 12px;
-      border: 0;
-      border-radius: var(--radius-pill);
-      background: var(--color-chip);
-      color: var(--color-text-strong);
-      font-size: var(--font-size-body);
-      white-space: nowrap;
-      transition: background 0.12s;
-    }
-    .tabs button:hover {
-      background: var(--color-chip-hover);
-    }
-    .tabs button[aria-selected="true"] {
-      background: var(--color-text-strong);
-      color: var(--color-inverse);
-    }
-    header .icon-button {
-      border-radius: 50%;
-    }
-    header .icon-button[aria-expanded="true"] {
-      color: var(--color-text);
-      background: var(--color-chip);
-    }
-    .body {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      padding: 0 8px 16px;
-    }
-    .body:focus-visible {
-      outline: none;
-    }
-    .notice {
-      display: flex;
+      position: relative;
+      display: inline-flex;
       align-items: center;
-      gap: 12px;
-      margin: 8px 8px 16px;
-      padding: 12px 14px;
-      border-radius: var(--radius-control);
-      background: var(--color-active);
+      gap: 7px;
+      height: 34px;
+      padding-inline: 10px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
       color: var(--color-muted);
       font-size: var(--font-size-label);
+      font-weight: var(--font-weight-medium);
     }
-    .notice .button {
-      margin-left: auto;
+    .tabs button:hover,
+    header .icon-button[aria-expanded="true"] {
+      background: var(--color-hover);
+      color: var(--color-text);
     }
-    spotify-search {
-      margin: 8px 8px 16px;
+    .tabs button[aria-selected="true"] {
+      color: var(--color-text-strong);
     }
-    player-bar {
-      border-top: 1px solid var(--color-border-subtle);
+    .tabs button[aria-selected="true"] svg {
+      color: var(--color-accent);
+    }
+    .tabs button[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      bottom: -7px;
+      left: 7px;
+      right: 7px;
+      height: 2px;
+      background: var(--color-accent);
     }
     /* The agent's search field opens above the deck while it works there. */
     .agent-stage {
@@ -251,38 +299,6 @@ export class DeckPanel extends LitElement {
     }
     agent-search {
       margin: 4px 16px 0;
-    }
-    /* Track table, modelled on Spotify's playlist rows. */
-    .list-head,
-    .track {
-      display: grid;
-      grid-template-columns: 24px minmax(0, 1fr) 48px;
-      align-items: center;
-      gap: 12px;
-      padding: 0 8px;
-    }
-    .list-head {
-      position: sticky;
-      top: 0;
-      z-index: 1;
-      height: 36px;
-      margin: 4px -8px 4px;
-      padding-inline: 16px;
-      background: var(--color-background);
-      color: var(--color-muted);
-      font-size: var(--font-size-label);
-    }
-    .list-head span:first-child,
-    .list-head span:nth-child(3) {
-      text-align: right;
-    }
-    .track {
-      height: 56px;
-      border-radius: var(--radius-xs);
-    }
-    .track:hover,
-    .track:focus-within {
-      background: var(--color-row-hover);
     }
     /* Rows the agent just touched: they land, are rewritten or leave. */
     .track.added {
@@ -324,107 +340,177 @@ export class DeckPanel extends LitElement {
         transform: translateX(16px);
       }
     }
-    .index {
-      display: grid;
-      justify-items: end;
+    .body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 0 10px 16px;
+      overscroll-behavior: contain;
+    }
+    .body:focus-visible {
+      outline-offset: -2px;
+    }
+    .body > .error {
+      margin: 12px 8px;
+    }
+    .notice {
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      width: 24px;
-      height: 32px;
-      padding: 0;
-      border: 0;
-      background: transparent;
+      gap: 12px;
+      margin: 8px 8px 16px;
+      padding: 12px 14px;
+      border-radius: var(--radius-control);
+      background: var(--color-active);
       color: var(--color-muted);
-      font-size: var(--font-size-track);
-      font-variant-numeric: tabular-nums;
+      font-size: var(--font-size-label);
     }
-    .index .hover {
-      display: none;
-      color: var(--color-text-strong);
+    .notice .button {
+      margin-left: auto;
     }
-    .track:hover .index:not(:disabled) .rest,
-    .index:focus-visible .rest {
-      display: none;
+    spotify-search {
+      margin: 8px 8px 16px;
     }
-    .track:hover .index:not(:disabled) .hover,
-    .index:focus-visible .hover {
-      display: grid;
-    }
-    .index:disabled {
-      opacity: 1;
-    }
-    .song {
+    .summary,
+    .card-options {
       display: flex;
       align-items: center;
       gap: 12px;
+      padding: 18px 8px 14px;
+    }
+    .summary deck-cover {
+      width: 56px;
+      flex: none;
+      border-radius: var(--radius-control);
+      box-shadow: 0 4px 12px var(--color-backdrop);
+    }
+    .summary div {
+      flex: 1;
       min-width: 0;
     }
-    .song track-cover {
-      width: 40px;
-      flex-shrink: 0;
-    }
-    .song div {
-      min-width: 0;
-      line-height: 1.3;
-    }
-    .song strong,
-    .song span {
+    .summary strong,
+    .summary small {
       display: block;
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
     }
-    .song strong {
-      color: var(--color-text-strong);
-      font-size: var(--font-size-track);
-      font-weight: var(--font-weight-regular);
+    .summary strong {
+      font-size: 18px;
+      letter-spacing: var(--letter-spacing-heading);
     }
-    .track.active .song strong {
-      color: var(--color-play);
-    }
-    .song span,
-    .year {
+    .summary small,
+    .card-options {
+      font-size: var(--font-size-caption);
       color: var(--color-muted);
-      font-size: var(--font-size-body);
     }
-    .year {
-      font-variant-numeric: tabular-nums;
+    .summary button[aria-expanded="true"] {
+      background: var(--color-accent-soft);
+      color: var(--color-accent);
     }
-    /* The remove action takes the year's place on hover, so no column is reserved for it. */
-    .end {
-      position: relative;
-      display: flex;
+    .list-head,
+    .track {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 44px 28px;
       align-items: center;
-      justify-content: flex-end;
+      gap: 12px;
+      padding: 0 8px;
     }
-    .end .icon-button {
-      position: absolute;
-      right: -6px;
+    .list-head {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      height: 36px;
+      margin: 0 0 4px;
+      border-bottom: 1px solid var(--color-border-subtle);
+      background: var(--color-deck);
+      color: var(--color-muted);
+      font-size: var(--font-size-label);
+    }
+    .list-head span:first-child {
+      padding-left: 36px;
+    }
+    .list-head span:nth-child(2),
+    .year {
+      text-align: right;
+    }
+    .track {
+      min-height: 56px;
+      border-radius: var(--radius-control);
+    }
+    .track:hover,
+    .track:focus-within {
+      background: var(--color-row-hover);
+    }
+    .track.active {
+      background: var(--color-accent-soft);
+    }
+    .song {
+      display: grid;
+      grid-template-columns: 24px 38px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+      min-width: 0;
+      padding: 8px 0;
+      border: 0;
+      border-radius: var(--radius-control);
+      text-align: left;
+      background: transparent;
+      color: var(--color-text);
+    }
+    .song:disabled {
+      opacity: 1;
+    }
+    .song strong,
+    .artist {
+      display: block;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      line-height: 1.45;
+    }
+    .song strong {
+      font-size: var(--font-size-body);
+      font-weight: var(--font-weight-medium);
+    }
+    .artist,
+    .year,
+    .number {
+      color: var(--color-muted);
+      font-size: var(--font-size-label);
+    }
+    .number,
+    .year {
+      font-family: var(--font-mono);
+      font-size: var(--font-size-caption);
+    }
+    .number,
+    .number .hover {
+      display: grid;
+      justify-content: center;
+    }
+    .track.active strong,
+    .track.active .number {
+      color: var(--color-accent);
+    }
+    .number .hover,
+    .song:is(:hover, :focus-visible):enabled .rest {
+      display: none;
+    }
+    .song:is(:hover, :focus-visible):enabled .hover {
+      display: grid;
+    }
+    .track .icon-button {
+      width: 28px;
       opacity: 0;
     }
-    .end .icon-button:hover {
-      background: transparent;
-    }
-    .track:hover .year,
-    .track:focus-within .year {
-      visibility: hidden;
-    }
-    .track:hover .end .icon-button,
-    .track:focus-within .end .icon-button {
+    .track:hover .icon-button,
+    .track:focus-within .icon-button {
       opacity: 1;
     }
     @media (hover: none) {
-      .list-head,
-      .track {
-        grid-template-columns: 24px minmax(0, 1fr) auto;
-      }
-      .track .year {
-        visibility: visible;
-      }
-      .end .icon-button {
-        position: static;
-        margin-right: -6px;
+      .track .icon-button {
         opacity: 1;
-        color: var(--color-faint);
       }
     }
     .bars {
@@ -460,41 +546,63 @@ export class DeckPanel extends LitElement {
       color: var(--color-muted);
       font-size: var(--font-size-label);
     }
-    /* Cards */
     .card-options {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin: 8px 8px 18px;
+      justify-content: space-between;
     }
     .card-options label {
       display: inline-flex;
-      align-items: center;
       gap: 8px;
-      color: var(--color-muted);
-      font-size: var(--font-size-body);
+      align-items: center;
+      cursor: pointer;
+      min-height: 32px;
+      color: var(--color-reading);
+    }
+    .card-options input {
+      appearance: none;
+      margin: 0;
+      width: 30px;
+      height: 18px;
+      border-radius: var(--radius-pill);
+      background: var(--color-control-hover);
+      cursor: pointer;
+    }
+    .card-options input::after {
+      content: "";
+      display: block;
+      width: 12px;
+      height: 12px;
+      background: var(--color-reading);
+      border-radius: 50%;
+      margin: 3px;
+      transition: transform 0.15s;
+    }
+    .card-options input:checked {
+      background: var(--color-accent);
+    }
+    .card-options input:checked::after {
+      transform: translateX(12px);
+      background: var(--color-inverse);
     }
     .cards {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-      padding: 0 8px;
+      gap: 14px;
+      padding-inline: 8px;
     }
-    music-card {
-      max-width: 300px;
-    }
-    :host(.expanded) .cards {
-      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    @container (min-width: 660px) {
+      .cards {
+        grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      }
     }
     /* Export */
     .export {
-      margin: 8px 8px 12px;
+      margin: 16px 8px 12px;
       padding: 20px;
       border: 1px solid var(--color-border);
       border-radius: var(--radius-card);
       background: var(--color-surface);
     }
-    .export svg {
+    .export > svg {
       color: var(--color-muted);
     }
     .export h3 {
@@ -507,7 +615,7 @@ export class DeckPanel extends LitElement {
       font-size: var(--font-size-body);
     }
     .export .button {
-      margin-right: 8px;
+      margin: 4px 8px 4px 0;
     }
     .export [role="status"] {
       margin: 14px 0 0;
@@ -545,43 +653,85 @@ export class DeckPanel extends LitElement {
         border-left: 0;
       }
     }
-    @media (max-width: 420px) {
+    @container (max-width: 420px) {
+      .tabs svg {
+        display: none;
+      }
+    }
+    @media (max-width: 1000px) {
+      .expand {
+        display: none;
+      }
+    }
+    @container (max-width: 390px) {
       header {
-        padding-left: 12px;
+        padding-inline: 6px;
+        gap: 0;
       }
-      .tabs {
-        gap: 6px;
+      .tabs button {
+        gap: 4px;
+        padding-inline: 8px;
       }
-      .list-head {
-        display: none;
-      }
-      player-bar {
-        border-top: 0;
-      }
-      .track {
-        grid-template-columns: minmax(0, 1fr) auto;
-      }
-      .index {
-        display: none;
+      .body {
+        padding-inline: 4px;
       }
       .cards {
-        gap: 10px;
+        gap: 9px;
+      }
+      .song {
+        gap: 7px;
+        grid-template-columns: 18px 34px minmax(0, 1fr);
+      }
+      .summary .button span {
+        display: none;
+      }
+      .summary .button {
+        width: 36px;
+        padding: 0;
       }
     }
   `;
   private playlistView() {
     const tracks = this.tracks;
     const disabled = this.disabled;
+    const current = this.current;
     const stage = this.choreography.stage;
-    const canPlay = this.user.spotifyPremium && !this.playback.busy;
-    const live =
-      !!this.playback.uri && tracks.some((track) => track.spotifyUri === this.playback.uri);
-    return html`${!this.user.spotifyConnected ? html`<div class="notice"><span>${msg("Verbinde Spotify für die Wiedergabe und den Playlist-Export.")}</span><button class="button primary" ?disabled=${!!this.oauth.pending} @click=${() => this.oauth.start("spotify-connect")}>${msg("Spotify verbinden")}</button></div>` : nothing}
-      ${this.search && !stage ? html`<spotify-search ?disabled=${disabled} @track-select=${(event: CustomEvent<SpotifyTrackResponse>) => this.deck.add(this.sessionId, event.detail)}></spotify-search>` : nothing}
+    const covers = [
+      ...new Set(tracks.flatMap((track) => (track.coverUrl ? [track.coverUrl] : []))),
+    ];
+    const years = tracks.map((track) => track.year);
+    const start = Math.min(...years);
+    const end = Math.max(...years);
+    return html` <div class="summary">
+        ${tracks.length ? html`<deck-cover .urls=${covers}></deck-cover>` : nothing}
+        <div>
+          <strong title=${this.playlist?.name ?? ""}
+            >${this.playlist?.name || msg("Playlist")}</strong
+          >
+          <small
+            >${tracks.length === 1 ? msg("1 Song") : msg(str`${tracks.length} Songs`)}
+            ${tracks.length ? ` · ${start}${end > start ? "–" + end : ""}` : nothing}</small
+          >
+        </div>
+        <button
+          class="button"
+          title=${msg("Songs hinzufügen")}
+          aria-label=${msg("Songs hinzufügen")}
+          aria-expanded=${this.search}
+          ?disabled=${disabled && !this.search}
+          @click=${() => (this.search = !this.search)}
+        >
+          ${icon(this.search ? "close" : "plus", 16)}<span
+            >${this.search ? msg("Schließen") : msg("Hinzufügen")}</span
+          >
+        </button>
+      </div>
+      ${!this.user.spotifyConnected ? html`<div class="notice"><span>${msg("Verbinde Spotify für die Wiedergabe und den Playlist-Export.")}</span><button class="button primary" ?disabled=${!!this.oauth.pending} @click=${() => this.oauth.start("spotify-connect")}>${msg("Spotify verbinden")}</button></div>` : nothing}
+      ${this.search && !stage ? html`<spotify-search autofocus ?disabled=${disabled} @track-select=${(event: CustomEvent<SpotifyTrackResponse>) => this.deck.add(this.sessionId, event.detail)}></spotify-search>` : nothing}
       ${
         tracks.length
           ? html`<div class="list-head" aria-hidden="true">
-              <span>#</span><span>${msg("Titel")}</span><span>${msg("Jahr")}</span>
+              <span>${msg("Titel")}</span><span>${msg("Jahr")}</span>
             </div>`
           : nothing
       }
@@ -590,46 +740,57 @@ export class DeckPanel extends LitElement {
           tracks,
           (track) => track.id,
           (track, i) => {
-            const active = live && track.spotifyUri === this.playback.uri;
-            const sounding = active && !this.playback.paused;
             const typed = stage?.rewrite?.trackId === track.id ? stage.rewrite.title : null;
+            const active = current?.id === track.id;
+            const sounding =
+              active &&
+              !!this.playback.uri &&
+              this.playback.uri === track.spotifyUri &&
+              !this.playback.paused;
+            const label = !this.user.spotifyPremium
+              ? msg(str`${track.title} auswählen`)
+              : sounding
+                ? msg(str`${track.title} pausieren`)
+                : msg(str`${track.title} abspielen`);
             return html`<div
               class="track ${active ? "active" : ""} ${stage?.marks[track.id] ?? ""}"
               data-key=${track.id}
               role="listitem"
             >
               <button
-                class="index"
-                aria-label=${sounding ? msg(str`${track.title} pausieren`) : msg(str`${track.title} abspielen`)}
-                ?disabled=${!canPlay || !track.spotifyUri}
+                class="song"
+                aria-label=${label}
+                title=${label}
+                aria-current=${active ? "true" : nothing}
+                ?disabled=${this.playback.busy || !track.spotifyUri?.startsWith("spotify:track:")}
                 @click=${() => this.play(track.spotifyUri)}
               >
-                <span class="rest"
-                  >${sounding ? html`<span class="bars"><i></i><i></i><i></i></span>` : i + 1}</span
-                ><span class="hover"
-                  >${sounding ? icon("pause", 16, true) : icon("play", 16, true)}</span
-                >
-              </button>
-              <div class="song">
-                <track-cover .src=${track.coverUrl}></track-cover>
-                <div>
+                <span class="number">
+                  <span class="rest"
+                    >${sounding ? html`<span class="bars"><i></i><i></i><i></i></span>` : i + 1}</span
+                  >
+                  <span class="hover"
+                    >${!this.user.spotifyPremium ? icon("headphones", 15) : icon(sounding ? "pause" : "play", 15, true)}</span
+                  >
+                </span>
+                <track-cover .src=${track.coverUrl} .variant=${i}></track-cover>
+                <span>
                   <strong title=${track.title}
                     >${typed ?? track.title}${typed === null ? nothing : html`<i class="caret"></i>`}</strong
-                  ><span>${track.artist}</span>
-                </div>
-              </div>
-              <span class="end"
-                ><span class="year">${track.year}</span
-                ><button
-                  class="icon-button"
-                  title=${msg("Song entfernen")}
-                  aria-label=${msg(str`${track.title} entfernen`)}
-                  ?disabled=${disabled}
-                  @click=${() => this.deck.remove(this.sessionId, track.id)}
-                >
-                  ${icon("close", 16)}
-                </button></span
+                  >
+                  <span class="artist" title=${track.artist}>${track.artist}</span>
+                </span>
+              </button>
+              <span class="year">${track.year}</span>
+              <button
+                class="icon-button"
+                title=${msg("Song entfernen")}
+                aria-label=${msg(str`${track.title} entfernen`)}
+                ?disabled=${disabled}
+                @click=${() => this.deck.remove(this.sessionId, track.id)}
               >
+                ${icon("close", 16)}
+              </button>
             </div>`;
           },
         )}
@@ -646,7 +807,7 @@ export class DeckPanel extends LitElement {
         <header aria-label=${msg("Deck-Arbeitsbereich")}>
           <div class="tabs" role="tablist" aria-label=${msg("Deckansicht")}>
             ${views.map(
-              ({ id, label }) =>
+              ({ id, label, icon: glyph }) =>
                 html`<button
                   id=${`tab-${id}`}
                   role="tab"
@@ -656,14 +817,13 @@ export class DeckPanel extends LitElement {
                   @keydown=${this.selectTab}
                   @click=${() => (this.tab = id)}
                 >
-                  ${label()}
+                  ${icon(glyph, 16)} ${label()}
                 </button>`,
             )}
           </div>
           ${this.deck.exported ? html`<a class="icon-button" href=${this.deck.exported.url} target="_blank" rel="noopener noreferrer" title=${msg("Zur Spotify-Playlist")} aria-label=${msg("Zur Spotify-Playlist")}>${icon("external", 16)}</a>` : nothing}
-          ${this.tab === "playlist" ? html`<button class="icon-button" title=${msg("Songs hinzufügen")} aria-label=${msg("Songs hinzufügen")} aria-expanded=${this.search} ?disabled=${disabled} @click=${() => (this.search = !this.search)}>${icon("plus", 18)}</button>` : nothing}
           <button
-            class="icon-button"
+            class="icon-button expand"
             aria-label=${this.expanded ? msg("Geteilte Ansicht") : msg("Deck vergrößern")}
             title=${shortcutTitle(this.expanded ? msg("Geteilte Ansicht") : msg("Deck vergrößern"), "expandDeck")}
             aria-keyshortcuts=${shortcutKeys("expandDeck")}
@@ -699,26 +859,28 @@ export class DeckPanel extends LitElement {
           ${this.tab === "playlist" ? this.playlistView() : nothing}
           ${
             this.tab === "cards"
-              ? html`<div class="card-options">
-                    <label
-                      ><input
-                        type="checkbox"
-                        .checked=${this.concealed}
-                        @change=${(event: Event) => (this.concealed = (event.target as HTMLInputElement).checked)}
-                      />
-                      ${msg("Auflösung verbergen")}</label
-                    >
-                  </div>
+              ? html`${
+                    tracks.length
+                      ? html`<div class="card-options">
+                          <span
+                            >${tracks.length === 1 ? msg("1 Karte") : msg(str`${tracks.length} Karten`)}</span
+                          >
+                          <label>
+                            <input
+                              type="checkbox"
+                              .checked=${this.concealed}
+                              @change=${(event: Event) => {
+                                this.concealed = (event.target as HTMLInputElement).checked;
+                                this.flipped = new Set();
+                              }}
+                            />
+                            ${msg("Auflösung verbergen")}
+                          </label>
+                        </div>`
+                      : nothing
+                  }
                   <div class="cards">
-                    ${tracks.map(
-                      (track, index) =>
-                        html`<music-card
-                          flippable
-                          style=${`--i: ${index}`}
-                          .card=${track}
-                          ?concealed=${this.concealed}
-                        ></music-card>`,
-                    )}
+                    ${tracks.map((track, i) => html`<music-card flippable style=${`--i: ${i}`} .card=${track} .index=${i} ?concealed=${this.hiddenAnswer(track.id)} @flip-card=${() => this.flipCard(track.id)}></music-card>`)}
                   </div>`
               : nothing
           }
@@ -775,20 +937,25 @@ export class DeckPanel extends LitElement {
       ${
         current
           ? html`<player-bar
-              .track=${{ title: current.title, artist: current.artist, coverUrl: current.coverUrl }}
+              .track=${{ title: current.title, artist: current.artist, coverUrl: current.coverUrl, uri: current.spotifyUri!, index: tracks.indexOf(current) }}
               ?playing=${live && !this.playback.paused}
               ?live=${live}
-              ?disabled=${!this.user.spotifyPremium}
+              ?external=${!this.user.spotifyPremium}
+              ?concealed=${this.tab === "cards" && this.hiddenAnswer(current.id)}
               ?busy=${this.playback.busy}
-              ?hasPrevious=${!!this.step(-1)}
-              ?hasNext=${!!this.step(1)}
+              ?hasPrevious=${!!this.step(-1) || (live && this.playback.useDeviceOrder)}
+              ?hasNext=${!!this.step(1) || (live && this.playback.useDeviceOrder)}
+              ?shuffle=${this.playback.shuffle}
+              .repeatMode=${this.playback.repeatMode}
+              @player-shuffle=${() => this.playback.changeMode("shuffle")}
+              @player-repeat=${() => this.playback.changeMode("repeat")}
               .position=${this.playback.position}
               .duration=${this.playback.duration}
               .volume=${this.playback.volume}
               .note=${note}
               @player-toggle=${() => this.play(current.spotifyUri)}
-              @player-previous=${() => this.play(this.step(-1))}
-              @player-next=${() => this.play(this.step(1))}
+              @player-previous=${() => this.skip(-1)}
+              @player-next=${() => this.skip(1)}
               @player-seek=${(event: CustomEvent<number>) => this.playback.seek(event.detail)}
               @player-volume=${(event: CustomEvent<number>) => this.playback.setVolume(event.detail)}
             ></player-bar>`

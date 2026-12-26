@@ -146,6 +146,7 @@ export class ChatPage extends LitElement {
       @stop-request=${() => this.chat.stop()}
     >
       <chat-attachments
+        ?hidden=${!this.attachments.length}
         slot="attachments"
         .items=${this.attachments}
         ?disabled=${this.chat.busy}
@@ -159,7 +160,7 @@ export class ChatPage extends LitElement {
           ?disabled=${this.chat.busy || this.attachments.length >= 8}
           @click=${() => this.renderRoot.querySelector<HTMLInputElement>("#images")?.click()}
         >
-          ${icon("paperclip", 18)}
+          ${icon("paperclip", 16)}
         </button>
         ${this.pauseButton()}
       </div>
@@ -202,6 +203,7 @@ export class ChatPage extends LitElement {
       min-height: 0;
     }
     .layout {
+      --footer-bottom: max(14px, env(safe-area-inset-bottom));
       display: flex;
       min-height: 0;
       flex: 1;
@@ -233,13 +235,13 @@ export class ChatPage extends LitElement {
     .composer-area {
       width: min(100%, calc(var(--content-width) + 48px));
       margin: 0 auto;
-      padding: 8px 24px 14px;
+      padding: 8px 24px var(--footer-bottom);
     }
     .inline-error {
       margin: 10px 24px;
     }
     deck-panel {
-      width: min(44%, 560px);
+      width: min(43%, 560px);
       min-width: 380px;
     }
     /* Mounted while empty so it can follow the agent's first moves, but not shown. */

@@ -204,16 +204,20 @@ Dialoge, wiederholte Tastenereignisse, AltGr und laufende IME-Eingaben werden be
 | Nachricht senden                 | Enter im Textfeld; Umschalt + Enter für einen Zeilenumbruch |
 | Diktat verwerfen                 | Esc im Composer                                             |
 
-Die quadratischen Karten folgen dem „Zeitkapsel“-Design aus `deck.typ`: Das
-Albumcover steckt im Medium seiner Zeit (LP bis 1981, Kassette bis 1991, CD bis
-2007, danach Stream), und die Kartenfarben stammen aus dem Cover selbst. Die
-Regeln dafür stehen in `card-design.ts` und müssen zu `cover/palette.py` und
-`deck.typ` im Backend passen.
+Der Player schwebt am unteren Rand des Decks auf Höhe des Composers.
+Mit Spotify Premium startet er die Wiedergabe ab dem gewählten Titel
+und bietet Lautstärke, Zufallswiedergabe und Wiederholung. Ohne Premium
+öffnet Play den ausgewählten Titel direkt in Spotify.
 
-Die verdeckte Seite ist dieselbe Karte vor der
-Auflösung: Der lokal erzeugte Spotify-QR-Code sitzt an der Stelle des Covers,
-Künstler, Titel und Jahr sind Platzhalter. Die druckfertige Datei mit
-Schnittmarken kommt weiterhin vom PDF-Generator.
+Die quadratischen Karten zeigen das Albumcover mit dem Medium seiner Zeit
+(LP bis 1981, Kassette bis 1991, CD bis 2007, danach Stream). Die Hintergrundfarbe
+stammt aus dem Cover. Bildschirm und Druck teilen sich dieselben Regeln in
+`card-design.ts`, `cover/palette.py` und `deck.typ`.
+
+Auf der Rückseite sitzt der lokal erzeugte QR-Code auf einer matten Schallplatte.
+Beim Überfahren dreht sich die Karte kurz um. Ein Klick, ein Tipp oder die
+Eingabetaste wechselt die sichtbare Seite dauerhaft. Beim verdeckten Spielen
+blendet auch der Player Cover, Titel und Interpret aus.
 
 Das Mikrofon übernimmt den Ablauf aus der Referenz: Browser-Spracherkennung
 (`SpeechRecognition` / `webkitSpeechRecognition`), Live-Transkription in der

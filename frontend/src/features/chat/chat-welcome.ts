@@ -4,8 +4,7 @@ import { customElement, property } from "lit/decorators.js";
 import { workspaceStyles } from "@shared/styles/workspace";
 import { icon } from "@shared/ui/icons";
 import "@chat";
-import "@features/deck/components/music-card";
-import { starters, exampleCards } from "./examples";
+import { starters } from "./examples";
 
 @customElement("studio-page")
 @localized()
@@ -39,100 +38,72 @@ export class StudioPage extends LitElement {
       text-align: center;
       margin-bottom: 28px;
     }
-    .cards {
-      display: flex;
-      justify-content: center;
-      height: 112px;
-      margin-bottom: 28px;
-    }
-    music-card {
-      width: 84px;
-      flex-shrink: 0;
-      border-radius: var(--radius-xs);
-      overflow: hidden;
-      box-shadow: var(--shadow-panel);
-    }
-    music-card:first-child {
-      transform: rotate(-12deg) translate(14px, 10px);
-    }
-    music-card:nth-child(2) {
-      z-index: 1;
-    }
-    music-card:last-child {
-      transform: rotate(12deg) translate(-14px, 10px);
-    }
     h1 {
+      text-wrap: balance;
+      letter-spacing: var(--letter-spacing-heading);
       margin: 0;
       font-size: var(--font-size-display);
       font-weight: var(--font-weight-medium);
       line-height: 1.2;
     }
     .intro {
-      margin: 10px auto 0;
+      margin: 9px auto 0;
       max-width: 460px;
       color: var(--color-muted);
       font-size: var(--font-size-body);
       text-wrap: balance;
     }
     .starters {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
+      display: flex;
+      gap: 4px 10px;
+      flex-wrap: wrap;
+      justify-content: center;
       margin-top: 16px;
     }
     .starter {
-      display: grid;
-      grid-template-columns: 16px minmax(0, 1fr);
-      gap: 2px 10px;
-      padding: 12px;
-      border: 1px solid var(--color-border-subtle);
-      border-radius: var(--radius-card);
-      background: transparent;
-      color: var(--color-text);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: var(--radius-control);
+      background: none;
+      color: var(--color-muted);
+      font-size: var(--font-size-label);
       text-align: left;
-      transition:
-        background 0.15s,
-        border-color 0.15s;
-    }
-    .starter:hover:not(:disabled) {
-      border-color: var(--color-border);
-      background: var(--color-hover);
-    }
-    .starter svg {
-      grid-row: span 2;
-      margin-top: 2px;
-      color: var(--color-faint);
     }
     .starter strong {
-      font-size: var(--font-size-label);
-      font-weight: var(--font-weight-medium);
+      font-weight: var(--font-weight-regular);
+    }
+    .starter:hover:not(:disabled) {
+      color: var(--color-text);
+      background: var(--color-hover);
     }
     .starter span {
-      color: var(--color-faint);
-      font-size: var(--font-size-caption);
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+      overflow: hidden;
     }
     @media (max-width: 640px) {
       .content {
-        justify-content: flex-start;
-        padding: 24px 16px;
+        padding: 32px 16px 56px;
       }
       .starters {
-        grid-template-columns: 1fr;
+        flex-direction: column;
       }
     }
   `;
   render() {
     return html`<div class="content">
       <section class="hero" aria-labelledby="welcome-title">
-        <div class="cards" aria-label=${msg("Beispielkarten")}>
-          ${exampleCards.map((card) => html`<music-card .card=${card}></music-card>`)}
-        </div>
         <h1 id="welcome-title">${msg("Jeder Hit hat seine Zeit.")} ${msg("Welche ist deine?")}</h1>
         <p class="intro">${msg("Mach aus deinen Lieblingssongs ein eigenes Kartenspiel.")}</p>
       </section>
       <slot></slot>
       <div class="starters" aria-label=${msg("Ein bisschen Inspiration für den Anfang")}>
-        ${starters().map((starter) => html`<button class="starter" ?disabled=${this.pending} @click=${() => this.select(starter.prompt)}>${icon(starter.icon, 16)}<strong>${starter.title}</strong><span>${starter.description}</span></button>`)}
+        ${starters().map((starter) => html`<button class="starter" title=${starter.description} ?disabled=${this.pending} @click=${() => this.select(starter.prompt)}>${icon(starter.icon, 16)}<strong>${starter.title}</strong><span>${starter.description}</span></button>`)}
       </div>
     </div>`;
   }

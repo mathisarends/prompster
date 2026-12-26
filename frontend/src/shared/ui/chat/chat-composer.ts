@@ -73,15 +73,17 @@ export class ChatComposer extends LitElement {
       display: block;
     }
     form {
-      padding: 16px 12px 10px;
+      padding: 16px 8px 8px;
+      border: 1px solid var(--color-composer-border);
       border-radius: var(--radius-panel);
       background: var(--color-surface);
+      box-shadow: inset 0 1px var(--color-composer-highlight);
     }
     textarea {
       display: block;
       resize: none;
       width: 100%;
-      min-height: 44px;
+      min-height: 46px;
       max-height: 180px;
       border: 0;
       outline: none !important;
@@ -89,7 +91,10 @@ export class ChatComposer extends LitElement {
       color: var(--color-text);
       padding: 0 8px;
       font-size: var(--font-size-chat);
-      line-height: 1.6;
+      line-height: 22px;
+    }
+    textarea::placeholder {
+      color: var(--color-muted);
     }
     footer {
       display: flex;
@@ -98,10 +103,11 @@ export class ChatComposer extends LitElement {
       margin-top: 8px;
     }
     .tools {
-      flex: 1;
+      flex: 1 0 32px;
       min-width: 0;
     }
     .actions {
+      min-width: 0;
       display: flex;
       gap: 4px;
       margin-left: auto;
@@ -126,13 +132,14 @@ export class ChatComposer extends LitElement {
     .send {
       display: grid;
       place-items: center;
-      width: 34px;
-      height: 34px;
+      flex-shrink: 0;
+      width: 32px;
+      height: 32px;
       margin-left: 2px;
       padding: 0;
       border: 0;
       border-radius: 50%;
-      background: var(--color-text);
+      background: var(--color-accent);
       color: var(--color-background);
       transition:
         background 0.15s,
@@ -176,7 +183,7 @@ export class ChatComposer extends LitElement {
         aria-label=${msg("Nachricht")}
         placeholder=${msg("Ein Deck voller 90er-Hits, zu denen alle mitsingen …")}
         maxlength="10000"
-        rows="2"
+        rows="1"
         .value=${live(this.dictating && this.interim ? [this.value.trimEnd(), this.interim].filter(Boolean).join(" ") : this.value)}
         ?disabled=${this.pending}
         ?readonly=${this.dictating}

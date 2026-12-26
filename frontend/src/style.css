@@ -1,54 +1,56 @@
 /*
  * Design tokens. Components read only these variables; no raw colors elsewhere.
- * The palette follows T3 Code: a pure black canvas, near-black chrome and
- * white-on-black controls. Playback borrows Spotify's green so it reads as Spotify.
+ * Neutral T3 Code dark surfaces. Green is reserved for Spotify.
  */
 :root {
   color-scheme: dark;
 
   /* Surfaces, from back to front. */
-  --color-background: #000000;
-  --color-sidebar: #050505;
-  --color-surface: #0e0e0e; /* composer, inputs, cards */
-  --color-raised: #161616; /* message bubbles, dialogs, menus */
-  --color-control: #262626; /* filled small controls */
-  --color-control-hover: #333333;
-
-  /* Translucent veils over any surface. */
-  --color-hover: #ffffff08;
-  --color-active: #ffffff0d;
-  --color-chip: #ffffff12;
+  --color-background: #000;
+  --color-sidebar: #0e0e0e;
+  --color-deck: #080808;
+  --color-surface: #0e0e0e;
+  --color-raised: #1e1e1e;
+  --color-control: #262626;
+  --color-control-hover: #333;
+  --color-hover: #ffffff0a;
+  --color-active: #ffffff12;
+  --color-chip: #ffffff0d;
   --color-chip-hover: #ffffff1f;
-  --color-row-hover: #ffffff1a;
+  --color-row-hover: #ffffff0a;
 
-  /* Lines. */
-  --color-border-subtle: #141414;
-  --color-border: #1f1f1f;
-  --color-border-strong: #2e2e2e;
-  --color-focus: #ffffff59;
+  --color-border-subtle: #ffffff0f;
+  --color-border: #ffffff14;
+  --color-border-strong: #ffffff1c;
+  --color-focus: #a3a3a3;
+  --color-composer-border: #1a1a1a;
+  --color-composer-highlight: #161616;
+  --color-stop: #d84849;
+  --color-on-stop: #ffffff;
+  --color-stop-hover: #f1595e;
 
-  /* Text. */
-  --color-text-strong: #ffffff;
+  --color-text-strong: #fff;
   --color-text: #f5f5f5;
-  --color-reading: #e2e2e2;
+  --color-reading: #dedede;
   --color-muted: #a3a3a3;
-  --color-faint: #6e6e6e;
-  --color-inverse: #000000; /* text on white controls */
+  --color-faint: #8f8f8f;
+  --color-inverse: #000;
 
-  /* Accents. */
-  --color-accent: #c8ed9a;
-  --color-on-accent: #0b0b0b;
+  --color-accent: var(--color-text);
+  --color-accent-soft: var(--color-active);
+  --color-favorite: #80e6c1;
+  --color-model: #c5c5c5;
+  --color-on-accent: #090909;
   --color-play: #1ed760;
   --color-play-hover: #3be477;
-  --color-player-track: #4d4d4d;
-  --color-stop: #e5484d; /* halting a running turn */
-  --color-stop-hover: #f1595e;
-  --color-on-stop: #ffffff;
-  --color-error: #f0aaa1;
-  --color-error-surface: #f0aaa114;
+  --color-player: rgb(14 14 14 / 94%);
+  --color-player-track: #585858;
+  --shadow-player: 0 6px 24px #0008, 0 2px 6px #0004, inset 0 1px #ffffff08;
+  --color-error: #fca5a5;
+  --color-error-surface: #fb414a20;
 
   --color-scrollbar: #262626;
-  --color-scrollbar-hover: #3a3a3a;
+  --color-scrollbar-hover: #424242;
   --color-backdrop: #000000b3;
   --shadow-panel: 0 24px 64px #000000cc;
 
@@ -58,35 +60,36 @@
   --radius-control: 8px; /* buttons, inputs, menu items */
   --radius-card: 12px;
   --radius-panel: 16px; /* composer, dialogs */
-  --radius-bubble: 18px;
+  --radius-bubble: 14px;
   --radius-pill: 999px;
 
   /* Typography. */
   --font-sans:
-    "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", Consolas, "Liberation Mono", monospace;
+    -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
   --font-size-micro: 11px;
   --font-size-caption: 12px;
   --font-size-label: 13px;
   --font-size-body: 14px;
-  --font-size-chat: 15px;
-  --font-size-track: 16px;
+  --font-size-chat: 14px;
+  --font-size-track: 15px;
   --font-size-title: 22px;
-  --font-size-display: clamp(28px, 3.2vw, 34px);
+  --font-size-display: clamp(21px, 2vw, 26px);
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
-  --letter-spacing-ui: -0.006em;
-  --letter-spacing-heading: -0.025em;
+  --letter-spacing-ui: normal;
+  --letter-spacing-heading: -0.018em;
   --letter-spacing-eyebrow: 0.16em;
   --line-height-body: 1.55;
   --line-height-reading: 1.7;
 
   /* Layout. */
-  --sidebar-width: 256px;
-  --header-height: 52px;
-  --content-width: 760px;
+  --sidebar-width: 260px;
+  --header-height: 48px;
+  --content-width: 736px;
 
   font-family: var(--font-sans);
   font-weight: var(--font-weight-regular);

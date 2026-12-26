@@ -17,7 +17,10 @@ export class ChatAttachments extends LitElement {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      padding-bottom: 10px;
+      padding: 0 8px 10px;
+    }
+    :host([hidden]) {
+      display: none;
     }
     .chip {
       display: inline-flex;

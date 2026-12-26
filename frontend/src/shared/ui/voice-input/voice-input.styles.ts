@@ -18,8 +18,8 @@ export const voiceInputStyles = css`
     gap: 8px;
   }
   .icon-button {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
     color: var(--color-muted);
   }
   .icon-button svg {
