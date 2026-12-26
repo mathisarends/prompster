@@ -1,8 +1,8 @@
 from datetime import UTC, datetime, timedelta
-from typing import TypedDict
 from uuid import UUID
 
 import jwt
+from pydantic import AwareDatetime, BaseModel, ConfigDict, ValidationError
 
 from backend.features.auth.infrastructure.settings import JwtSettings
 from backend.shared.authentication import (
@@ -15,11 +15,12 @@ from backend.shared.authentication import (
 )
 
 
-class _JwtPayload(TypedDict):
-    sub: str
-    iat: int | float
-    exp: int | float
-    type: str
+class _JwtClaims(BaseModel):
+    model_config = ConfigDict(frozen=True, hide_input_in_errors=True)
+
+    sub: UUID
+    exp: AwareDatetime
+    type: TokenType
 
 
 class JwtTokenIssuer(TokenIssuer):
@@ -48,10 +49,10 @@ class JwtTokenIssuer(TokenIssuer):
         token: str,
         expected_type: TokenType = TokenType.ACCESS,
     ) -> TokenPayload:
-        raw = self._jwt_decode(token)
-        if raw.get("type") != expected_type.value:
+        claims = self._decode(token)
+        if claims.type is not expected_type:
             raise SessionInvalidError(f"Expected token type '{expected_type.value}'")
-        return self._parse_payload(raw)
+        return TokenPayload(user_id=claims.sub, expires_at=claims.exp)
 
     def _encode(
         self,
@@ -72,34 +73,17 @@ class JwtTokenIssuer(TokenIssuer):
             algorithm=self._config.jwt_algorithm,
         )
 
-    def _jwt_decode(self, token: str) -> _JwtPayload:
+    def _decode(self, token: str) -> _JwtClaims:
         try:
-            return jwt.decode(
+            claims = jwt.decode(
                 token,
                 self._config.jwt_secret.get_secret_value(),
                 algorithms=[self._config.jwt_algorithm],
             )
+            return _JwtClaims.model_validate(claims)
         except jwt.ExpiredSignatureError as exc:
             raise SessionExpiredError("Token has expired") from exc
         except jwt.InvalidTokenError as exc:
             raise SessionInvalidError(f"Invalid token: {exc}") from exc
-
-    def _parse_payload(self, payload: _JwtPayload) -> TokenPayload:
-        user_id_str = payload.get("sub")
-
-        if not user_id_str:
-            raise SessionInvalidError("Token is missing subject claim")
-
-        try:
-            user_id = UUID(user_id_str)
-        except ValueError as exc:
-            raise SessionInvalidError("Token subject is not a valid UUID") from exc
-
-        exp_raw = payload.get("exp")
-        if not isinstance(exp_raw, (int, float)):
-            raise SessionInvalidError("Token expiration claim is invalid")
-
-        return TokenPayload(
-            user_id=user_id,
-            expires_at=datetime.fromtimestamp(exp_raw, tz=UTC),
-        )
+        except ValidationError as exc:
+            raise SessionInvalidError("Token claims are invalid") from exc
