@@ -67,6 +67,11 @@ overrides:
   - match: backend.features.session.presentation.streams
     style:
       discriminator_name: type
+  - match: backend.features.*.domain
+    rules:
+      complexity/excess-constructor-parameters:
+        state: off
+        reason: Entities are restored from their stored fields, which are not collaborators.
 
 rules:
   fastapi-canon/redundant-channel-name: on

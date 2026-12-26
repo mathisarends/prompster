@@ -25,6 +25,9 @@ architecture:
       test_access: mirrored
 
 ignore:
+  - rule: complexity/excess-constructor-parameters
+    paths: [src/agent/agent.py]
+    reason: Agent is configured here. Every parameter but the model is an optional keyword.
   - rule: typing/prefer-type-statement
     paths: [src/agent/deck/plugin.py, src/agent/research/plugin.py]
     reason: A type statement would move the constraints of a tool argument to $defs.
