@@ -61,7 +61,12 @@ def create_composition(env: EnvSettings) -> Composition:
             level=level,
             format="json" if env.is_prod else "console",
             exclusive=env.is_prod,
-            overrides={"backend": level, "agent": level, "deck_pdf": level},
+            overrides={
+                "backend": level,
+                "agent": level,
+                "deck_pdf": level,
+                "uvicorn": "WARNING" if env.is_prod else "INFO",
+            },
         ),
         middleware=(cors,),
     )

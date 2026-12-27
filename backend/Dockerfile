@@ -44,5 +44,5 @@ ENV PYTHONPATH=/app/backend/src \
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "uvicorn backend.main:app --host 0.0.0.0 --port 8000 \
-    $([ \"$RELOAD\" = 'true' ] && echo '--reload --reload-dir /app/backend/src --reload-dir /app/libs/agent/src --reload-dir /app/libs/deck_pdf/src')"]
+CMD ["sh", "-c", "if [ \"$RELOAD\" = true ]; then set -- --reload; fi; \
+    exec fastapi-canon serve --host 0.0.0.0 --port 8000 \"$@\""]
