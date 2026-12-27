@@ -2,7 +2,7 @@ import { chromium, expect } from "@playwright/test";
 import { mkdir, rename } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { deckBuildRunWithArtwork as run, mockAgentRun } from "../tests/browser/agent-run-fixture";
-import { mockApi } from "../tests/browser/fixtures";
+import { deckId, mockApi } from "../tests/browser/fixtures";
 
 // Records the agent building and refining a deck, for reviewing the choreography.
 const covers = [
@@ -32,7 +32,7 @@ try {
   page.on("pageerror", (error) => failures.push(error.message));
   await mockApi(page);
   await mockAgentRun(page, run);
-  await page.goto(`${baseURL}/chat/deck-1`);
+  await page.goto(`${baseURL}/chat/${deckId}`);
   const panel = page.locator("deck-panel");
   await expect(panel).toContainText("Noch ist die Bühne leer.");
   // The artwork comes from the network; loaded ahead, no cover pops in late.

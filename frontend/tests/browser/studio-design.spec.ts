@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockApi, session, song } from "./fixtures";
+import { deckId, mockApi, session, song } from "./fixtures";
 
 function collection() {
   const data = session();
@@ -47,7 +47,7 @@ for (const premium of [false, true]) {
       );
     }
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/chat/deck-1");
+    await page.goto(`/chat/${deckId}`);
     const composer = page.locator("chat-composer form");
     const player = page.locator("player-bar");
     await expect(player).toBeVisible();
@@ -109,7 +109,7 @@ for (const premium of [false, true]) {
 
 test("mobile cards flip independently and the player respects hidden answers", async ({ page }) => {
   await mockApi(page, true, false, collection());
-  await page.goto("/chat/deck-1");
+  await page.goto(`/chat/${deckId}`);
   const panel = page.locator("deck-panel");
   await expect(panel).toBeVisible();
   await page.setViewportSize({ width: 360, height: 720 });
@@ -188,7 +188,7 @@ test("Premium transport starts the playlist from the selected track and supports
     });
   });
   await page.setViewportSize({ width: 390, height: 770 });
-  await page.goto("/chat/deck-1");
+  await page.goto(`/chat/${deckId}`);
   await page.getByRole("button", { name: "Deck öffnen" }).click();
   await page.getByRole("button", { name: "Test II abspielen" }).click();
   await expect

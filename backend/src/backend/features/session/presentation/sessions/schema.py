@@ -4,6 +4,7 @@ from uuid import UUID
 
 from pydantic import Field, model_validator
 
+from backend.features.session.presentation.identifiers import SessionId
 from backend.presentation import Schema
 
 
@@ -12,7 +13,7 @@ class SessionUpdateRequest(Schema):
 
 
 class SessionSummaryResponse(Schema):
-    id: UUID
+    id: SessionId
     title: str
     is_starred: bool
     created_at: datetime

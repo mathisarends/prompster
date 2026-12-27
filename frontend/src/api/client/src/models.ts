@@ -52,7 +52,7 @@ export type AuthenticationRequiredProblem = {
 };
 export type CompleteOnboardingParams = {
   modelId?: string | null;
-  sessionId: string;
+  sessionId: SessionId;
 };
 export type ContextCompactedEvent = {
   tokensAfter: number;
@@ -62,7 +62,7 @@ export type ContextCompactedEvent = {
 export type EntryKind = "user_message" | "assistant_message" | "tool_call_sequence";
 export type EntryKindSchema = EntryKind;
 export type ExportSpotifyParams = {
-  sessionId: string;
+  sessionId: SessionId;
 };
 export type HealthResponse = {
   status?: "ok";
@@ -227,13 +227,13 @@ export type PlaylistTrackNotFoundProblem = {
 export type PlaylistTrackNotFoundProblemEmbedded = globalThis.Pick<PlaylistTrackNotFoundProblem, "code" | "detail" | "instance" | "title" | "type"> & {status?: never; [key: string]: unknown};
 export type PlaylistTrackRemovedEvent = {
   playlistId: string;
-  trackId: string;
+  trackId: PlaylistTrackId;
   type: "playlist.track_removed";
 };
 export type PlaylistTrackReplacedEvent = {
   playlistId: string;
   track: PlaylistTrackResponse;
-  trackId: string;
+  trackId: PlaylistTrackId;
   type: "playlist.track_replaced";
 };
 export type PlaylistTrackResponse = {
@@ -272,7 +272,7 @@ export type SendMessageParams = {
   content: string;
   imageAttachments?: ImageAttachmentReferenceRequest[];
   modelId?: string | null;
-  sessionId: string;
+  sessionId: SessionId;
 };
 export type ServiceNotReadyProblem = {
   code: "service_not_ready";
@@ -359,7 +359,7 @@ export type SessionResponse = {
   artistReferences?: ArtistReferenceResponse[];
   createdAt: string;
   entries: (UserMessageEntryResponse | AssistantMessageEntryResponse | ToolCallSequenceEntryResponse)[];
-  id: string;
+  id: SessionId;
   isStarred: boolean;
   onboardingQuestions?: OnboardingQuestionResponse[];
   phase: Phase;
@@ -377,7 +377,7 @@ export type SessionRunInProgressProblem = {
   [key: string]: unknown;
 };
 export type SessionRunParams = {
-  sessionId: string;
+  sessionId: SessionId;
 };
 export type SessionSnapshotEvent = {
   session: SessionSnapshotPayload;
@@ -386,7 +386,7 @@ export type SessionSnapshotEvent = {
 export type SessionSnapshotPayload = {
   createdAt: string;
   entries: (UserMessageEntryResponse | AssistantMessageEntryResponse | ToolCallSequenceEntryResponse)[];
-  id: string;
+  id: SessionId;
   playlist?: PlaylistPayload | null;
   title: string;
 };
@@ -397,7 +397,7 @@ export type SessionSummaryListResponse = {
 export type SessionSummaryResponse = {
   coverUrls?: string[];
   createdAt: string;
-  id: string;
+  id: SessionId;
   isStarred: boolean;
   lastActivityAt: string;
   title: string;
@@ -676,6 +676,15 @@ export type PlaylistTrackId = string & {
 export const PlaylistTrackId = {
   parse(value: unknown): PlaylistTrackId {
     return parseUuid(value, "PlaylistTrackId") as PlaylistTrackId;
+  },
+};
+
+export type SessionId = string & {
+  readonly [brand]: "SessionId";
+};
+export const SessionId = {
+  parse(value: unknown): SessionId {
+    return parseUuid(value, "SessionId") as SessionId;
   },
 };
 

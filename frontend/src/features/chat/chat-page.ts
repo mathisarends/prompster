@@ -3,7 +3,7 @@ import { createQueryController } from "@tanstack/lit-query";
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { llmOptionsQuery } from "@api/queries";
-import type { SubmitOnboardingAnswerRequest, UserMeResponse } from "@api/api";
+import type { SessionId, SubmitOnboardingAnswerRequest, UserMeResponse } from "@api/api";
 import { pageStyles } from "@shared/styles/page";
 import { icon } from "@shared/ui/icons";
 import { emit } from "@shared/events";
@@ -23,7 +23,7 @@ import "@shared/ui/breadcrumb";
 @customElement("chat-page")
 @localized()
 export class ChatPage extends LitElement {
-  @property() sessionId = "";
+  @property() sessionId: SessionId | "" = "";
   @property({ attribute: false }) user!: UserMeResponse;
   @property({ type: Boolean }) sidebarOpen = true;
   @property({ type: Boolean }) active = true;

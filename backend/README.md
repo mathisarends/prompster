@@ -215,8 +215,8 @@ stream and consumes each stream as a typed async iterable; an `AbortSignal` canc
 a stream. Streams are commands, so the client does not reconnect them.
 `frontend/src/api/api.ts` renews the session cookie once for REST and the handshake.
 
-IDs that share a request with another ID are a `NewType`, such as `PlaylistTrackId`.
-The compiler then rejects a mix-up in the client. Socket params stay plain strings.
+IDs such as `SessionId` are one `NewType` for HTTP models, socket params and events.
+The compiler then rejects a mix-up in the client.
 
 ### platform
 

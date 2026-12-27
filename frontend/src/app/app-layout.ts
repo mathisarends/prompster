@@ -1,7 +1,7 @@
 import { msg, localized } from "@lit/localize";
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import type { UserMeResponse } from "@api/api";
+import type { SessionId, UserMeResponse } from "@api/api";
 import { pageStyles } from "@shared/styles/page";
 import { icon } from "@shared/ui/icons";
 import { emit, errorMessage } from "@shared/events";
@@ -24,13 +24,13 @@ export class AppLayout extends LitElement {
   private syncSidebar = () => {
     this.sidebarOpen = !this.narrow.matches;
   };
-  @state() private selectedId = "";
+  @state() private selectedId: SessionId | null = null;
   @state() private deckTitle = "";
   @state() private error = "";
   private sessions = new SessionsController(this);
   // Keep the connected studio while visiting settings so locale updates reach
   // its components and drafts, attachments, streams and deck tabs stay intact.
-  private retainedSessionId: string | null = null;
+  private retainedSessionId: SessionId | "" | null = null;
   connectedCallback(): void {
     super.connectedCallback();
     window.addEventListener("keydown", this.keydown);
@@ -76,18 +76,18 @@ export class AppLayout extends LitElement {
     }
   };
   private menu(id: string): void {
-    this.selectedId = id;
-    this.deckTitle =
-      this.sessions.list().data?.items.find((session) => session.id === id)?.title ?? "";
+    const selected = this.sessions.list().data?.items.find((session) => session.id === id);
+    this.selectedId = selected?.id ?? null;
+    this.deckTitle = selected?.title ?? "";
     this.error = "";
     this.renderRoot.querySelector<HTMLDialogElement>("#session-actions")?.showModal();
   }
   private async action(operation: "rename" | "star" | "delete"): Promise<void> {
-    if (this.sessions.busy) {
+    const id = this.selectedId;
+    if (this.sessions.busy || !id) {
       return;
     }
     this.error = "";
-    const id = this.selectedId;
     try {
       if (operation === "rename") {
         if (!this.deckTitle.trim()) {
@@ -233,7 +233,7 @@ export class AppLayout extends LitElement {
                   ?hidden=${!isChat}
                   .sidebarOpen=${this.sidebarOpen}
                   @open-sidebar=${() => (this.sidebarOpen = true)}
-                  @session-created=${(event: CustomEvent<string>) => {
+                  @session-created=${(event: CustomEvent<SessionId>) => {
                     this.retainedSessionId = event.detail;
                     if (isChat) {
                       emit(this, "navigate", chatPath(event.detail));

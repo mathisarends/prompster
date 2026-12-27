@@ -1,5 +1,3 @@
-from uuid import UUID
-
 from fastapi import Query, status
 from fastapi_canon import CanonResponse, Inject, Router
 
@@ -18,6 +16,7 @@ from backend.features.session.presentation.errors import (
     USER_CURATION_EVENT_MISSING_TRACK_YEAR_ERROR,
     USER_CURATION_EVENT_NOT_FOUND_ERROR,
 )
+from backend.features.session.presentation.identifiers import SessionId
 from backend.features.session.presentation.playlist import UserCurationEventId
 from backend.features.session.presentation.schema import (
     EntryKindSchema,
@@ -83,7 +82,7 @@ session_router = Router(
 
 @session_router.get("")
 async def get(
-    session_id: UUID,
+    session_id: SessionId,
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
     *,
@@ -98,7 +97,7 @@ async def get(
 
 @session_router.post("/onboarding-answer")
 async def submit_onboarding_answer(
-    session_id: UUID,
+    session_id: SessionId,
     current_user: Inject[AuthenticatedUser],
     body: SubmitOnboardingAnswerRequest,
     *,
@@ -117,7 +116,7 @@ async def submit_onboarding_answer(
 
 @session_router.patch("")
 async def update(
-    session_id: UUID,
+    session_id: SessionId,
     current_user: Inject[AuthenticatedUser],
     body: SessionUpdateRequest,
     *,
@@ -134,7 +133,7 @@ async def update(
 
 @session_router.post("/star")
 async def star(
-    session_id: UUID,
+    session_id: SessionId,
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
     *,
@@ -149,7 +148,7 @@ async def star(
 
 @session_router.post("/unstar")
 async def unstar(
-    session_id: UUID,
+    session_id: SessionId,
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
     *,
@@ -164,7 +163,7 @@ async def unstar(
 
 @session_router.delete("", response=CanonResponse.empty())
 async def delete(
-    session_id: UUID,
+    session_id: SessionId,
     current_user: Inject[AuthenticatedUser],
     service: Inject[Sessions],
 ) -> None:
@@ -182,7 +181,7 @@ async def delete(
     ],
 )
 async def restore_curation_event(
-    session_id: UUID,
+    session_id: SessionId,
     event_id: UserCurationEventId,
     current_user: Inject[AuthenticatedUser],
     *,

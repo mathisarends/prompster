@@ -1,7 +1,7 @@
 import { chromium, expect, type Page } from "@playwright/test";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { mockApi, session } from "../tests/browser/fixtures";
+import { mockApi, newDeckId, session } from "../tests/browser/fixtures";
 import { mockSpeech, type SpeechTestWindow } from "../tests/browser/speech-fixture";
 
 const output = fileURLToPath(new URL("../../docs/reviews/lit-frontend/", import.meta.url));
@@ -129,7 +129,7 @@ try {
   await desktop.getByRole("button", { name: /Zurück in die 90er/ }).click();
   await pause(1500);
   await desktop.getByRole("button", { name: "Nachricht senden", exact: true }).click();
-  await expect(desktop).toHaveURL(/\/chat\/new-deck/);
+  await expect(desktop).toHaveURL(new RegExp(`/chat/${newDeckId}`));
   await expect(desktop.locator("deck-panel")).toContainText("Wannabe");
   await expect(desktop.getByRole("textbox", { name: "Nachricht", exact: true })).toHaveValue("");
   await shot(desktop, "03-chat-playlist-desktop");

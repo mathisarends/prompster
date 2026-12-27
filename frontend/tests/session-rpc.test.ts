@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import { createApi } from "../src/api/api.ts";
+import { ApiError, createApi, isSignedOut } from "../src/api/api.ts";
 
 type Request = { id: number; method: string };
 
@@ -108,15 +108,25 @@ test("a stream and a request share one renewal", async (t) => {
   );
 });
 
-test("a failed renewal fails the stream and the next stream opens a new socket", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 401 }));
+for (const [status, renewal] of [
+  [401, "rejected"],
+  [503, "failed"],
+] as const) {
+  test(`a renewal that answers ${status} fails the stream as ${renewal} and the next stream opens a new socket`, async (t) => {
+    t.mock.method(globalThis, "fetch", async () => new Response(null, { status }));
 
-  const api = createApi();
-  await assert.rejects(sendMessage(api));
-  assert.deepEqual(SessionSocket.received, []);
+    const api = createApi();
+    await assert.rejects(sendMessage(api), (error: unknown) => {
+      assert.ok(error instanceof ApiError);
+      assert.equal(error.renewal, renewal);
+      assert.equal(isSignedOut(error), renewal === "rejected");
+      return true;
+    });
+    assert.deepEqual(SessionSocket.received, []);
 
-  SessionSocket.cookieIsValid = true;
-  await sendMessage(api);
+    SessionSocket.cookieIsValid = true;
+    await sendMessage(api);
 
-  assert.equal(SessionSocket.handshakes, 2);
-});
+    assert.equal(SessionSocket.handshakes, 2);
+  });
+}

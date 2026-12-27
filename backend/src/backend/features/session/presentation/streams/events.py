@@ -6,7 +6,11 @@ from uuid import UUID
 from pydantic import Field
 
 from backend.features.session.domain import OnboardingQuestionSelectionMode, RunStatus
-from backend.features.session.presentation.playlist import PlaylistTrackResponse
+from backend.features.session.presentation.identifiers import SessionId
+from backend.features.session.presentation.playlist import (
+    PlaylistTrackId,
+    PlaylistTrackResponse,
+)
 from backend.features.session.presentation.schema import (
     AssistantMessageEntryResponse,
     SessionEntryResponse,
@@ -53,7 +57,7 @@ class PlaylistPayload(Schema):
 
 
 class SessionSnapshotPayload(Schema):
-    id: UUID
+    id: SessionId
     title: str
     created_at: datetime
     entries: list[SessionEntryResponse]
@@ -184,7 +188,7 @@ class PlaylistTrackRemovedEvent(_SessionEventSchema):
         SessionStreamEventType.PLAYLIST_TRACK_REMOVED
     )
     playlist_id: UUID
-    track_id: UUID
+    track_id: PlaylistTrackId
 
 
 class PlaylistTrackReplacedEvent(_SessionEventSchema):
@@ -192,7 +196,7 @@ class PlaylistTrackReplacedEvent(_SessionEventSchema):
         SessionStreamEventType.PLAYLIST_TRACK_REPLACED
     )
     playlist_id: UUID
-    track_id: UUID
+    track_id: PlaylistTrackId
     track: PlaylistTrackResponse
 
 

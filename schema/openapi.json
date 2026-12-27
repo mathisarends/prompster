@@ -1450,7 +1450,8 @@
           "id": {
             "format": "uuid",
             "title": "Id",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "SessionId"
           },
           "isStarred": {
             "title": "Isstarred",
@@ -1577,7 +1578,8 @@
           "id": {
             "format": "uuid",
             "title": "Id",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "SessionId"
           },
           "isStarred": {
             "title": "Isstarred",
@@ -3231,7 +3233,8 @@
             "schema": {
               "format": "uuid",
               "title": "Session Id",
-              "type": "string"
+              "type": "string",
+              "x-canon-brand": "SessionId"
             }
           }
         ],
@@ -3305,7 +3308,8 @@
             "schema": {
               "format": "uuid",
               "title": "Session Id",
-              "type": "string"
+              "type": "string",
+              "x-canon-brand": "SessionId"
             }
           }
         ],
@@ -3386,7 +3390,8 @@
             "schema": {
               "format": "uuid",
               "title": "Session Id",
-              "type": "string"
+              "type": "string",
+              "x-canon-brand": "SessionId"
             }
           }
         ],
@@ -3479,7 +3484,8 @@
             "schema": {
               "format": "uuid",
               "title": "Session Id",
-              "type": "string"
+              "type": "string",
+              "x-canon-brand": "SessionId"
             }
           },
           {
@@ -3619,7 +3625,8 @@
             "schema": {
               "format": "uuid",
               "title": "Session Id",
-              "type": "string"
+              "type": "string",
+              "x-canon-brand": "SessionId"
             }
           }
         ],
@@ -3712,7 +3719,8 @@
             "schema": {
               "format": "uuid",
               "title": "Session Id",
-              "type": "string"
+              "type": "string",
+              "x-canon-brand": "SessionId"
             }
           },
           {
@@ -3831,7 +3839,8 @@
             "schema": {
               "format": "uuid",
               "title": "Session Id",
-              "type": "string"
+              "type": "string",
+              "x-canon-brand": "SessionId"
             }
           }
         ],
@@ -3914,7 +3923,8 @@
             "schema": {
               "format": "uuid",
               "title": "Session Id",
-              "type": "string"
+              "type": "string",
+              "x-canon-brand": "SessionId"
             }
           }
         ],
@@ -4017,7 +4027,8 @@
             "schema": {
               "format": "uuid",
               "title": "Session Id",
-              "type": "string"
+              "type": "string",
+              "x-canon-brand": "SessionId"
             }
           }
         ],
@@ -4158,7 +4169,8 @@
             "schema": {
               "format": "uuid",
               "title": "Session Id",
-              "type": "string"
+              "type": "string",
+              "x-canon-brand": "SessionId"
             }
           },
           {
@@ -4259,7 +4271,8 @@
             "schema": {
               "format": "uuid",
               "title": "Session Id",
-              "type": "string"
+              "type": "string",
+              "x-canon-brand": "SessionId"
             }
           }
         ],

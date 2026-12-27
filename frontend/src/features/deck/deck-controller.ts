@@ -2,12 +2,15 @@ import type { ReactiveController, ReactiveControllerHost } from "lit";
 import {
   api,
   type PlaylistTrackId,
+  type SessionId,
   type SpotifyPlaylistExportResponse,
   type SpotifyTrackResponse,
   type UserCurationEventId,
 } from "@api/api";
 import { streamSpotifyExport } from "./api/spotify-export-stream";
 import { emit, errorMessage } from "@shared/events";
+
+type Host = ReactiveControllerHost & HTMLElement & { sessionId: SessionId | "" };
 
 export class DeckController implements ReactiveController {
   pending = "";
@@ -17,7 +20,7 @@ export class DeckController implements ReactiveController {
   exported?: SpotifyPlaylistExportResponse;
   private abort = new AbortController();
   private revision = 0;
-  constructor(private host: ReactiveControllerHost & HTMLElement) {
+  constructor(private host: Host) {
     host.addController(this);
   }
   hostDisconnected(): void {
@@ -36,8 +39,12 @@ export class DeckController implements ReactiveController {
     this.error = "";
     this.retry = null;
   }
-  private async run(name: string, action: (signal: AbortSignal) => Promise<void>): Promise<void> {
-    if (this.pending) {
+  private async run(
+    name: string,
+    action: (sessionId: SessionId, signal: AbortSignal) => Promise<void>,
+  ): Promise<void> {
+    const { sessionId } = this.host;
+    if (this.pending || !sessionId) {
       return;
     }
     const revision = this.revision;
@@ -45,7 +52,7 @@ export class DeckController implements ReactiveController {
     this.error = "";
     this.host.requestUpdate();
     try {
-      await action(this.abort.signal);
+      await action(sessionId, this.abort.signal);
     } catch (error) {
       if (revision === this.revision) {
         this.error = errorMessage(error);
@@ -57,8 +64,8 @@ export class DeckController implements ReactiveController {
       }
     }
   }
-  add(sessionId: string, track: SpotifyTrackResponse): Promise<void> {
-    return this.run("add", async (signal) => {
+  add(track: SpotifyTrackResponse): Promise<void> {
+    return this.run("add", async (sessionId, signal) => {
       await api.session.addTrack(
         {
           sessionId,
@@ -76,22 +83,22 @@ export class DeckController implements ReactiveController {
       emit(this.host, "deck-changed");
     });
   }
-  remove(sessionId: string, trackId: PlaylistTrackId): Promise<void> {
-    return this.run(trackId, async (signal) => {
+  remove(trackId: PlaylistTrackId): Promise<void> {
+    return this.run(trackId, async (sessionId, signal) => {
       await api.session.removeTrack({ sessionId, trackId }, { signal });
       signal.throwIfAborted();
       emit(this.host, "deck-changed");
     });
   }
-  restore(sessionId: string, eventId: UserCurationEventId): Promise<void> {
-    return this.run(eventId, async (signal) => {
+  restore(eventId: UserCurationEventId): Promise<void> {
+    return this.run(eventId, async (sessionId, signal) => {
       await api.session.restoreCurationEvent({ sessionId, eventId }, { signal });
       signal.throwIfAborted();
       emit(this.host, "deck-changed");
     });
   }
-  pdf(sessionId: string, preview: boolean): Promise<void> {
-    return this.run("pdf", async (signal) => {
+  pdf(preview: boolean): Promise<void> {
+    return this.run("pdf", async (sessionId, signal) => {
       const blob = await api.session.exportPdf(
         { sessionId, pages: preview ? 1 : undefined },
         { signal },
@@ -114,8 +121,8 @@ export class DeckController implements ReactiveController {
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
   }
-  spotify(sessionId: string): Promise<void> {
-    return this.run("spotify", async (signal) => {
+  spotify(): Promise<void> {
+    return this.run("spotify", async (sessionId, signal) => {
       this.retry = null;
       const playlist = await streamSpotifyExport(sessionId, {
         signal,

@@ -138,7 +138,8 @@
           "sessionId": {
             "format": "uuid",
             "title": "Sessionid",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "SessionId"
           }
         },
         "required": [
@@ -176,7 +177,8 @@
           "sessionId": {
             "format": "uuid",
             "title": "Sessionid",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "SessionId"
           }
         },
         "required": [
@@ -624,7 +626,8 @@
           "trackId": {
             "format": "uuid",
             "title": "Trackid",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "PlaylistTrackId"
           },
           "type": {
             "const": "playlist.track_removed",
@@ -653,7 +656,8 @@
           "trackId": {
             "format": "uuid",
             "title": "Trackid",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "PlaylistTrackId"
           },
           "type": {
             "const": "playlist.track_replaced",
@@ -691,7 +695,8 @@
           "id": {
             "format": "uuid",
             "title": "Id",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "PlaylistTrackId"
           },
           "spotifyUri": {
             "anyOf": [
@@ -789,7 +794,8 @@
           "sessionId": {
             "format": "uuid",
             "title": "Sessionid",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "SessionId"
           }
         },
         "required": [
@@ -1242,7 +1248,8 @@
           "sessionId": {
             "format": "uuid",
             "title": "Sessionid",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "SessionId"
           }
         },
         "required": [
@@ -1304,7 +1311,8 @@
           "id": {
             "format": "uuid",
             "title": "Id",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "SessionId"
           },
           "playlist": {
             "anyOf": [
@@ -2114,7 +2122,8 @@
           "id": {
             "format": "uuid",
             "title": "Id",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "UserCurationEventId"
           },
           "occurredAt": {
             "format": "date-time",
@@ -2140,7 +2149,8 @@
           "trackId": {
             "format": "uuid",
             "title": "Trackid",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "PlaylistTrackId"
           },
           "trackSpotifyUri": {
             "anyOf": [
@@ -2282,7 +2292,8 @@
           "schema": {
             "format": "uuid",
             "title": "Sessionid",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "SessionId"
           }
         }
       ],
@@ -2363,7 +2374,8 @@
           "schema": {
             "format": "uuid",
             "title": "Sessionid",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "SessionId"
           }
         }
       ],
@@ -2443,7 +2455,8 @@
           "schema": {
             "format": "uuid",
             "title": "Sessionid",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "SessionId"
           }
         }
       ],

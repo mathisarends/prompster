@@ -9,6 +9,7 @@ from backend.features.session.domain import OnboardingQuestionSelectionMode, Pha
 from backend.features.session.presentation.attachments import (
     SessionMessageAttachmentResponse,
 )
+from backend.features.session.presentation.identifiers import SessionId
 from backend.features.session.presentation.playlist import (
     PlaylistResponse,
     UserCurationEventResponse,
@@ -130,7 +131,7 @@ SessionEntryResponse = Annotated[
 
 
 class SessionResponse(Schema):
-    id: UUID
+    id: SessionId
     title: str
     is_starred: bool
     phase: Phase

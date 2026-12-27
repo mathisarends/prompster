@@ -3,6 +3,7 @@ import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { queryClient } from "@api/query-client";
 import {
   api,
+  type SessionId,
   type SessionResponse,
   type SessionStreamEvent,
   type SubmitOnboardingAnswerRequest,
@@ -20,7 +21,7 @@ type Host = ReactiveControllerHost & HTMLElement;
 export class ChatController implements ReactiveController {
   state = createInitialChatState();
   session?: SessionResponse;
-  id = "";
+  id: SessionId | "" = "";
   loading = false;
   busy = false;
   stopping = false;
@@ -48,7 +49,7 @@ export class ChatController implements ReactiveController {
     this.busy = false;
     this.stopping = false;
   }
-  async open(id: string): Promise<void> {
+  async open(id: SessionId | ""): Promise<void> {
     if (id === this.id && (this.session || !id)) {
       return;
     }
@@ -101,10 +102,11 @@ export class ChatController implements ReactiveController {
       return false;
     }
     return this.run(async (signal) => {
-      if (!this.id) {
+      let sessionId = this.id;
+      if (!sessionId) {
         const session = await api.session.create({ signal });
         signal.throwIfAborted();
-        this.id = session.id;
+        sessionId = this.id = session.id;
         this.accept(session);
         emit(this.host, "session-created", session.id);
       }
@@ -159,7 +161,7 @@ export class ChatController implements ReactiveController {
       });
       await this.turn(signal, () =>
         streamSendMessage(
-          this.id,
+          sessionId,
           { content, attachments: references, imageAttachments: images },
           {
             signal,
@@ -171,17 +173,18 @@ export class ChatController implements ReactiveController {
     });
   }
   async answer(answers: SubmitOnboardingAnswerRequest[], complete: boolean): Promise<void> {
-    if (this.busy || !this.id) {
+    const sessionId = this.id;
+    if (this.busy || !sessionId) {
       return;
     }
     await this.run(async (signal) => {
       for (const answer of answers) {
-        await api.session.submitOnboardingAnswer({ sessionId: this.id, body: answer }, { signal });
+        await api.session.submitOnboardingAnswer({ sessionId, body: answer }, { signal });
       }
       if (complete) {
         this.dispatch({ type: "stream/started" });
         await this.turn(signal, () =>
-          streamCompleteOnboarding(this.id, {
+          streamCompleteOnboarding(sessionId, {
             signal,
             modelId: this.modelId,
             onEvent: (event) => this.receive(event, signal),

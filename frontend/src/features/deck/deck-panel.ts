@@ -5,6 +5,7 @@ import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import type {
+  SessionId,
   SessionStreamEvent,
   SpotifyTrackResponse,
   UserCurationEventResponse,
@@ -37,7 +38,7 @@ const views = [
 @customElement("deck-panel")
 @localized()
 export class DeckPanel extends LitElement {
-  @property() sessionId = "";
+  @property() sessionId: SessionId | "" = "";
   @property({ attribute: false }) playlist: ChatPlaylist | null = null;
   @property({ attribute: false }) user!: UserMeResponse;
   @property({ attribute: false }) curationEvents: UserCurationEventResponse[] = [];
@@ -727,7 +728,7 @@ export class DeckPanel extends LitElement {
         </button>
       </div>
       ${!this.user.spotifyConnected ? html`<div class="notice"><span>${msg("Verbinde Spotify für die Wiedergabe und den Playlist-Export.")}</span><button class="button primary" ?disabled=${!!this.oauth.pending} @click=${() => this.oauth.start("spotify-connect")}>${msg("Spotify verbinden")}</button></div>` : nothing}
-      ${this.search && !stage ? html`<spotify-search autofocus ?disabled=${disabled} @track-select=${(event: CustomEvent<SpotifyTrackResponse>) => this.deck.add(this.sessionId, event.detail)}></spotify-search>` : nothing}
+      ${this.search && !stage ? html`<spotify-search autofocus ?disabled=${disabled} @track-select=${(event: CustomEvent<SpotifyTrackResponse>) => this.deck.add(event.detail)}></spotify-search>` : nothing}
       ${
         tracks.length
           ? html`<div class="list-head" aria-hidden="true">
@@ -787,7 +788,7 @@ export class DeckPanel extends LitElement {
                 title=${msg("Song entfernen")}
                 aria-label=${msg(str`${track.title} entfernen`)}
                 ?disabled=${disabled}
-                @click=${() => this.deck.remove(this.sessionId, track.id)}
+                @click=${() => this.deck.remove(track.id)}
               >
                 ${icon("close", 16)}
               </button>
@@ -795,7 +796,7 @@ export class DeckPanel extends LitElement {
           },
         )}
       </div>
-      ${this.curationEvents.filter((event) => event.eventType === "track_removed").map((event) => html`<p class="undo">${msg(str`„${event.trackTitle}“ entfernt.`)} <button class="text-button" ?disabled=${disabled} @click=${() => this.deck.restore(this.sessionId, event.id)}>${msg("Rückgängig")}</button></p>`)}`;
+      ${this.curationEvents.filter((event) => event.eventType === "track_removed").map((event) => html`<p class="undo">${msg(str`„${event.trackTitle}“ entfernt.`)} <button class="text-button" ?disabled=${disabled} @click=${() => this.deck.restore(event.id)}>${msg("Rückgängig")}</button></p>`)}`;
   }
   render() {
     const tracks = this.tracks;
@@ -895,14 +896,14 @@ export class DeckPanel extends LitElement {
                     <button
                       class="button primary"
                       ?disabled=${disabled || !tracks.length}
-                      @click=${() => this.deck.pdf(this.sessionId, false)}
+                      @click=${() => this.deck.pdf(false)}
                     >
                       ${icon("download", 15)}
                       ${this.deck.pending === "pdf" ? msg("PDF wird erstellt …") : msg("PDF herunterladen")}</button
                     ><button
                       class="button"
                       ?disabled=${disabled || !tracks.length}
-                      @click=${() => this.deck.pdf(this.sessionId, true)}
+                      @click=${() => this.deck.pdf(true)}
                     >
                       ${msg("Vorschau")}</button
                     >${this.deck.pdfUrl ? html`<iframe title=${msg("PDF-Kartenvorschau")} src=${this.deck.pdfUrl}></iframe>` : nothing}
@@ -914,7 +915,7 @@ export class DeckPanel extends LitElement {
                     <button
                       class="button"
                       ?disabled=${disabled || !tracks.length || !this.user.spotifyConnected}
-                      @click=${() => this.deck.spotify(this.sessionId)}
+                      @click=${() => this.deck.spotify()}
                     >
                       ${this.deck.pending === "spotify" ? html`${msg("Wird exportiert …")} ${this.deck.retry ? retryLabel(this.deck.retry.attempt, this.deck.retry.maxAttempts) : nothing}` : msg("Nach Spotify exportieren")}</button
                     >${this.deck.exported ? html`<p role="status">${msg("Playlist erstellt.")} <a href=${this.deck.exported.url} target="_blank" rel="noopener noreferrer">${msg("In Spotify öffnen")}</a></p>` : nothing}

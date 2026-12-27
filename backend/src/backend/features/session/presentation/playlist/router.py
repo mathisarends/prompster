@@ -1,5 +1,3 @@
-from uuid import UUID
-
 from fastapi import Query, Response, status
 from fastapi_canon import CanonResponse, Inject, Router
 
@@ -16,6 +14,7 @@ from backend.features.session.presentation.errors import (
     SPOTIFY_TRACK_NOT_FOUND_ERROR,
     SPOTIFY_TRACK_YEAR_MISSING_ERROR,
 )
+from backend.features.session.presentation.identifiers import SessionId
 from backend.features.session.presentation.playlist.mapper import (
     to_playlist_track_response,
 )
@@ -36,7 +35,7 @@ router = Router(namespace="session")
     raises=[PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR],
 )
 async def add_track(
-    session_id: UUID,
+    session_id: SessionId,
     current_user: Inject[AuthenticatedUser],
     body: AddPlaylistTrackRequest,
     *,
@@ -65,7 +64,7 @@ async def add_track(
     ],
 )
 async def add_spotify_track(
-    session_id: UUID,
+    session_id: SessionId,
     current_user: Inject[AuthenticatedUser],
     body: AddSpotifyPlaylistTrackRequest,
     *,
@@ -83,7 +82,7 @@ async def add_spotify_track(
     response=CanonResponse.empty(),
 )
 async def remove_track(
-    session_id: UUID,
+    session_id: SessionId,
     track_id: PlaylistTrackId,
     current_user: Inject[AuthenticatedUser],
     *,
@@ -106,7 +105,7 @@ async def remove_track(
     ),
 )
 async def export_pdf(
-    session_id: UUID,
+    session_id: SessionId,
     current_user: Inject[AuthenticatedUser],
     export_playlist_pdf: Inject[ExportPlaylistPdf],
     *,

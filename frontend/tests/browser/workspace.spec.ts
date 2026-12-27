@@ -1,11 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { mockApi } from "./fixtures";
+import { deckId, mockApi } from "./fixtures";
 import { mockSpeech, type SpeechTestWindow } from "./speech-fixture";
 
 test("workspace spans the viewport and supports keyboard tabs and expansion", async ({ page }) => {
   await mockApi(page);
   await page.setViewportSize({ width: 1440, height: 960 });
-  await page.goto("/chat/deck-1");
+  await page.goto(`/chat/${deckId}`);
   const panel = page.locator("deck-panel");
   await expect(panel).toBeVisible();
   const bounds = await panel.boundingBox();
@@ -33,7 +33,7 @@ test("workspace spans the viewport and supports keyboard tabs and expansion", as
 test("cards turn over on hover and keep a concealed answer out of the page", async ({ page }) => {
   await mockApi(page);
   await page.setViewportSize({ width: 1440, height: 960 });
-  await page.goto("/chat/deck-1");
+  await page.goto(`/chat/${deckId}`);
   await page.getByRole("tab", { name: "Karten", exact: true }).click();
   await page.getByRole("checkbox", { name: "Auflösung verbergen" }).check();
   const card = page.locator("deck-panel music-card").first();
@@ -51,7 +51,7 @@ test("icon shortcut hints match actions, restore focus and respect settings and 
   page,
 }) => {
   await mockApi(page);
-  await page.goto("/chat/deck-1");
+  await page.goto(`/chat/${deckId}`);
   const panel = page.locator("deck-panel");
   const close = page.getByRole("button", { name: "Deck schließen", exact: true });
   await expect(close).toHaveAttribute("title", "Deck schließen · Alt+Shift+D");
@@ -89,7 +89,7 @@ test("icon shortcut hints match actions, restore focus and respect settings and 
   await page.keyboard.press("Alt+n");
   await page.keyboard.press("ControlOrMeta+,");
   await page.keyboard.press("Alt+Shift+d");
-  await expect(page).toHaveURL(/\/chat\/deck-1$/);
+  await expect(page).toHaveURL(new RegExp(`/chat/${deckId}$`));
   await expect(panel).toBeVisible();
   await page.keyboard.press("Escape");
   await page.keyboard.press("Alt+n");

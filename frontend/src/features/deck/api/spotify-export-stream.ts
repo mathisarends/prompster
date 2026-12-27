@@ -1,5 +1,10 @@
 import { msg } from "@lit/localize";
-import { api, type SpotifyExportRetryEvent, type SpotifyPlaylistExportResponse } from "@api/api";
+import {
+  api,
+  type SessionId,
+  type SpotifyExportRetryEvent,
+  type SpotifyPlaylistExportResponse,
+} from "@api/api";
 import { streamFailure } from "@shared/api/stream-failure";
 
 type StreamSpotifyExportOptions = {
@@ -8,7 +13,7 @@ type StreamSpotifyExportOptions = {
 };
 
 export const streamSpotifyExport = async (
-  sessionId: string,
+  sessionId: SessionId,
   { signal, onRetry }: StreamSpotifyExportOptions = {},
 ): Promise<SpotifyPlaylistExportResponse> => {
   let result: SpotifyPlaylistExportResponse | undefined;

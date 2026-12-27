@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/lit-query";
-import { api } from "@api/api";
+import { api, type SessionId } from "@api/api";
 
 /**
  * A server that stops answering becomes an error the page can show. Only these reads are
@@ -28,7 +28,7 @@ export const sessionListQuery = () =>
     queryFn: ({ signal }) => api.session.list({}, reading(signal)),
   });
 
-export const sessionQuery = (sessionId: string) =>
+export const sessionQuery = (sessionId: SessionId) =>
   queryOptions({
     queryKey: ["sessions", "detail", sessionId] as const,
     queryFn: ({ signal }) => api.session.get({ sessionId }, reading(signal)),
