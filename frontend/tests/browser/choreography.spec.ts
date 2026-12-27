@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { deckBuildRun, mockAgentRun } from "./agent-run-fixture";
-import { mockApi } from "./fixtures";
+import { deckId, mockApi } from "./fixtures";
 
 const send = async (page: import("@playwright/test").Page) => {
   await page.getByRole("textbox", { name: "Nachricht", exact: true }).fill("Ein 80er-Deck");
@@ -12,7 +12,7 @@ test("the agent's searches and deck edits play in the workspace", async ({ page 
   await mockApi(page);
   await mockAgentRun(page, deckBuildRun, 6);
   await page.setViewportSize({ width: 1440, height: 960 });
-  await page.goto("/chat/deck-1");
+  await page.goto(`/chat/${deckId}`);
   const panel = page.locator("deck-panel");
   const stage = panel.locator(".agent-stage");
   await expect(panel).toContainText("Noch ist die Bühne leer.");
@@ -42,7 +42,7 @@ test("the agent's searches and deck edits play in the workspace", async ({ page 
 test("the chat lists the agent's tool calls and opens what a search found", async ({ page }) => {
   await mockApi(page);
   await mockAgentRun(page, deckBuildRun, 20);
-  await page.goto("/chat/deck-1");
+  await page.goto(`/chat/${deckId}`);
   await send(page);
 
   await expect(page.locator("assistant-message").first()).toHaveText(deckBuildRun.opening);
@@ -65,7 +65,7 @@ test("the chat lists the agent's tool calls and opens what a search found", asyn
 test("while the agent works the composer is empty and offers to stop", async ({ page }) => {
   await mockApi(page);
   await mockAgentRun(page, deckBuildRun, 6);
-  await page.goto("/chat/deck-1");
+  await page.goto(`/chat/${deckId}`);
   await send(page);
 
   await expect(page.getByRole("button", { name: "Antwort stoppen" })).toBeVisible();
@@ -77,7 +77,7 @@ test("with reduced motion the deck changes without the agent's search field", as
   await page.emulateMedia({ reducedMotion: "reduce" });
   await mockApi(page);
   await mockAgentRun(page, deckBuildRun, 20);
-  await page.goto("/chat/deck-1");
+  await page.goto(`/chat/${deckId}`);
   const panel = page.locator("deck-panel");
   await send(page);
 

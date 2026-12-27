@@ -48,7 +48,10 @@ const user = {
   spotifyConnected: true,
   spotifyPremium: false,
 };
-export function session(id = "deck-1") {
+/** The page only accepts UUIDs in `/chat/:id`, like the backend. */
+export const deckId = "0197a1b2-0000-7000-8000-000000000001";
+export const newDeckId = "0197a1b2-0000-7000-8000-000000000002";
+export function session(id = deckId) {
   return {
     id,
     title: "Unser Spieleabend",
@@ -143,7 +146,7 @@ export async function mockApi(
     if (path === "/api/v1/sessions") {
       if (method === "POST") {
         current = {
-          ...session("new-deck"),
+          ...session(newDeckId),
           title: "",
           entries: [],
           playlist: null,

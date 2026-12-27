@@ -15,7 +15,7 @@ export class SessionApi extends Resource {
    * HTTP POST /api/v1/sessions/{session_id}/tracks/spotify
    */
   readonly addSpotifyTrack = Object.assign((
-    input: { sessionId: string; body: M.AddSpotifyPlaylistTrackRequest },
+    input: { sessionId: M.SessionId; body: M.AddSpotifyPlaylistTrackRequest },
     options?: HttpOptions,
   ): Promise<M.PlaylistTrackResponse> => {
     return Resource.context(this).http.post(
@@ -35,7 +35,7 @@ export class SessionApi extends Resource {
    * HTTP POST /api/v1/sessions/{session_id}/tracks
    */
   readonly addTrack = Object.assign((
-    input: { sessionId: string; body: M.AddPlaylistTrackRequest },
+    input: { sessionId: M.SessionId; body: M.AddPlaylistTrackRequest },
     options?: HttpOptions,
   ): Promise<M.PlaylistTrackResponse> => {
     return Resource.context(this).http.post(
@@ -87,7 +87,7 @@ export class SessionApi extends Resource {
    * HTTP DELETE /api/v1/sessions/{session_id}
    */
   readonly delete = Object.assign((
-    input: { sessionId: string },
+    input: { sessionId: M.SessionId },
     options?: HttpOptions,
   ): Promise<void> => {
     return Resource.context(this).http.delete(
@@ -102,7 +102,7 @@ export class SessionApi extends Resource {
    * HTTP GET /api/v1/sessions/{session_id}/playlist/pdf
    */
   readonly exportPdf = Object.assign((
-    input: { sessionId: string; pages?: number | null },
+    input: { sessionId: M.SessionId; pages?: number | null },
     options?: HttpOptions,
   ): Promise<Blob> => {
     return Resource.context(this).http.get(
@@ -140,7 +140,7 @@ export class SessionApi extends Resource {
    * HTTP GET /api/v1/sessions/{session_id}
    */
   readonly get = Object.assign((
-    input: { sessionId: string },
+    input: { sessionId: M.SessionId },
     options?: HttpOptions,
   ): Promise<M.SessionResponse> => {
     return Resource.context(this).http.get(
@@ -208,7 +208,7 @@ export class SessionApi extends Resource {
    * HTTP DELETE /api/v1/sessions/{session_id}/tracks/{track_id}
    */
   readonly removeTrack = Object.assign((
-    input: { sessionId: string; trackId: M.PlaylistTrackId },
+    input: { sessionId: M.SessionId; trackId: M.PlaylistTrackId },
     options?: HttpOptions,
   ): Promise<void> => {
     return Resource.context(this).http.delete(
@@ -227,7 +227,7 @@ export class SessionApi extends Resource {
    * HTTP POST /api/v1/sessions/{session_id}/curation-events/{event_id}/restore
    */
   readonly restoreCurationEvent = Object.assign((
-    input: { sessionId: string; eventId: M.UserCurationEventId },
+    input: { sessionId: M.SessionId; eventId: M.UserCurationEventId },
     options?: HttpOptions,
   ): Promise<M.SessionResponse> => {
     return Resource.context(this).http.post(
@@ -277,7 +277,7 @@ export class SessionApi extends Resource {
    * HTTP POST /api/v1/sessions/{session_id}/star
    */
   readonly star = Object.assign((
-    input: { sessionId: string },
+    input: { sessionId: M.SessionId },
     options?: HttpOptions,
   ): Promise<M.SessionResponse> => {
     return Resource.context(this).http.post(
@@ -310,7 +310,7 @@ export class SessionApi extends Resource {
    * HTTP POST /api/v1/sessions/{session_id}/onboarding-answer
    */
   readonly submitOnboardingAnswer = Object.assign((
-    input: { sessionId: string; body: M.SubmitOnboardingAnswerRequest },
+    input: { sessionId: M.SessionId; body: M.SubmitOnboardingAnswerRequest },
     options?: HttpOptions,
   ): Promise<M.SessionResponse> => {
     return Resource.context(this).http.post(
@@ -330,7 +330,7 @@ export class SessionApi extends Resource {
    * HTTP POST /api/v1/sessions/{session_id}/unstar
    */
   readonly unstar = Object.assign((
-    input: { sessionId: string },
+    input: { sessionId: M.SessionId },
     options?: HttpOptions,
   ): Promise<M.SessionResponse> => {
     return Resource.context(this).http.post(
@@ -349,7 +349,7 @@ export class SessionApi extends Resource {
    * HTTP PATCH /api/v1/sessions/{session_id}
    */
   readonly update = Object.assign((
-    input: { sessionId: string; body: M.SessionUpdateRequest },
+    input: { sessionId: M.SessionId; body: M.SessionUpdateRequest },
     options?: HttpOptions,
   ): Promise<M.SessionResponse> => {
     return Resource.context(this).http.patch(

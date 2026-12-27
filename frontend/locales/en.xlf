@@ -862,6 +862,10 @@
   <source><x id="0" equiv-text="${tracks.length}"/> Karten</source>
   <target><x id="0" equiv-text="${tracks.length}"/> cards</target>
 </trans-unit>
+<trans-unit id="s14b179cec9b8acb5">
+  <source>Deine Sitzung ist abgelaufen. Lade die Seite neu, um dich wieder anzumelden.</source>
+  <target>Your session has expired. Reload the page to sign in again.</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

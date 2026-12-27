@@ -1,5 +1,5 @@
 import { msg } from "@lit/localize";
-import { api, type SendMessageParams, type SessionStreamEvent } from "@api/api";
+import { api, type SendMessageParams, type SessionId, type SessionStreamEvent } from "@api/api";
 import { streamFailure } from "@shared/api/stream-failure";
 
 export type SendMessageBody = Omit<SendMessageParams, "sessionId" | "modelId">;
@@ -26,14 +26,14 @@ const consume = async (
 };
 
 export const streamSendMessage = (
-  sessionId: string,
+  sessionId: SessionId,
   body: SendMessageBody,
   { signal, onEvent, modelId }: StreamSessionOptions,
 ): Promise<void> =>
   consume(api.session.sendMessage({ ...body, sessionId, modelId }, { signal }), onEvent);
 
 export const streamCompleteOnboarding = (
-  sessionId: string,
+  sessionId: SessionId,
   { signal, onEvent, modelId }: StreamSessionOptions,
 ): Promise<void> =>
   consume(api.session.completeOnboarding({ sessionId, modelId }, { signal }), onEvent);

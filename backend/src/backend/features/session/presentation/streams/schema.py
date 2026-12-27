@@ -7,6 +7,7 @@ from backend.features.session.presentation.attachments import (
     ImageAttachmentReferenceRequest,
     SessionMessageAttachmentRequest,
 )
+from backend.features.session.presentation.identifiers import SessionId
 from backend.presentation import Schema
 
 
@@ -16,20 +17,20 @@ class _AttachmentKey(NamedTuple):
 
 
 class CompleteOnboardingParams(Schema):
-    session_id: UUID
+    session_id: SessionId
     model_id: str | None = None
 
 
 class ExportSpotifyParams(Schema):
-    session_id: UUID
+    session_id: SessionId
 
 
 class SessionRunParams(Schema):
-    session_id: UUID
+    session_id: SessionId
 
 
 class SendMessageParams(Schema):
-    session_id: UUID
+    session_id: SessionId
     content: str = Field(min_length=1, max_length=4000)
     model_id: str | None = None
     attachments: list[SessionMessageAttachmentRequest] = Field(

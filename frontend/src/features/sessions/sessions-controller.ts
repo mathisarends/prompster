@@ -1,6 +1,6 @@
 import { createMutationController, createQueryController } from "@tanstack/lit-query";
 import type { ReactiveControllerHost } from "lit";
-import { api } from "@api/api";
+import { api, type SessionId } from "@api/api";
 import { sessionListKey, sessionListQuery } from "@api/queries";
 import { queryClient } from "@api/query-client";
 
@@ -14,16 +14,16 @@ export class SessionsController {
   constructor(host: ReactiveControllerHost) {
     this.list = createQueryController(host, sessionListQuery());
     this.remove = createMutationController(host, {
-      mutationFn: (sessionId: string) => api.session.delete({ sessionId }),
+      mutationFn: (sessionId: SessionId) => api.session.delete({ sessionId }),
     });
     this.star = createMutationController(host, {
-      mutationFn: (sessionId: string) => api.session.star({ sessionId }),
+      mutationFn: (sessionId: SessionId) => api.session.star({ sessionId }),
     });
     this.unstar = createMutationController(host, {
-      mutationFn: (sessionId: string) => api.session.unstar({ sessionId }),
+      mutationFn: (sessionId: SessionId) => api.session.unstar({ sessionId }),
     });
     this.rename = createMutationController(host, {
-      mutationFn: ({ sessionId, title }: { sessionId: string; title: string }) =>
+      mutationFn: ({ sessionId, title }: { sessionId: SessionId; title: string }) =>
         api.session.update({ sessionId, body: { title } }),
     });
   }

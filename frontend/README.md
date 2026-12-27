@@ -75,10 +75,13 @@ npm run api:check           # dasselbe ohne zu schreiben, meldet Abweichungen
 Body, `undefined` für leere Antworten und einen `Blob` für PDFs. Fehler erben von
 `ApiError` und tragen HTTP-Status und Problem-Details.
 
-Gleichzeitige 401-Antworten teilen sich genau einen Refresh. Der Client wiederholt
-eine Anfrage nicht, die erst während des Refreshs startet; `api.ts` lässt sie
-deshalb auf das neue Cookie warten. Fachliche Cache-Invalidierung gehört in die
-Feature-Controller.
+Gleichzeitige 401-Antworten teilen sich genau einen Refresh; Anfragen, die währenddessen
+starten, warten auf das neue Cookie. Lehnt der Server den Refresh ab, trägt der Fehler
+`renewal === "rejected"`. Nur dann gilt der Nutzer als abgemeldet (`isSignedOut`), nicht bei
+jedem 401. Fachliche Cache-Invalidierung gehört in die Feature-Controller.
+
+Session-IDs haben den Typ `SessionId`. `sessionIdFromPath` prüft die ID aus der URL;
+ohne gültige UUID erscheint „Diese Seite gibt es nicht.“.
 
 ## Funktionsumfang und Prüfungen
 

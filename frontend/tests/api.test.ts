@@ -1,6 +1,7 @@
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { ApiError, createApi, isSignedOut } from "../src/api/api.ts";
+import { createClient } from "../src/api/client/src/index.ts";
 
 type Answer = (path: string, options: RequestInit) => Response | Promise<Response>;
 
@@ -17,6 +18,15 @@ function apiAnswering(t: TestContext, answer: Answer): ReturnType<typeof createA
     answer(input.pathname, options),
   );
   return createApi();
+}
+
+async function failure(call: Promise<unknown>): Promise<ApiError> {
+  const error = await call.then(
+    () => assert.fail("the call should have failed"),
+    (reason: unknown) => reason,
+  );
+  assert.ok(error instanceof ApiError);
+  return error;
 }
 
 test("concurrent 401s share a single renewal and retry once", async (t) => {
@@ -84,31 +94,66 @@ test("a refused renewal signs the user out and does not recurse", async (t) => {
     return unauthorized();
   });
 
-  await assert.rejects(api.users.getMe(), (error: unknown) => {
-    assert.ok(error instanceof ApiError);
-    assert.equal(error.status, 401);
-    assert.ok(isSignedOut(error));
-    return true;
-  });
+  const error = await failure(api.users.getMe());
 
+  assert.equal(error.status, 401);
+  assert.ok(isSignedOut(error));
   assert.equal(requests, 2);
 });
 
-for (const [failure, answer] of Object.entries({
+for (const [name, answer] of Object.entries({
   "answers 503": () => new Response(null, { status: 503 }),
-  "does not answer": () => Promise.reject(new TypeError("fetch failed")),
+  "does not reach the server": () => Promise.reject(new TypeError("fetch failed")),
 })) {
-  test(`a renewal that ${failure} does not count as signed out`, async (t) => {
+  test(`a renewal that ${name} does not count as signed out`, async (t) => {
     const api = apiAnswering(t, (path) =>
       path.endsWith("/auth/refresh") ? answer() : unauthorized(),
     );
 
-    await assert.rejects(api.users.getMe(), (error: unknown) => {
-      assert.ok(error instanceof ApiError);
-      assert.equal(error.status, 401);
-      assert.ok(error.cause instanceof ApiError);
-      assert.ok(!isSignedOut(error));
-      return true;
-    });
+    const error = await failure(api.users.getMe());
+
+    assert.equal(error.code, "credentials_renewal_failed");
+    assert.ok(!isSignedOut(error));
   });
 }
+
+for (const [name, options, code] of [
+  ["the renewal limit", {}, "credentials_renewal_timeout"],
+  ["the limit of the read", { timeoutMs: 15_000 }, "request_timeout"],
+] as const) {
+  test(`a renewal that hangs ends at ${name} and does not count as signed out`, async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const renewing = Promise.withResolvers<void>();
+    const api = apiAnswering(t, (path) => {
+      if (!path.endsWith("/auth/refresh")) {
+        return unauthorized();
+      }
+      renewing.resolve();
+      return new Promise<Response>(() => {});
+    });
+
+    const failed = failure(api.users.getMe(options));
+    await renewing.promise;
+    t.mock.timers.tick(30_000);
+    const error = await failed;
+
+    assert.equal(error.code, code);
+    assert.ok(!isSignedOut(error));
+  });
+}
+
+test("a write that keeps its 401 after a successful renewal does not count as signed out", async (t) => {
+  t.mock.method(globalThis, "fetch", async ({ pathname }: URL) =>
+    pathname.endsWith("/auth/refresh") ? new Response(null, { status: 204 }) : unauthorized(),
+  );
+  const api = createClient({
+    baseUrl: "http://127.0.0.1:8000",
+    auth: { onCredentialsExpired: ({ client, signal }) => client.auth.refresh({ signal }) },
+  });
+
+  const error = await failure(api.session.create());
+
+  assert.equal(error.status, 401);
+  assert.equal(error.renewal, "renewed");
+  assert.ok(!isSignedOut(error));
+});

@@ -37,6 +37,16 @@ export async function mockSessionRpc(
   await page.routeWebSocket(/\/api\/v1\/sessions\/rpc$/, (socket) => serve(socket, handle, calls));
 }
 
+/** Lets every handshake of the session socket fail. A browser reports no status for it. */
+export async function refuseSessionSocket(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.WebSocket = new Proxy(window.WebSocket, {
+      construct: (Socket, [url, protocols]: [string | URL, string | string[] | undefined]) =>
+        new Socket(String(url).endsWith("/sessions/rpc") ? "ws://127.0.0.1:9" : url, protocols),
+    });
+  });
+}
+
 function serve(socket: WebSocketRoute, handle: StreamHandler, calls: MethodCall[]): void {
   const timers = new Map<string, ReturnType<typeof setTimeout>[]>();
   let opened = 0;

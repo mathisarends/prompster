@@ -36,6 +36,7 @@
 's12a8b0cb3a46b625': `Songs that get everyone singing`,
 's130d5c4b67f2061a': `Favorite`,
 's143fd12930983732': `No speech detected. Please try again.`,
+'s14b179cec9b8acb5': `Your session has expired. Reload the page to sign in again.`,
 's1625b6fef4602a6f': `Describe your dream deck in the chat or add a song using search.`,
 's164dfbec64e6b4dc': `Language for the interface and voice input.`,
 's16c0689f674d5ca5': `General`,

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockApi } from "./fixtures";
+import { deckId, mockApi } from "./fixtures";
 import { mockSpeech, type SpeechTestWindow } from "./speech-fixture";
 
 test("language switching preserves a draft, deck tabs and content, then persists on reload", async ({
@@ -8,7 +8,7 @@ test("language switching preserves a draft, deck tabs and content, then persists
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await mockApi(page);
-  await page.goto("/chat/deck-1");
+  await page.goto(`/chat/${deckId}`);
   await page.getByRole("textbox", { name: "Nachricht", exact: true }).fill("Mein eigener Entwurf");
   await page.getByRole("tab", { name: "Karten", exact: true }).click();
   await page.getByRole("checkbox", { name: "Auflösung verbergen" }).check();

@@ -1,17 +1,16 @@
+import { SessionId } from "@api/api";
+
 export const routes = {
   landing: "/",
   new: "/new",
   library: "/decks",
   settings: "/settings",
 } as const;
-export const chatPath = (id: string) => `/chat/${encodeURIComponent(id)}`;
-export function sessionIdFromPath(path: string): string | null {
-  const match = /^\/chat\/([^/]+)\/?$/.exec(path);
-  if (!match) {
-    return null;
-  }
+export const chatPath = (id: string) => `/chat/${id}`;
+export function sessionIdFromPath(path: string): SessionId | null {
+  const id = /^\/chat\/([^/]+)\/?$/.exec(path)?.[1];
   try {
-    return decodeURIComponent(match[1]);
+    return SessionId.parse(id);
   } catch {
     return null;
   }
