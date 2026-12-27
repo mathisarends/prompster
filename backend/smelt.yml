@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.37.0/docs/schema/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.38.0/docs/schema/smelt.schema.json
 project:
   exclude:
     "migrations/**": Alembic revisions are immutable history and run outside the app.
@@ -76,11 +76,3 @@ overrides:
 rules:
   fastapi-canon/redundant-channel-name: on
   fastapi-canon/redundant-server-name: on
-
-ignore:
-  - rule: pydantic/prefer-model
-    paths: [src/backend/features/session/infrastructure/orm.py]
-    reason: SQLAlchemy serializes the rows of the JSON column with json.dumps.
-  - rule: typing/prefer-type-statement
-    paths: [src/backend/features/session/presentation/schema.py]
-    reason: A type statement would add a named schema to the published API contracts.

@@ -99,15 +99,17 @@ connection events are missing there.
 Run the workspace policy from the repository root:
 
 ```bash
-uv run smelt verify
+uv run smelt policy check --active
+uv run ruff check --no-fix --no-fix-only
+uv run ruff format --check
+uv run smelt check
 uv run --package backend fastapi-canon check composition
 uv run --package backend fastapi-canon check errors
 ```
 
 [`fastapi-canon.toml`](../fastapi-canon.toml) names the app and how strict both checks are.
 
-`smelt verify` covers the shared policy in `.smelt/`, Ruff, formatting and Smelt.
-The commit hook and CI both run it on the full workspace.
+The commit hooks and CI run the Smelt and Ruff checks on the full workspace.
 The matching agent skill lives in [`.agents/skills/smelt`](../.agents/skills/smelt).
 
 Each SDK has an owner under `architecture.importers` in [`smelt.yml`](../smelt.yml), so
