@@ -8,6 +8,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from fastapi_canon import Service, inspect_app
+from fastapi_canon.composition import server_logging
 from fastapi_canon.integrations import Database
 
 from backend.composition import create_composition
@@ -21,14 +22,35 @@ from backend.features.spotify.infrastructure import SpotifyProvider
 from backend.platform.storage import S3StorageCredentials
 
 
-@pytest.fixture
-def production_api(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
-    monkeypatch.setenv("ENV", "prod")
-    monkeypatch.setenv("LOG_LEVEL", "INFO")
+def _health_api() -> FastAPI:
     composition = create_composition(EnvSettings())
     return composition.for_test(
         features=["health"], database=Database.for_test()
     ).build(FastAPI())
+
+
+@pytest.mark.parametrize(
+    ("environment", "expected_level"),
+    [("dev", logging.INFO), ("prod", logging.WARNING)],
+)
+def test_server_keeps_websocket_headers_out_of_debug_logs(
+    environment: str, expected_level: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ENV", environment)
+    monkeypatch.setenv("LOG_LEVEL", "DEBUG")
+
+    config = server_logging(_health_api())
+    assert config is not None
+    loggers = config["loggers"]
+    assert isinstance(loggers, dict)
+    assert loggers["uvicorn.error"]["level"] == expected_level
+
+
+@pytest.fixture
+def production_api(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
+    monkeypatch.setenv("ENV", "prod")
+    monkeypatch.setenv("LOG_LEVEL", "INFO")
+    return _health_api()
 
 
 def test_production_logs_identify_the_service_and_protect_callback_urls(

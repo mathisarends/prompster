@@ -73,11 +73,9 @@ which takes no user argument, requires authentication. Login stays public. Only 
 
 ### Access logs
 
-Canon writes JSON in production and console output in development. `LOG_LEVEL`
-controls Prompster and Canon logs (defaults to INFO in production and DEBUG in
-development). Dependencies default to WARNING. The browser can read the
-`X-Request-ID` response header and match it to `request_id` in the logs.
-WebSocket connections have a `connection_id` shared by their RPC requests.
+Prompster and Canon default to JSON at INFO in production and console output
+at DEBUG in development. Override with `LOG_LEVEL`. Dependencies default to WARNING.
+Match `X-Request-ID` to `request_id` in logs. WebSocket RPCs share a `connection_id`.
 
 Production records identify the service as `prompster` and include the installed
 backend version, `ENV` and a per-process `service_instance_id`. Canon keeps the
@@ -89,10 +87,9 @@ Settings classes inherit `AppSettings` in `env.py`. Canon then masks every loade
 `SecretStr` anywhere in its log output, also when URL-encoded. `SpotifyCredentials`
 comes from a library, so its provider calls `register_secrets`.
 
-In production Canon also detaches Uvicorn's own log handlers. Uvicorn reports
-unhandled exceptions itself, so its plain-text traceback would bypass this masking.
-Uvicorn logs as a dependency from `WARNING` on, so its startup lines and
-connection events are missing there.
+`fastapi-canon serve` masks secrets during startup and disables duplicate access logs.
+Uvicorn stays at INFO in development and WARNING in production because WebSocket
+debug logs can expose cookies and messages.
 
 ### architecture checks
 
@@ -234,7 +231,8 @@ The compiler then rejects a mix-up in the client.
 ### running
 
 ```bash
-uv run --package backend uvicorn backend.main:app --port 8000
+uv run --package backend fastapi-canon serve --reload
 ```
 
-Requires environment variables defined in settings modules (database URL, JWT secret, OAuth credentials, and S3 config).
+Run from the repository root with database, JWT, OAuth and S3 settings.
+Reload watches both libraries too. Disable it in Compose with `RELOAD=false`.
