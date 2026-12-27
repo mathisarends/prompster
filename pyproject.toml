@@ -14,7 +14,8 @@ members = [
 
 [dependency-groups]
 dev = [
-    "smelt-cli[policy]==0.37.0",
+    "ruff==0.17.8",
+    "smelt-cli==0.38.0",
 ]
 
 [tool.ruff]
