@@ -1,6 +1,6 @@
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import { ApiError, createApi } from "../src/api/api.ts";
+import { ApiError, createApi, isSignedOut } from "../src/api/api.ts";
 
 type Answer = (path: string, options: RequestInit) => Response | Promise<Response>;
 
@@ -38,8 +38,10 @@ test("concurrent 401s share a single renewal and retry once", async (t) => {
 });
 
 test("a request that starts during the renewal waits for the new cookie", async (t) => {
+  const requests: string[] = [];
   let renewed = false;
   const api = apiAnswering(t, async (path) => {
+    requests.push(path.replace("/api/v1", ""));
     if (path.endsWith("/auth/refresh")) {
       await pause(30);
       renewed = true;
@@ -50,8 +52,12 @@ test("a request that starts during the renewal waits for the new cookie", async 
 
   const first = api.session.list();
   await pause(10);
+  assert.deepEqual(requests, ["/sessions", "/auth/refresh"]);
 
-  await Promise.all([first, api.llm.listOptions()]);
+  await Promise.all([first, api.llm.listOptions(), api.users.getMe()]);
+
+  assert.deepEqual(requests.slice(0, 2), ["/sessions", "/auth/refresh"]);
+  assert.deepEqual(requests.slice(2).sort(), ["/llm-options", "/sessions", "/users/me"]);
 });
 
 test("a write is sent again once the cookie is renewed", async (t) => {
@@ -71,17 +77,38 @@ test("a write is sent again once the cookie is renewed", async (t) => {
   assert.deepEqual(bodies, ['{"title":"Musik"}', '{"title":"Musik"}']);
 });
 
-test("a rejected renewal reports the 401 and does not recurse", async (t) => {
+test("a refused renewal signs the user out and does not recurse", async (t) => {
   let requests = 0;
   const api = apiAnswering(t, () => {
     requests++;
     return unauthorized();
   });
 
-  await assert.rejects(
-    api.users.getMe(),
-    (error: unknown) => error instanceof ApiError && error.status === 401,
-  );
+  await assert.rejects(api.users.getMe(), (error: unknown) => {
+    assert.ok(error instanceof ApiError);
+    assert.equal(error.status, 401);
+    assert.ok(isSignedOut(error));
+    return true;
+  });
 
   assert.equal(requests, 2);
 });
+
+for (const [failure, answer] of Object.entries({
+  "answers 503": () => new Response(null, { status: 503 }),
+  "does not answer": () => Promise.reject(new TypeError("fetch failed")),
+})) {
+  test(`a renewal that ${failure} does not count as signed out`, async (t) => {
+    const api = apiAnswering(t, (path) =>
+      path.endsWith("/auth/refresh") ? answer() : unauthorized(),
+    );
+
+    await assert.rejects(api.users.getMe(), (error: unknown) => {
+      assert.ok(error instanceof ApiError);
+      assert.equal(error.status, 401);
+      assert.ok(error.cause instanceof ApiError);
+      assert.ok(!isSignedOut(error));
+      return true;
+    });
+  });
+}

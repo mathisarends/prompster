@@ -1,5 +1,11 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
-import { api, type SpotifyPlaylistExportResponse, type SpotifyTrackResponse } from "@api/api";
+import {
+  api,
+  type PlaylistTrackId,
+  type SpotifyPlaylistExportResponse,
+  type SpotifyTrackResponse,
+  type UserCurationEventId,
+} from "@api/api";
 import { streamSpotifyExport } from "./api/spotify-export-stream";
 import { emit, errorMessage } from "@shared/events";
 
@@ -70,14 +76,14 @@ export class DeckController implements ReactiveController {
       emit(this.host, "deck-changed");
     });
   }
-  remove(sessionId: string, trackId: string): Promise<void> {
+  remove(sessionId: string, trackId: PlaylistTrackId): Promise<void> {
     return this.run(trackId, async (signal) => {
       await api.session.removeTrack({ sessionId, trackId }, { signal });
       signal.throwIfAborted();
       emit(this.host, "deck-changed");
     });
   }
-  restore(sessionId: string, eventId: string): Promise<void> {
+  restore(sessionId: string, eventId: UserCurationEventId): Promise<void> {
     return this.run(eventId, async (signal) => {
       await api.session.restoreCurationEvent({ sessionId, eventId }, { signal });
       signal.throwIfAborted();

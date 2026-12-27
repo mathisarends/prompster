@@ -2,10 +2,11 @@ app = "backend.main:app"
 
 [checks.composition]
 fail-on = "warning"
+require-complete = true
 
 [checks.errors]
 roots = ["backend/src"]
-fail-on = "warning"
+fail-on = "note"
 require-complete = true
 
 [codegen]

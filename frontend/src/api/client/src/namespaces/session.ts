@@ -1,4 +1,5 @@
 import { Resource } from "../context.js";
+import { operations } from "../problems.js";
 import type * as M from "../models.js";
 import type { HttpOptions } from "../runtime/http.js";
 import { path } from "../runtime/url.js";
@@ -13,10 +14,10 @@ export class SessionApi extends Resource {
    *
    * HTTP POST /api/v1/sessions/{session_id}/tracks/spotify
    */
-  addSpotifyTrack(
+  readonly addSpotifyTrack = Object.assign((
     input: { sessionId: string; body: M.AddSpotifyPlaylistTrackRequest },
     options?: HttpOptions,
-  ): Promise<M.PlaylistTrackResponse> {
+  ): Promise<M.PlaylistTrackResponse> => {
     return Resource.context(this).http.post(
       path`/api/v1/sessions/${input.sessionId}/tracks/spotify`,
       {
@@ -26,17 +27,17 @@ export class SessionApi extends Resource {
         body: input.body,
       },
     );
-  }
+  }, { problemFrom: operations.SessionAddSpotifyTrackProblem });
 
   /**
    * Add Track
    *
    * HTTP POST /api/v1/sessions/{session_id}/tracks
    */
-  addTrack(
+  readonly addTrack = Object.assign((
     input: { sessionId: string; body: M.AddPlaylistTrackRequest },
     options?: HttpOptions,
-  ): Promise<M.PlaylistTrackResponse> {
+  ): Promise<M.PlaylistTrackResponse> => {
     return Resource.context(this).http.post(
       path`/api/v1/sessions/${input.sessionId}/tracks`,
       {
@@ -46,59 +47,64 @@ export class SessionApi extends Resource {
         body: input.body,
       },
     );
-  }
+  }, { problemFrom: operations.SessionAddTrackProblem });
 
   /**
    * Complete onboarding and stream the resulting session updates.
    *
    * WebSocket session.complete_onboarding
    */
-  completeOnboarding(
+  readonly completeOnboarding = Object.assign((
     params: M.CompleteOnboardingParams,
     options?: {
       readonly signal?: AbortSignal;
       readonly onReopen?: () => void | Promise<void>;
     },
-  ): Promise<WebSocketStream<M.SessionStreamEvent>> {
+  ): Promise<WebSocketStream<M.SessionStreamEvent>> => {
     return Resource.context(this).websocket().then(
       (c) => c.session.completeOnboarding(params, options),
     );
-  }
+  }, { problemFrom: operations.SessionCompleteOnboardingProblem });
 
   /**
    * Create
    *
    * HTTP POST /api/v1/sessions
    */
-  create(options?: HttpOptions): Promise<M.SessionResponse> {
+  readonly create = Object.assign((
+    options?: HttpOptions,
+  ): Promise<M.SessionResponse> => {
     return Resource.context(this).http.post("/api/v1/sessions", {
       ...options,
       operation: "session.create",
       responses: { "201": ["application/json"] },
     });
-  }
+  }, { problemFrom: operations.SessionCreateProblem });
 
   /**
    * Delete
    *
    * HTTP DELETE /api/v1/sessions/{session_id}
    */
-  delete(input: { sessionId: string }, options?: HttpOptions): Promise<void> {
+  readonly delete = Object.assign((
+    input: { sessionId: string },
+    options?: HttpOptions,
+  ): Promise<void> => {
     return Resource.context(this).http.delete(
       path`/api/v1/sessions/${input.sessionId}`,
       { ...options, operation: "session.delete", responses: { "204": [] } },
     );
-  }
+  }, { problemFrom: operations.SessionDeleteProblem });
 
   /**
    * Export Pdf
    *
    * HTTP GET /api/v1/sessions/{session_id}/playlist/pdf
    */
-  exportPdf(
+  readonly exportPdf = Object.assign((
     input: { sessionId: string; pages?: number | null },
     options?: HttpOptions,
-  ): Promise<Blob> {
+  ): Promise<Blob> => {
     return Resource.context(this).http.get(
       path`/api/v1/sessions/${input.sessionId}/playlist/pdf`,
       {
@@ -109,34 +115,34 @@ export class SessionApi extends Resource {
         accept: "application/pdf",
       },
     );
-  }
+  }, { problemFrom: operations.SessionExportPdfProblem });
 
   /**
    * Export the session playlist with retry updates and the final playlist.
    *
    * WebSocket session.export_spotify
    */
-  exportSpotify(
+  readonly exportSpotify = Object.assign((
     params: M.ExportSpotifyParams,
     options?: {
       readonly signal?: AbortSignal;
       readonly onReopen?: () => void | Promise<void>;
     },
-  ): Promise<WebSocketStream<M.SpotifyExportEvent>> {
+  ): Promise<WebSocketStream<M.SpotifyExportEvent>> => {
     return Resource.context(this).websocket().then(
       (c) => c.session.exportSpotify(params, options),
     );
-  }
+  }, { problemFrom: operations.SessionExportSpotifyProblem });
 
   /**
    * Get
    *
    * HTTP GET /api/v1/sessions/{session_id}
    */
-  get(
+  readonly get = Object.assign((
     input: { sessionId: string },
     options?: HttpOptions,
-  ): Promise<M.SessionResponse> {
+  ): Promise<M.SessionResponse> => {
     return Resource.context(this).http.get(
       path`/api/v1/sessions/${input.sessionId}`,
       {
@@ -145,14 +151,16 @@ export class SessionApi extends Resource {
         responses: { "200": ["application/json"] },
       },
     );
-  }
+  }, { problemFrom: operations.SessionGetProblem });
 
   /**
    * Get Entry Kind Schema
    *
    * HTTP GET /api/v1/sessions/entries/kind/schema
    */
-  getEntryKindSchema(options?: HttpOptions): Promise<M.EntryKindSchema> {
+  readonly getEntryKindSchema = Object.assign((
+    options?: HttpOptions,
+  ): Promise<M.EntryKindSchema> => {
     return Resource.context(this).http.get(
       "/api/v1/sessions/entries/kind/schema",
       {
@@ -161,48 +169,48 @@ export class SessionApi extends Resource {
         responses: { "200": ["application/json"] },
       },
     );
-  }
+  }, { problemFrom: operations.SessionGetEntryKindSchemaProblem });
 
   /**
-   * List Sessions
+   * List
    *
    * HTTP GET /api/v1/sessions
    */
-  list(
+  readonly list = Object.assign((
     input: { q?: string | null; limit?: number; offset?: number } = {},
     options?: HttpOptions,
-  ): Promise<M.SessionSummaryListResponse> {
+  ): Promise<M.SessionSummaryListResponse> => {
     return Resource.context(this).http.get("/api/v1/sessions", {
       ...options,
       operation: "session.list",
       responses: { "200": ["application/json"] },
       query: { q: input.q, limit: input.limit, offset: input.offset },
     });
-  }
+  }, { problemFrom: operations.SessionListProblem });
 
   /**
    * Pause the running turn once its current step ends.
    *
    * WebSocket session.pause_run
    */
-  pauseRun(
+  readonly pauseRun = Object.assign((
     params: M.SessionRunParams,
     options?: WebSocketRequestOptions,
-  ): Promise<void> {
+  ): Promise<void> => {
     return Resource.context(this).websocket().then(
       (c) => c.session.pauseRun(params, options),
     );
-  }
+  }, { problemFrom: operations.SessionPauseRunProblem });
 
   /**
    * Remove Track
    *
    * HTTP DELETE /api/v1/sessions/{session_id}/tracks/{track_id}
    */
-  removeTrack(
-    input: { sessionId: string; trackId: string },
+  readonly removeTrack = Object.assign((
+    input: { sessionId: string; trackId: M.PlaylistTrackId },
     options?: HttpOptions,
-  ): Promise<void> {
+  ): Promise<void> => {
     return Resource.context(this).http.delete(
       path`/api/v1/sessions/${input.sessionId}/tracks/${input.trackId}`,
       {
@@ -211,17 +219,17 @@ export class SessionApi extends Resource {
         responses: { "204": [] },
       },
     );
-  }
+  }, { problemFrom: operations.SessionRemoveTrackProblem });
 
   /**
    * Restore Curation Event
    *
    * HTTP POST /api/v1/sessions/{session_id}/curation-events/{event_id}/restore
    */
-  restoreCurationEvent(
-    input: { sessionId: string; eventId: string },
+  readonly restoreCurationEvent = Object.assign((
+    input: { sessionId: string; eventId: M.UserCurationEventId },
     options?: HttpOptions,
-  ): Promise<M.SessionResponse> {
+  ): Promise<M.SessionResponse> => {
     return Resource.context(this).http.post(
       path`/api/v1/sessions/${input.sessionId}/curation-events/${input.eventId}/restore`,
       {
@@ -230,48 +238,48 @@ export class SessionApi extends Resource {
         responses: { "200": ["application/json"] },
       },
     );
-  }
+  }, { problemFrom: operations.SessionRestoreCurationEventProblem });
 
   /**
    * Resume a paused turn.
    *
    * WebSocket session.resume_run
    */
-  resumeRun(
+  readonly resumeRun = Object.assign((
     params: M.SessionRunParams,
     options?: WebSocketRequestOptions,
-  ): Promise<void> {
+  ): Promise<void> => {
     return Resource.context(this).websocket().then(
       (c) => c.session.resumeRun(params, options),
     );
-  }
+  }, { problemFrom: operations.SessionResumeRunProblem });
 
   /**
    * Send a message and stream the resulting session updates.
    *
    * WebSocket session.send_message
    */
-  sendMessage(
+  readonly sendMessage = Object.assign((
     params: M.SendMessageParams,
     options?: {
       readonly signal?: AbortSignal;
       readonly onReopen?: () => void | Promise<void>;
     },
-  ): Promise<WebSocketStream<M.SessionStreamEvent>> {
+  ): Promise<WebSocketStream<M.SessionStreamEvent>> => {
     return Resource.context(this).websocket().then(
       (c) => c.session.sendMessage(params, options),
     );
-  }
+  }, { problemFrom: operations.SessionSendMessageProblem });
 
   /**
    * Star
    *
    * HTTP POST /api/v1/sessions/{session_id}/star
    */
-  star(
+  readonly star = Object.assign((
     input: { sessionId: string },
     options?: HttpOptions,
-  ): Promise<M.SessionResponse> {
+  ): Promise<M.SessionResponse> => {
     return Resource.context(this).http.post(
       path`/api/v1/sessions/${input.sessionId}/star`,
       {
@@ -280,31 +288,31 @@ export class SessionApi extends Resource {
         responses: { "200": ["application/json"] },
       },
     );
-  }
+  }, { problemFrom: operations.SessionStarProblem });
 
   /**
    * Stop the running turn now, cancelling its current step.
    *
    * WebSocket session.stop_run
    */
-  stopRun(
+  readonly stopRun = Object.assign((
     params: M.SessionRunParams,
     options?: WebSocketRequestOptions,
-  ): Promise<void> {
+  ): Promise<void> => {
     return Resource.context(this).websocket().then(
       (c) => c.session.stopRun(params, options),
     );
-  }
+  }, { problemFrom: operations.SessionStopRunProblem });
 
   /**
    * Submit Onboarding Answer
    *
    * HTTP POST /api/v1/sessions/{session_id}/onboarding-answer
    */
-  submitOnboardingAnswer(
+  readonly submitOnboardingAnswer = Object.assign((
     input: { sessionId: string; body: M.SubmitOnboardingAnswerRequest },
     options?: HttpOptions,
-  ): Promise<M.SessionResponse> {
+  ): Promise<M.SessionResponse> => {
     return Resource.context(this).http.post(
       path`/api/v1/sessions/${input.sessionId}/onboarding-answer`,
       {
@@ -314,17 +322,17 @@ export class SessionApi extends Resource {
         body: input.body,
       },
     );
-  }
+  }, { problemFrom: operations.SessionSubmitOnboardingAnswerProblem });
 
   /**
    * Unstar
    *
    * HTTP POST /api/v1/sessions/{session_id}/unstar
    */
-  unstar(
+  readonly unstar = Object.assign((
     input: { sessionId: string },
     options?: HttpOptions,
-  ): Promise<M.SessionResponse> {
+  ): Promise<M.SessionResponse> => {
     return Resource.context(this).http.post(
       path`/api/v1/sessions/${input.sessionId}/unstar`,
       {
@@ -333,17 +341,17 @@ export class SessionApi extends Resource {
         responses: { "200": ["application/json"] },
       },
     );
-  }
+  }, { problemFrom: operations.SessionUnstarProblem });
 
   /**
    * Update
    *
    * HTTP PATCH /api/v1/sessions/{session_id}
    */
-  update(
+  readonly update = Object.assign((
     input: { sessionId: string; body: M.SessionUpdateRequest },
     options?: HttpOptions,
-  ): Promise<M.SessionResponse> {
+  ): Promise<M.SessionResponse> => {
     return Resource.context(this).http.patch(
       path`/api/v1/sessions/${input.sessionId}`,
       {
@@ -353,5 +361,5 @@ export class SessionApi extends Resource {
         body: input.body,
       },
     );
-  }
+  }, { problemFrom: operations.SessionUpdateProblem });
 }

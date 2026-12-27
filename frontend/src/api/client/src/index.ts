@@ -10,8 +10,46 @@ export type {
   AuthContext,
   AuthCredentials,
 } from "./runtime/auth.js";
-export type * from "./models.js";
-export { problemFrom, type ProblemByCode } from "./problems.js";
+export * from "./models.js";
+export { problemFrom } from "./problems.js";
+export type {
+  ProblemByCode,
+  AuthGoogleLoginProblem,
+  AuthLogoutProblem,
+  AuthRefreshProblem,
+  AuthSpotifyLoginProblem,
+  ImageAttachmentsUploadProblem,
+  LlmListOptionsProblem,
+  SessionAddSpotifyTrackProblem,
+  SessionAddTrackProblem,
+  SessionCompleteOnboardingProblem,
+  SessionCreateProblem,
+  SessionDeleteProblem,
+  SessionExportPdfProblem,
+  SessionExportSpotifyProblem,
+  SessionGetProblem,
+  SessionGetEntryKindSchemaProblem,
+  SessionListProblem,
+  SessionPauseRunProblem,
+  SessionRemoveTrackProblem,
+  SessionRestoreCurationEventProblem,
+  SessionResumeRunProblem,
+  SessionSendMessageProblem,
+  SessionStarProblem,
+  SessionStopRunProblem,
+  SessionSubmitOnboardingAnswerProblem,
+  SessionUnstarProblem,
+  SessionUpdateProblem,
+  SpotifyConnectProblem,
+  SpotifyDisconnectProblem,
+  SpotifyGetAccessTokenProblem,
+  SpotifySearchProblem,
+  SystemHealthCheckProblem,
+  SystemReadinessCheckProblem,
+  UsersDeleteMeProblem,
+  UsersGetDeleteInformationProblem,
+  UsersGetMeProblem,
+} from "./problems.js";
 export {
   ApiError,
   ProblemError,
@@ -21,7 +59,11 @@ export {
   type ValidationIssue,
 } from "./runtime/problem.js";
 export type { HttpOptions } from "./runtime/http.js";
-export { HttpError, isHttpError } from "./runtime/http-errors.js";
+export {
+  HttpError,
+  HttpTimeoutError,
+  isHttpError,
+} from "./runtime/http-errors.js";
 export type {
   ClientTransport,
   WebSocketClientCall,

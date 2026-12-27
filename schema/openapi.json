@@ -911,7 +911,8 @@
           "id": {
             "format": "uuid",
             "title": "Id",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "PlaylistTrackId"
           },
           "spotifyUri": {
             "anyOf": [
@@ -2473,7 +2474,8 @@
           "id": {
             "format": "uuid",
             "title": "Id",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "UserCurationEventId"
           },
           "occurredAt": {
             "format": "date-time",
@@ -2498,7 +2500,8 @@
           "trackId": {
             "format": "uuid",
             "title": "Trackid",
-            "type": "string"
+            "type": "string",
+            "x-canon-brand": "PlaylistTrackId"
           },
           "trackSpotifyUri": {
             "anyOf": [
@@ -3131,7 +3134,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "List Sessions",
+        "summary": "List",
         "tags": [
           "sessions"
         ]
@@ -3486,7 +3489,8 @@
             "schema": {
               "format": "uuid",
               "title": "Event Id",
-              "type": "string"
+              "type": "string",
+              "x-canon-brand": "UserCurationEventId"
             }
           }
         ],
@@ -4164,7 +4168,8 @@
             "schema": {
               "format": "uuid",
               "title": "Track Id",
-              "type": "string"
+              "type": "string",
+              "x-canon-brand": "PlaylistTrackId"
             }
           }
         ],

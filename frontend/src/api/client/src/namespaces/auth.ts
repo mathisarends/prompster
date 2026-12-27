@@ -1,4 +1,5 @@
 import { Resource } from "../context.js";
+import { operations } from "../problems.js";
 import type { HttpOptions } from "../runtime/http.js";
 
 export class AuthApi extends Resource {
@@ -7,52 +8,56 @@ export class AuthApi extends Resource {
    *
    * HTTP GET /api/v1/auth/google/login
    */
-  googleLogin(options?: HttpOptions): Promise<Response> {
+  readonly googleLogin = Object.assign((
+    options?: HttpOptions,
+  ): Promise<Response> => {
     return Resource.context(this).http.get("/api/v1/auth/google/login", {
       ...options,
       operation: "auth.google_login",
       responses: { "307": [] },
       redirect: "manual",
     });
-  }
+  }, { problemFrom: operations.AuthGoogleLoginProblem });
 
   /**
    * Logout
    *
    * HTTP POST /api/v1/auth/logout
    */
-  logout(options?: HttpOptions): Promise<void> {
+  readonly logout = Object.assign((options?: HttpOptions): Promise<void> => {
     return Resource.context(this).http.post("/api/v1/auth/logout", {
       ...options,
       operation: "auth.logout",
       responses: { "204": [] },
     });
-  }
+  }, { problemFrom: operations.AuthLogoutProblem });
 
   /**
    * Refresh
    *
    * HTTP POST /api/v1/auth/refresh
    */
-  refresh(options?: HttpOptions): Promise<void> {
+  readonly refresh = Object.assign((options?: HttpOptions): Promise<void> => {
     return Resource.context(this).http.post("/api/v1/auth/refresh", {
       ...options,
       operation: "auth.refresh",
       responses: { "204": [] },
     });
-  }
+  }, { problemFrom: operations.AuthRefreshProblem });
 
   /**
    * Spotify Login
    *
    * HTTP GET /api/v1/auth/spotify/login
    */
-  spotifyLogin(options?: HttpOptions): Promise<Response> {
+  readonly spotifyLogin = Object.assign((
+    options?: HttpOptions,
+  ): Promise<Response> => {
     return Resource.context(this).http.get("/api/v1/auth/spotify/login", {
       ...options,
       operation: "auth.spotify_login",
       responses: { "307": [] },
       redirect: "manual",
     });
-  }
+  }, { problemFrom: operations.AuthSpotifyLoginProblem });
 }

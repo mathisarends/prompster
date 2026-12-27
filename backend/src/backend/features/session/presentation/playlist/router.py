@@ -22,6 +22,7 @@ from backend.features.session.presentation.playlist.mapper import (
 from backend.features.session.presentation.playlist.schema import (
     AddPlaylistTrackRequest,
     AddSpotifyPlaylistTrackRequest,
+    PlaylistTrackId,
     PlaylistTrackResponse,
 )
 from backend.shared.authentication import AuthenticatedUser
@@ -83,7 +84,7 @@ async def add_spotify_track(
 )
 async def remove_track(
     session_id: UUID,
-    track_id: UUID,
+    track_id: PlaylistTrackId,
     current_user: Inject[AuthenticatedUser],
     *,
     service: Inject[Sessions],
