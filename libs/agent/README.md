@@ -12,7 +12,8 @@ agent/
 ├── research/         Spotify search tools → TracksFoundEvent, PlaylistsFoundEvent, SpotifyRetryEvent
 ├── deck/             deck tools and live deck state → Deck*Event
 ├── onboarding/       clarifying questions → QuestionAskedEvent
-└── review/           deck balance critique
+├── review/           deck balance critique
+└── workspace/        sandboxed files with shell and file tools
 ```
 
 Each capability package holds its plugin, tools and events. Tools follow harnessed's idiom: flat signatures with `Annotated[..., Field(...)]` parameters and the text for the model in `@tool(description=...)`; short plugin instructions live inline next to the plugin. Only standalone prompts (`instructions.md`, the compaction and critic prompts) are Markdown files.
@@ -55,6 +56,12 @@ Plugins define typed events with `@event`, register them in `emits` and publish 
 Plugins also listen to each other's events: `DeckPlugin` remembers the tracks in every `TracksFoundEvent`, so their URIs stay addable, also in later runs and after compaction.
 
 The backend skips text deltas marked as progress. The completed reply uses `answer_text` so provider commentary stays out of the chat. Unlabelled replies still work.
+
+### workspace
+
+`workspace=docker_workspace(image, archive=..., on_archive=...)` gives the build phase a container without network and harnessed's shell and file tools. The image needs `python3` and `tar`.
+
+`WorkspaceSeed` fills a sandbox with `deck/tracks.jsonl`. The sandbox needs the seed to start, so `WorkspaceFiles`, which needs the shell, is a second plugin and saves Spotify results under `research/`. A sandbox lives for one session: the agent's files are packed with `tar` when a turn ends and unpacked inside the next sandbox.
 
 ### persistence
 

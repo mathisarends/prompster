@@ -8,6 +8,10 @@ import type {
   UserMessageEntryResponse,
 } from "./events.ts";
 
+export type ActiveRunResponse = {
+  runId?: string | null;
+};
+
 export type AddPlaylistTrackRequest = {
   artist: string;
   coverUrl?: string | null;
@@ -236,12 +240,30 @@ export type SessionResponse = {
   unconsumedUserCurationEvents?: UserCurationEventResponse[];
 };
 
+export type SessionRunFailedProblem = {
+  code: "session_run_failed";
+  detail?: string;
+  instance?: string;
+  title: string;
+  type: "https://api.prompster.dev/problems/session_run_failed";
+  [key: string]: unknown;
+};
+
 export type SessionRunInProgressProblem = {
   code: "session_run_in_progress";
   detail?: string;
   instance?: string;
   title: string;
   type: "https://api.prompster.dev/problems/session_run_in_progress";
+  [key: string]: unknown;
+};
+
+export type SessionRunInterruptedProblem = {
+  code: "session_run_interrupted";
+  detail?: string;
+  instance?: string;
+  title: string;
+  type: "https://api.prompster.dev/problems/session_run_interrupted";
   [key: string]: unknown;
 };
 
@@ -338,6 +360,11 @@ export type UserCurationEventNotFoundProblem = {
   title: string;
   type: "https://api.prompster.dev/problems/user_curation_event_not_found";
   [key: string]: unknown;
+};
+
+export type WatchRunParams = {
+  runId: string;
+  sessionId: SessionId;
 };
 
 function parseUuid(value: unknown, name: string): string {

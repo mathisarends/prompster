@@ -1,3 +1,42 @@
+# The API and the agent worker run the same image with the same settings.
+x-app-environment: &app-environment
+  ENV: ${ENV:-dev}
+  PYDANTIC_AI_NO_BANNER: "1"
+  RELOAD: ${RELOAD:-true}
+  LOG_LEVEL: ${LOG_LEVEL:-}
+  FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://127.0.0.1:5173}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://127.0.0.1:8000/api/v1/auth/google/callback}
+  DB_URI: ${DB_URI:-postgresql+asyncpg://${POSTGRES_USER:-prompster}:${POSTGRES_PASSWORD:-prompster}@postgres:5432/${POSTGRES_DB:-prompster}}
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+  STORAGE_BUCKET_NAME: ${STORAGE_BUCKET_NAME:-prompster}
+  S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-http://seaweedfs:8333}
+  S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://127.0.0.1:8333}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-prompster}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:-prompster-secret}
+  JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
+  SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
+  SPOTIFY_REDIRECT_URI: ${SPOTIFY_REDIRECT_URI:-}
+  SPOTIFY_TOKEN_ENCRYPTION_KEY: ${SPOTIFY_TOKEN_ENCRYPTION_KEY:-}
+
+x-app-sources: &app-sources
+  - ./backend/src:/app/backend/src
+  - ./libs/agent/src:/app/libs/agent/src
+  - ./libs/deck_pdf/src:/app/libs/deck_pdf/src
+
+x-app-dependencies: &app-dependencies
+  migrate:
+    condition: service_completed_successfully
+  postgres:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+  seaweedfs:
+    condition: service_healthy
+
 services:
   backend:
     build:
@@ -5,40 +44,26 @@ services:
       dockerfile: backend/Dockerfile
     container_name: prompster-backend
     restart: unless-stopped
-    environment:
-      ENV: ${ENV:-dev}
-      PYDANTIC_AI_NO_BANNER: "1"
-      RELOAD: ${RELOAD:-true}
-      LOG_LEVEL: ${LOG_LEVEL:-}
-      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://127.0.0.1:5173}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://127.0.0.1:8000/api/v1/auth/google/callback}
-      DB_URI: ${DB_URI:-postgresql+asyncpg://${POSTGRES_USER:-prompster}:${POSTGRES_PASSWORD:-prompster}@postgres:5432/${POSTGRES_DB:-prompster}}
-      STORAGE_BUCKET_NAME: ${STORAGE_BUCKET_NAME:-prompster}
-      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-http://seaweedfs:8333}
-      S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://127.0.0.1:8333}
-      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-prompster}
-      S3_SECRET_KEY: ${S3_SECRET_KEY:-prompster-secret}
-      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
-      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
-      SPOTIFY_REDIRECT_URI: ${SPOTIFY_REDIRECT_URI:-}
-      SPOTIFY_TOKEN_ENCRYPTION_KEY: ${SPOTIFY_TOKEN_ENCRYPTION_KEY:-}
-    volumes:
-      - ./backend/src:/app/backend/src
-      - ./libs/agent/src:/app/libs/agent/src
-      - ./libs/deck_pdf/src:/app/libs/deck_pdf/src
+    environment: *app-environment
+    volumes: *app-sources
     ports:
       - "${BACKEND_PORT:-8000}:8000"
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
-      postgres:
-        condition: service_healthy
-      seaweedfs:
-        condition: service_healthy
+    depends_on: *app-dependencies
+
+  # Runs the agent turns that the API queues. It does not reload on source
+  # changes: restart it after editing the backend or the agent.
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: prompster-worker
+    restart: unless-stopped
+    environment: *app-environment
+    volumes: *app-sources
+    command: ["fastapi-canon", "worker", "runner"]
+    # Longer than RUN_WORKER_GRACE_SECONDS, so running turns can be closed.
+    stop_grace_period: 40s
+    depends_on: *app-dependencies
 
   migrate:
     build:
@@ -84,6 +109,21 @@ services:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-prompster}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Carries turn events to the API and commands to the worker. Nothing in it
+  # outlives a turn, so it keeps no data on disk.
+  redis:
+    image: redis:7-alpine
+    container_name: prompster-redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5

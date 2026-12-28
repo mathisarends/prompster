@@ -18,6 +18,7 @@ from harnessed import (
 from harnessed.context import at_ratio
 from harnessed.models import ToolCall, UserMessage
 from harnessed.models.pydantic_ai import PydanticAIModel
+from harnessed.plugins import FileTools, ShellTools
 from pydantic_ai.models import Model
 
 from agent.activity import tool_activity
@@ -37,6 +38,7 @@ from agent.onboarding import OnboardingPlugin
 from agent.prompts import read_prompt
 from agent.research import ResearchPlugin, Spotify
 from agent.review import ReviewPlugin
+from agent.workspace import Workspace, WorkspaceFiles, WorkspaceSeed
 
 
 class Phase(StrEnum):
@@ -71,8 +73,10 @@ class Agent:
         on_commit: CommitSink | None = None,
         session_id: str | None = None,
         fallback_transcript: str | None = None,
+        workspace: Workspace | None = None,
     ) -> None:
         self._phase = phase
+        self._workspace = workspace
         self._store = DeckStore(deck, max_tracks=max_deck_tracks)
         self._spotify = spotify if spotify is not None else Spotify()
         self._checkpoint = checkpoint
@@ -193,8 +197,21 @@ class Agent:
                 ResearchPlugin(self._spotify),
                 DeckPlugin(self._store),
                 ReviewPlugin(self._store),
+                *self._workspace_plugins(),
             ]
         return [*capabilities, WithoutSkillTools(), ReplyPlugin()]
+
+    def _workspace_plugins(self) -> list[Plugin]:
+        workspace = self._workspace
+        if workspace is None:
+            return []
+        seed = WorkspaceSeed(self._store, archive=workspace.archive)
+        files = WorkspaceFiles(
+            self._store,
+            restores_archive=workspace.archive is not None,
+            on_archive=workspace.on_archive,
+        )
+        return [seed, workspace.sandbox, files, ShellTools(), FileTools()]
 
 
 def _tool_error_for_model(_call: ToolCall, error: Exception) -> str:

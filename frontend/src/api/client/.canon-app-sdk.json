@@ -57,7 +57,7 @@
   "generation": {
     "generator": "fastapi-canon",
     "generator_version": "0.52.0",
-    "schema_sha256": "3f93c9d91a3dac7c31142a5241bef69fd73a8e9fb844cac3bd109573c2f05b90",
+    "schema_sha256": "658b749f6ceab498263cfe0df795e6b720b9e746c2be15292b199aa6458a220d",
     "schema_hash_encoding": "canonical-json-v1",
     "target": "typescript",
     "python_http_client": null
@@ -135,6 +135,10 @@
       "route": "GET /api/v1/sessions/{session_id}/playlist/pdf",
       "client": "session.exportPdf"
     },
+    "http:session.get_active_run": {
+      "route": "GET /api/v1/sessions/{session_id}/run",
+      "client": "session.getActiveRun"
+    },
     "http:session.star": {
       "route": "POST /api/v1/sessions/{session_id}/star",
       "client": "session.star"
@@ -193,6 +197,9 @@
     },
     "websocket:session.complete_onboarding": {
       "client": "session.completeOnboarding"
+    },
+    "websocket:session.watch_run": {
+      "client": "session.watchRun"
     },
     "websocket:session.export_spotify": {
       "client": "session.exportSpotify"

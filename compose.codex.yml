@@ -1,9 +1,16 @@
+x-codex-login: &codex-login
+  type: bind
+  source: ${CODEX_AUTH_DIR:?Set CODEX_AUTH_DIR to your Codex CLI login directory}
+  target: /root/.codex
+  read_only: true
+  bind:
+    create_host_path: false
+
 services:
   backend:
     volumes:
-      - type: bind
-        source: ${CODEX_AUTH_DIR:?Set CODEX_AUTH_DIR to your Codex CLI login directory}
-        target: /root/.codex
-        read_only: true
-        bind:
-          create_host_path: false
+      - *codex-login
+  # The worker calls the model, so it needs the login as well.
+  worker:
+    volumes:
+      - *codex-login

@@ -108,6 +108,24 @@ class AgentCheckpointRow(SQLModel, table=True):
     )
 
 
+class RunRow(EntityRow, table=True):
+    __tablename__ = "session_runs"
+    __table_args__ = (Index("ix_session_runs_created_at", "created_at"),)
+
+    session_id: UUID = Field(
+        sa_column=Column(
+            ForeignKey("sessions.id", ondelete="CASCADE"),
+            unique=True,
+            nullable=False,
+        )
+    )
+    kind: str = Field(max_length=32)
+    model_id: str | None = Field(default=None, sa_type=Text())
+    lease_expires_at: datetime | None = Field(
+        default=None, sa_type=DateTime(timezone=True)
+    )
+
+
 class UserMessageRow(EntityRow, table=True):
     __tablename__ = "session_user_messages"
     __table_args__ = (

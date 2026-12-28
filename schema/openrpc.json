@@ -1210,6 +1210,39 @@
         "title": "SessionResume_runRequest",
         "type": "object"
       },
+      "SessionRunFailedProblem": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "session_run_failed",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/session_run_failed",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "SessionRunFailedProblem",
+        "type": "object",
+        "x-canon-problem": true
+      },
       "SessionRunInProgressProblem": {
         "additionalProperties": true,
         "description": "RFC 9457 Problem Details with a stable application code.",
@@ -1240,6 +1273,39 @@
           "code"
         ],
         "title": "SessionRunInProgressProblem",
+        "type": "object",
+        "x-canon-problem": true
+      },
+      "SessionRunInterruptedProblem": {
+        "additionalProperties": true,
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "code": {
+            "const": "session_run_interrupted",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "https://api.prompster.dev/problems/session_run_interrupted",
+            "format": "uri-reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "code"
+        ],
+        "title": "SessionRunInterruptedProblem",
         "type": "object",
         "x-canon-problem": true
       },
@@ -2253,6 +2319,27 @@
         ],
         "title": "UserMessageEntryResponse",
         "type": "object"
+      },
+      "WatchRunParams": {
+        "properties": {
+          "runId": {
+            "format": "uuid",
+            "title": "Runid",
+            "type": "string"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string",
+            "x-canon-brand": "SessionId"
+          }
+        },
+        "required": [
+          "sessionId",
+          "runId"
+        ],
+        "title": "WatchRunParams",
+        "type": "object"
       }
     }
   },
@@ -2634,6 +2721,24 @@
         },
         {
           "code": -32000,
+          "message": "The turn failed",
+          "x-canon-code": "session_run_failed",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionRunFailedProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_failed"
+        },
+        {
+          "code": -32000,
+          "message": "The turn was interrupted",
+          "x-canon-code": "session_run_interrupted",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionRunInterruptedProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_interrupted"
+        },
+        {
+          "code": -32000,
           "message": "Playlist track limit exceeded",
           "x-canon-code": "playlist_track_limit_exceeded",
           "x-canon-problem-schema": {
@@ -2778,6 +2883,24 @@
         },
         {
           "code": -32000,
+          "message": "The turn failed",
+          "x-canon-code": "session_run_failed",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionRunFailedProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_failed"
+        },
+        {
+          "code": -32000,
+          "message": "The turn was interrupted",
+          "x-canon-code": "session_run_interrupted",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionRunInterruptedProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_interrupted"
+        },
+        {
+          "code": -32000,
           "message": "Playlist track limit exceeded",
           "x-canon-code": "playlist_track_limit_exceeded",
           "x-canon-problem-schema": {
@@ -2878,6 +3001,150 @@
         }
       ],
       "summary": "Complete onboarding and stream the resulting session updates."
+    },
+    {
+      "cancel": "session.watch_run.cancel",
+      "direction": "server-to-client",
+      "encoding": "json",
+      "errors": [
+        {
+          "code": -32000,
+          "message": "Session not found",
+          "x-canon-code": "session_not_found",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionNotFoundProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_not_found"
+        },
+        {
+          "code": -32000,
+          "message": "Session access denied",
+          "x-canon-code": "session_access_denied",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionAccessDeniedProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_access_denied"
+        },
+        {
+          "code": -32000,
+          "message": "The turn failed",
+          "x-canon-code": "session_run_failed",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionRunFailedProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_failed"
+        },
+        {
+          "code": -32000,
+          "message": "The turn was interrupted",
+          "x-canon-code": "session_run_interrupted",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/SessionRunInterruptedProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/session_run_interrupted"
+        },
+        {
+          "code": -32000,
+          "message": "Playlist track limit exceeded",
+          "x-canon-code": "playlist_track_limit_exceeded",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/PlaylistTrackLimitExceededProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/playlist_track_limit_exceeded"
+        },
+        {
+          "code": -32000,
+          "message": "Playlist track not found",
+          "x-canon-code": "playlist_track_not_found",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/PlaylistTrackNotFoundProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/playlist_track_not_found"
+        },
+        {
+          "code": -32000,
+          "message": "No current assistant message",
+          "x-canon-code": "no_current_assistant_message",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/NoCurrentAssistantMessageProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/no_current_assistant_message"
+        },
+        {
+          "code": -32000,
+          "message": "No pending tool call sequence",
+          "x-canon-code": "no_pending_tool_call_sequence",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/NoPendingToolCallSequenceProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/no_pending_tool_call_sequence"
+        },
+        {
+          "code": -32000,
+          "message": "Tool call already resolved",
+          "x-canon-code": "tool_call_already_resolved",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/ToolCallAlreadyResolvedProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/tool_call_already_resolved"
+        },
+        {
+          "code": -32000,
+          "message": "Tool call not found",
+          "x-canon-code": "tool_call_not_found",
+          "x-canon-problem-schema": {
+            "$ref": "#/components/schemas/ToolCallNotFoundProblem"
+          },
+          "x-canon-problem-type": "https://api.prompster.dev/problems/tool_call_not_found"
+        }
+      ],
+      "id": "streamId",
+      "name": "session.watch_run",
+      "open": "session.watch_run.open",
+      "overflow": "error",
+      "params": {
+        "$ref": "#/components/schemas/WatchRunParams"
+      },
+      "payload": {
+        "$ref": "#/components/schemas/SessionStreamEvent"
+      },
+      "reconnect": {
+        "default": "fail",
+        "optIn": "restart"
+      },
+      "servers": [
+        {
+          "name": "session_rpc",
+          "summary": "Session message streams.",
+          "url": "{baseUrl}/api/v1/sessions/rpc",
+          "variables": {
+            "baseUrl": {
+              "default": "{baseUrl}",
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "x-canon-handshake-errors": [
+            {
+              "code": "forbidden_origin",
+              "status": 403,
+              "title": "Forbidden origin"
+            },
+            {
+              "code": "authentication_required",
+              "status": 401,
+              "title": "Authentication required"
+            }
+          ],
+          "x-canon-transport": {
+            "frameType": "text",
+            "messageEncoding": "json",
+            "type": "websocket"
+          }
+        }
+      ],
+      "summary": "Stream a queued or running turn from its first update."
     },
     {
       "cancel": "session.export_spotify.cancel",

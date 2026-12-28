@@ -7,6 +7,7 @@ import type {
   SpotifyExportEvent,
 } from "./events.ts";
 import type {
+  ActiveRunResponse,
   AddPlaylistTrackRequest,
   AddSpotifyPlaylistTrackRequest,
   CompleteOnboardingParams,
@@ -21,6 +22,7 @@ import type {
   SessionUpdateRequest,
   SubmitOnboardingAnswerRequest,
   UserCurationEventId,
+  WatchRunParams,
 } from "./models.ts";
 import {
   withAddSpotifyTrackErrors,
@@ -30,6 +32,7 @@ import {
   withDeleteErrors,
   withExportPdfErrors,
   withExportSpotifyErrors,
+  withGetActiveRunErrors,
   withGetEntryKindSchemaErrors,
   withGetErrors,
   withListErrors,
@@ -43,6 +46,7 @@ import {
   withSubmitOnboardingAnswerErrors,
   withUnstarErrors,
   withUpdateErrors,
+  withWatchRunErrors,
 } from "./errors.ts";
 import type {
   WebSocketRequestOptions,
@@ -189,6 +193,25 @@ export class SessionClient extends Resource {
       {
         ...options,
         operation: "session.get",
+        responses: { "200": ["application/json"] },
+      },
+    );
+  });
+
+  /**
+   * Get Active Run
+   *
+   * HTTP GET /api/v1/sessions/{session_id}/run
+   */
+  readonly getActiveRun = withGetActiveRunErrors((
+    input: { sessionId: SessionId },
+    options?: HttpOptions,
+  ): Promise<ActiveRunResponse> => {
+    return Resource.context(this).http.get(
+      path`/api/v1/sessions/${input.sessionId}/run`,
+      {
+        ...options,
+        operation: "session.get_active_run",
         responses: { "200": ["application/json"] },
       },
     );
@@ -401,6 +424,23 @@ export class SessionClient extends Resource {
         responses: { "200": ["application/json"] },
         body: input.body,
       },
+    );
+  });
+
+  /**
+   * Stream a queued or running turn from its first update.
+   *
+   * WebSocket session.watch_run
+   */
+  readonly watchRun = withWatchRunErrors((
+    params: WatchRunParams,
+    options?: {
+      readonly signal?: AbortSignal;
+      readonly onReopen?: () => void | Promise<void>;
+    },
+  ): Promise<WebSocketStream<SessionStreamEvent>> => {
+    return Resource.context(this).websocket().then(
+      (c) => c.session.watchRun(params, options),
     );
   });
 }

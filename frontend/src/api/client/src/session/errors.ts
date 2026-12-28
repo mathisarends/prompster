@@ -19,7 +19,9 @@ import {
   isSessionPlaylistEmptyProblem,
   isSessionPlaylistEmptyProblemEmbedded,
   isSessionPlaylistMissingSpotifyTracksProblem,
+  isSessionRunFailedProblem,
   isSessionRunInProgressProblem,
+  isSessionRunInterruptedProblem,
   isSpotifyTrackNotFoundProblem,
   isSpotifyTrackYearMissingProblem,
   isToolCallAlreadyResolvedProblem,
@@ -50,7 +52,9 @@ import type {
   SessionPlaylistEmptyProblem,
   SessionPlaylistEmptyProblemEmbedded,
   SessionPlaylistMissingSpotifyTracksProblem,
+  SessionRunFailedProblem,
   SessionRunInProgressProblem,
+  SessionRunInterruptedProblem,
   SpotifyTrackNotFoundProblem,
   SpotifyTrackYearMissingProblem,
   ToolCallAlreadyResolvedProblem,
@@ -66,8 +70,8 @@ export const withAddSpotifyTrackErrors = forOperation<AddSpotifyTrackProblem>(is
 export type AddTrackProblem = AuthenticationRequiredProblem | PlaylistTrackLimitExceededProblem | SessionAccessDeniedProblem | SessionNotFoundProblem;
 export const withAddTrackErrors = forOperation<AddTrackProblem>(isAuthenticationRequiredProblem, isPlaylistTrackLimitExceededProblem, isSessionAccessDeniedProblem, isSessionNotFoundProblem);
 
-export type CompleteOnboardingProblem = InvalidSessionPhaseTransitionProblem | NoCurrentAssistantMessageProblem | NoPendingToolCallSequenceProblem | PlaylistTrackLimitExceededProblemEmbedded | PlaylistTrackNotFoundProblemEmbedded | SessionAccessDeniedProblemEmbedded | SessionNotFoundProblemEmbedded | SessionRunInProgressProblem | ToolCallAlreadyResolvedProblem | ToolCallNotFoundProblem;
-export const withCompleteOnboardingErrors = forOperation<CompleteOnboardingProblem>(isInvalidSessionPhaseTransitionProblem, isNoCurrentAssistantMessageProblem, isNoPendingToolCallSequenceProblem, isPlaylistTrackLimitExceededProblemEmbedded, isPlaylistTrackNotFoundProblemEmbedded, isSessionAccessDeniedProblemEmbedded, isSessionNotFoundProblemEmbedded, isSessionRunInProgressProblem, isToolCallAlreadyResolvedProblem, isToolCallNotFoundProblem);
+export type CompleteOnboardingProblem = InvalidSessionPhaseTransitionProblem | NoCurrentAssistantMessageProblem | NoPendingToolCallSequenceProblem | PlaylistTrackLimitExceededProblemEmbedded | PlaylistTrackNotFoundProblemEmbedded | SessionAccessDeniedProblemEmbedded | SessionNotFoundProblemEmbedded | SessionRunFailedProblem | SessionRunInProgressProblem | SessionRunInterruptedProblem | ToolCallAlreadyResolvedProblem | ToolCallNotFoundProblem;
+export const withCompleteOnboardingErrors = forOperation<CompleteOnboardingProblem>(isInvalidSessionPhaseTransitionProblem, isNoCurrentAssistantMessageProblem, isNoPendingToolCallSequenceProblem, isPlaylistTrackLimitExceededProblemEmbedded, isPlaylistTrackNotFoundProblemEmbedded, isSessionAccessDeniedProblemEmbedded, isSessionNotFoundProblemEmbedded, isSessionRunFailedProblem, isSessionRunInProgressProblem, isSessionRunInterruptedProblem, isToolCallAlreadyResolvedProblem, isToolCallNotFoundProblem);
 
 export type CreateProblem = AuthenticationRequiredProblem;
 export const withCreateErrors = forOperation<CreateProblem>(isAuthenticationRequiredProblem);
@@ -80,6 +84,9 @@ export const withExportPdfErrors = forOperation<ExportPdfProblem>(isAuthenticati
 
 export type ExportSpotifyProblem = SessionAccessDeniedProblemEmbedded | SessionExportRequiresSpotifyConnectionProblem | SessionNotFoundProblemEmbedded | SessionPlaylistEmptyProblemEmbedded | SessionPlaylistMissingSpotifyTracksProblem;
 export const withExportSpotifyErrors = forOperation<ExportSpotifyProblem>(isSessionAccessDeniedProblemEmbedded, isSessionExportRequiresSpotifyConnectionProblem, isSessionNotFoundProblemEmbedded, isSessionPlaylistEmptyProblemEmbedded, isSessionPlaylistMissingSpotifyTracksProblem);
+
+export type GetActiveRunProblem = AuthenticationRequiredProblem | SessionAccessDeniedProblem | SessionNotFoundProblem;
+export const withGetActiveRunErrors = forOperation<GetActiveRunProblem>(isAuthenticationRequiredProblem, isSessionAccessDeniedProblem, isSessionNotFoundProblem);
 
 export type GetEntryKindSchemaProblem = AuthenticationRequiredProblem;
 export const withGetEntryKindSchemaErrors = forOperation<GetEntryKindSchemaProblem>(isAuthenticationRequiredProblem);
@@ -102,8 +109,8 @@ export const withRestoreCurationEventErrors = forOperation<RestoreCurationEventP
 export type ResumeRunProblem = SessionAccessDeniedProblemEmbedded | SessionNotFoundProblemEmbedded;
 export const withResumeRunErrors = forOperation<ResumeRunProblem>(isSessionAccessDeniedProblemEmbedded, isSessionNotFoundProblemEmbedded);
 
-export type SendMessageProblem = InvalidImageAttachmentProblemEmbedded | NoCurrentAssistantMessageProblem | NoPendingToolCallSequenceProblem | PendingToolCallsProblem | PlaylistTrackLimitExceededProblemEmbedded | PlaylistTrackNotFoundProblemEmbedded | SessionAccessDeniedProblemEmbedded | SessionNotFoundProblemEmbedded | SessionRunInProgressProblem | ToolCallAlreadyResolvedProblem | ToolCallNotFoundProblem;
-export const withSendMessageErrors = forOperation<SendMessageProblem>(isInvalidImageAttachmentProblemEmbedded, isNoCurrentAssistantMessageProblem, isNoPendingToolCallSequenceProblem, isPendingToolCallsProblem, isPlaylistTrackLimitExceededProblemEmbedded, isPlaylistTrackNotFoundProblemEmbedded, isSessionAccessDeniedProblemEmbedded, isSessionNotFoundProblemEmbedded, isSessionRunInProgressProblem, isToolCallAlreadyResolvedProblem, isToolCallNotFoundProblem);
+export type SendMessageProblem = InvalidImageAttachmentProblemEmbedded | NoCurrentAssistantMessageProblem | NoPendingToolCallSequenceProblem | PendingToolCallsProblem | PlaylistTrackLimitExceededProblemEmbedded | PlaylistTrackNotFoundProblemEmbedded | SessionAccessDeniedProblemEmbedded | SessionNotFoundProblemEmbedded | SessionRunFailedProblem | SessionRunInProgressProblem | SessionRunInterruptedProblem | ToolCallAlreadyResolvedProblem | ToolCallNotFoundProblem;
+export const withSendMessageErrors = forOperation<SendMessageProblem>(isInvalidImageAttachmentProblemEmbedded, isNoCurrentAssistantMessageProblem, isNoPendingToolCallSequenceProblem, isPendingToolCallsProblem, isPlaylistTrackLimitExceededProblemEmbedded, isPlaylistTrackNotFoundProblemEmbedded, isSessionAccessDeniedProblemEmbedded, isSessionNotFoundProblemEmbedded, isSessionRunFailedProblem, isSessionRunInProgressProblem, isSessionRunInterruptedProblem, isToolCallAlreadyResolvedProblem, isToolCallNotFoundProblem);
 
 export type StarProblem = AuthenticationRequiredProblem | SessionAccessDeniedProblem | SessionNotFoundProblem;
 export const withStarErrors = forOperation<StarProblem>(isAuthenticationRequiredProblem, isSessionAccessDeniedProblem, isSessionNotFoundProblem);
@@ -119,3 +126,6 @@ export const withUnstarErrors = forOperation<UnstarProblem>(isAuthenticationRequ
 
 export type UpdateProblem = AuthenticationRequiredProblem | SessionAccessDeniedProblem | SessionNotFoundProblem;
 export const withUpdateErrors = forOperation<UpdateProblem>(isAuthenticationRequiredProblem, isSessionAccessDeniedProblem, isSessionNotFoundProblem);
+
+export type WatchRunProblem = NoCurrentAssistantMessageProblem | NoPendingToolCallSequenceProblem | PlaylistTrackLimitExceededProblemEmbedded | PlaylistTrackNotFoundProblemEmbedded | SessionAccessDeniedProblemEmbedded | SessionNotFoundProblemEmbedded | SessionRunFailedProblem | SessionRunInterruptedProblem | ToolCallAlreadyResolvedProblem | ToolCallNotFoundProblem;
+export const withWatchRunErrors = forOperation<WatchRunProblem>(isNoCurrentAssistantMessageProblem, isNoPendingToolCallSequenceProblem, isPlaylistTrackLimitExceededProblemEmbedded, isPlaylistTrackNotFoundProblemEmbedded, isSessionAccessDeniedProblemEmbedded, isSessionNotFoundProblemEmbedded, isSessionRunFailedProblem, isSessionRunInterruptedProblem, isToolCallAlreadyResolvedProblem, isToolCallNotFoundProblem);

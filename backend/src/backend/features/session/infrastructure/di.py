@@ -1,20 +1,29 @@
 from dishka import Provider, Scope, provide
 
 from backend.features.session.application import (
-    ActiveRuns,
+    AbandonedRuns,
     AddSpotifyTrack,
     Conversation,
+    ExecuteRun,
     ExportPlaylistPdf,
     MessageAttachmentStore,
     PlaylistDeckGenerator,
     PlaylistMetadataGenerator,
     ResolveImageUrls,
+    RunFeed,
+    RunInbox,
     Runner,
+    RunQueue,
+    RunQueued,
+    RunSignal,
+    RunWorkerOptions,
     Sessions,
     SpotifyExport,
     StashImage,
     SummaryQuery,
     TitleGenerator,
+    Turn,
+    Turns,
 )
 from backend.features.session.domain import SessionRepository
 from backend.features.session.infrastructure.agent_io.input import BuildAgentInput
@@ -30,12 +39,24 @@ from backend.features.session.infrastructure.metadata import (
 )
 from backend.features.session.infrastructure.repository import SqlSessionRepository
 from backend.features.session.infrastructure.runner import AgentRunner
+from backend.features.session.infrastructure.runs.queue import SqlRunQueue
+from backend.features.session.infrastructure.runs.streams import (
+    StreamRunFeed,
+    StreamRunInbox,
+    StreamRunSignal,
+)
+from backend.features.session.infrastructure.settings import (
+    AgentWorkspaceSettings,
+    RunWorkerSettings,
+)
 from backend.features.session.infrastructure.summary import (
     SqlSummaryQuery,
 )
 from backend.features.session.infrastructure.titles import (
     LLMTitleGenerator,
 )
+from backend.features.session.infrastructure.workspaces import AgentWorkspaces
+from backend.shared.storage import ObjectStorage
 from deck_pdf import SPOTIFY_COVER_HOSTS, DeckRenderer, HttpCoverArtLoader
 
 
@@ -70,10 +91,32 @@ class SessionProvider(Provider):
     )
     spotify_export = provide(SpotifyExport, scope=Scope.REQUEST)
     session_runner = provide(AgentRunner, provides=Runner, scope=Scope.APP)
+    run_queue = provide(SqlRunQueue, provides=RunQueue, scope=Scope.REQUEST)
+    run_feed = provide(StreamRunFeed, provides=RunFeed, scope=Scope.APP)
+    run_inbox = provide(StreamRunInbox, provides=RunInbox, scope=Scope.APP)
+    run_signal = provide(StreamRunSignal, provides=RunSignal, scope=Scope.APP)
+    turns = provide(Turns, scope=Scope.APP)
+    turn = provide(Turn, scope=Scope.APP)
+    execute_run = provide(ExecuteRun, scope=Scope.APP)
+    abandoned_runs = provide(AbandonedRuns, scope=Scope.REQUEST)
 
     @provide(scope=Scope.APP)
-    def provide_active_runs(self) -> ActiveRuns:
-        return ActiveRuns()
+    def provide_agent_workspaces(self, storage: ObjectStorage) -> AgentWorkspaces:
+        image = AgentWorkspaceSettings().agent_sandbox_image
+        return AgentWorkspaces(storage, image or None)
+
+    @provide(scope=Scope.APP)
+    def provide_run_queued(self) -> RunQueued:
+        return RunQueued()
+
+    @provide(scope=Scope.APP)
+    def provide_run_worker_options(self) -> RunWorkerOptions:
+        settings = RunWorkerSettings()
+        return RunWorkerOptions(
+            concurrency=settings.run_worker_concurrency,
+            grace_seconds=settings.run_worker_grace_seconds,
+            lease_seconds=settings.run_worker_lease_seconds,
+        )
 
     @provide(scope=Scope.APP)
     def provide_playlist_deck_generator(self) -> PlaylistDeckGenerator:

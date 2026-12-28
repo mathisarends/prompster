@@ -29,6 +29,7 @@ dependencies = [
     "python-multipart>=0.0.20",
     "fastapi-canon[postgres,server,settings]==0.52.0",
     "pyyaml>=6.0.3",
+    "redis>=6",
 ]
 
 [build-system]

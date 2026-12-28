@@ -62,6 +62,7 @@ export type {
   UserMessageEntryResponse,
 } from "../session/events.ts";
 export type {
+  ActiveRunResponse,
   AddPlaylistTrackRequest,
   AddSpotifyPlaylistTrackRequest,
   ArtistReferenceResponse,
@@ -96,7 +97,9 @@ export type {
   SessionPlaylistEmptyProblemEmbedded,
   SessionPlaylistMissingSpotifyTracksProblem,
   SessionResponse,
+  SessionRunFailedProblem,
   SessionRunInProgressProblem,
+  SessionRunInterruptedProblem,
   SessionRunParams,
   SessionSummaryListResponse,
   SessionSummaryResponse,
@@ -110,6 +113,7 @@ export type {
   UserCurationEventId,
   UserCurationEventMissingTrackYearProblem,
   UserCurationEventNotFoundProblem,
+  WatchRunParams,
 } from "../session/models.ts";
 export type {
   SpotifyAccessTokenResponse,

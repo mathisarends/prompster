@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-The default setup runs the backend, PostgreSQL, and SeaweedFS (S3-compatible object storage) in Docker. Vite runs separately on the host. Commands below are run from the repository root; on Windows, use Git Bash for the Bash scripts and `cp` examples, or `Copy-Item .env.example .env` in PowerShell.
+The default setup runs the backend, the agent worker, PostgreSQL, Redis, and SeaweedFS (S3-compatible object storage) in Docker. Vite runs separately on the host. Commands below are run from the repository root; on Windows, use Git Bash for the Bash scripts and `cp` examples, or `Copy-Item .env.example .env` in PowerShell.
 
 ## Configure the environment
 
@@ -46,7 +46,7 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-Compose creates the storage bucket and runs migrations before starting the API. Open [http://127.0.0.1:5173](http://127.0.0.1:5173).
+Compose creates the storage bucket and runs migrations before starting the API and the worker. The API queues each agent turn and the `worker` service runs it; it does not reload, so run `docker compose restart worker` after changing backend or agent code. Open [http://127.0.0.1:5173](http://127.0.0.1:5173).
 
 Vite proxies HTTP and WebSocket requests under `/api` to `http://127.0.0.1:8000`. OAuth popups use the backend origin on port 8000. For separate origins, set `VITE_API_BASE_URL` and `VITE_OAUTH_BASE_URL` in `frontend/.env.local`; see [`frontend/.env.example`](../frontend/.env.example). Set `FRONTEND_BASE_URL` for the backend too if you change the frontend origin, and update your OAuth callbacks to match.
 
@@ -54,11 +54,15 @@ To inspect startup problems or stop the stack:
 
 ```bash
 docker compose ps -a
-docker compose logs --tail=100 backend migrate
+docker compose logs --tail=100 backend worker migrate
 docker compose down
 ```
 
 `docker compose down` keeps the named database and storage volumes.
+
+## Agent sandbox
+
+Set `AGENT_SANDBOX_IMAGE` (for example `python:3.14-slim`, pulled beforehand) to give the agent an isolated workspace with shell and file tools. The worker starts one container per turn, so it needs the Docker CLI and engine: run it on the host with `uv run --package backend fastapi-canon worker runner`. The Compose worker has no Docker access.
 
 ## Codex authentication
 
@@ -119,6 +123,7 @@ Model definitions and defaults live in [`backend/src/backend/features/llm/models
 | Sign-in returns to the landing page | Frontend hostname, callback hostname, and registered redirect URI must agree. |
 | Spotify settings fail validation | Replace all `SPOTIFY_*` placeholders and generate a valid Fernet key. |
 | Agent requests fail with missing credentials | Check the selected model's provider and its credentials. Default background tasks use OpenAI. |
+| A message gets no answer | The `worker` service runs the turn; check that it is up and read its logs. A turn whose worker stopped ends as interrupted within about a minute. |
 | Codex works locally but not in Docker | Use `scripts/start_codex.sh`; confirm the selected directory contains a readable `auth.json`. |
 | Spotify playback is unavailable | In-browser playback requires a connected Spotify Premium account. |
 | Backend does not start after a schema change | Inspect the `migrate` service logs and follow the [migration guide](migration.md). |

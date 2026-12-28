@@ -29,6 +29,7 @@ from backend.features.session.infrastructure.agent_io.events import (
 )
 from backend.features.session.infrastructure.agent_io.input import BuildAgentInput
 from backend.features.session.infrastructure.checkpoints import AgentCheckpoints
+from backend.features.session.infrastructure.workspaces import AgentWorkspaces
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +43,7 @@ class AgentRunner(Runner):
         input_builder: BuildAgentInput,
         checkpoints: Scoped[AgentCheckpoints],
         llm_registry: LLMRegistry,
+        workspaces: AgentWorkspaces,
     ) -> None:
         self._llm = llm
         self._chat_models = chat_models
@@ -49,6 +51,7 @@ class AgentRunner(Runner):
         self._input_builder = input_builder
         self._checkpoints = checkpoints
         self._llm_registry = llm_registry
+        self._workspaces = workspaces
 
     async def run(
         self,
@@ -95,6 +98,7 @@ class AgentRunner(Runner):
             async with self._checkpoints.open() as checkpoints:
                 await checkpoints.save(session.id, commit)
 
+        workspace = await self._workspaces.of(session)
         return Agent(
             llm,
             phase=AgentPhase(session.phase),
@@ -106,6 +110,7 @@ class AgentRunner(Runner):
             on_commit=save,
             session_id=str(session.id),
             fallback_transcript=fallback_transcript,
+            workspace=workspace,
         )
 
 
