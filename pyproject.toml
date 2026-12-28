@@ -12,6 +12,11 @@ members = [
     "libs/deck_pdf",
 ]
 
+[tool.uv]
+# fastapi-canon[codegen] 0.51.0 pins ruff==0.17.4 to format Python SDKs. This project
+# generates only TypeScript, so the workspace keeps the Ruff version of its own checks.
+override-dependencies = ["ruff==0.17.8"]
+
 [dependency-groups]
 dev = [
     "ruff==0.17.8",

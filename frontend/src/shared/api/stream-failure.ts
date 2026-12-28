@@ -1,4 +1,4 @@
-import { ApiError, ProblemError } from "@api/api";
+import { ApiError, ProblemError } from "@api/client/src";
 
 /**
  * Declared problems keep their message, and `errorMessage` explains a session that could

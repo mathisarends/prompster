@@ -68,10 +68,7 @@ SQL
 echo "[4/5] Removing stale migrate container (if present)..."
 compose rm -sf migrate >/dev/null 2>&1 || true
 
-echo "[5/5] Running alembic migrations..."
-compose run --rm --no-deps \
-  -v "${ROOT_DIR}/backend/src:/app/backend/src" \
-  -v "${ROOT_DIR}/backend/migrations:/app/backend/migrations" \
-  migrate alembic -c /app/backend/alembic.ini upgrade head
+echo "[5/5] Running and checking the migrations..."
+compose run --rm --build --no-deps migrate
 
 echo "Done. Database migration completed."

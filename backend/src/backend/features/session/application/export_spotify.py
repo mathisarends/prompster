@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from fastapi_canon import Scoped, ServiceScope
+from fastapi_canon import Scoped
 
 from backend.features.oauth_connections.application import (
     GetSpotifyAccessToken,
@@ -51,8 +51,8 @@ class SpotifyExportPlan:
 class SpotifyExport:
     def __init__(
         self,
-        sessions: ServiceScope[SessionRepository],
-        users: ServiceScope[UserRepository],
+        sessions: Scoped[SessionRepository],
+        users: Scoped[UserRepository],
         metadata_generator: PlaylistMetadataGenerator,
         spotify_playlist_creator: SpotifyPlaylistCreator,
         get_spotify_access_token: Scoped[GetSpotifyAccessToken],
@@ -73,7 +73,7 @@ class SpotifyExport:
         self, *, session_id: UUID, user_id: UUID
     ) -> SpotifyExportPlan:
         await self._require_spotify_connection(user_id=user_id)
-        async with self._sessions() as sessions:
+        async with self._sessions.open() as sessions:
             session = await get_authorized_session(
                 sessions, session_id=session_id, user_id=user_id
             )
@@ -138,14 +138,14 @@ class SpotifyExport:
     async def _remember_spotify_playlist(
         self, *, session_id: UUID, playlist_id: str
     ) -> None:
-        async with self._sessions() as sessions:
+        async with self._sessions.open() as sessions:
             session = await sessions.get_by_id(session_id=session_id)
             if session.playlist is not None:
                 session.playlist.spotify_playlist_id = playlist_id
                 await sessions.save(session=session)
 
     async def _require_spotify_connection(self, *, user_id: UUID) -> None:
-        async with self._users() as users:
+        async with self._users.open() as users:
             user = await users.get_by_id(user_id=user_id)
         if user is None or not user.spotify.connected:
             raise SpotifyConnectionRequiredError(
@@ -154,9 +154,8 @@ class SpotifyExport:
 
     async def _require_spotify_access_token(self, *, user_id: UUID) -> str:
         try:
-            token = await self._get_spotify_access_token(
-                user_id=user_id,
-            )
+            async with self._get_spotify_access_token.open() as get_access_token:
+                token = await get_access_token(user_id=user_id)
         except (
             SpotifyConnectionNotFoundError,
             SpotifyTokenRevokedError,

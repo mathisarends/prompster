@@ -1,6 +1,7 @@
 import { createMutationController, createQueryController } from "@tanstack/lit-query";
 import type { ReactiveControllerHost } from "lit";
-import { api, type SessionId } from "@api/api";
+import { api } from "@api/api";
+import type { SessionId } from "@api/client/src/session";
 import { sessionListKey, sessionListQuery } from "@api/queries";
 import { queryClient } from "@api/query-client";
 

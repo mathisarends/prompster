@@ -1,7 +1,7 @@
 import { localized, msg } from "@lit/localize";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import type { LlmOptionResponse } from "@api/api";
+import type { LlmOptionResponse } from "@api/client/src/llm";
 import { emit } from "@shared/events";
 import { modelProvider, providerIcon } from "@shared/ui/chat/model-provider";
 

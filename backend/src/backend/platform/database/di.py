@@ -1,10 +1,6 @@
-from pathlib import Path
-
-from fastapi_canon.integrations import AlembicMigrations, Database
+from fastapi_canon.integrations import Database
 
 from backend.platform.database.settings import DatabaseSettings
-
-_MIGRATIONS_DIRECTORY = Path(__file__).resolve().parents[4] / "migrations"
 
 
 def create_database(settings: DatabaseSettings) -> Database:
@@ -16,5 +12,4 @@ def create_database(settings: DatabaseSettings) -> Database:
             "pool_pre_ping": settings.db_pool_pre_ping,
             "pool_recycle": settings.db_pool_recycle,
         },
-        migrations=AlembicMigrations(directory=_MIGRATIONS_DIRECTORY),
     )

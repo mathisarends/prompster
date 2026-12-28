@@ -1,5 +1,6 @@
 import { msg } from "@lit/localize";
-import { api, type SendMessageParams, type SessionId, type SessionStreamEvent } from "@api/api";
+import { api } from "@api/api";
+import type { SendMessageParams, SessionId, SessionStreamEvent } from "@api/client/src/session";
 import { streamFailure } from "@shared/api/stream-failure";
 
 export type SendMessageBody = Omit<SendMessageParams, "sessionId" | "modelId">;

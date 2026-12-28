@@ -1,8 +1,5 @@
 import { ApiError, createClient, type PrompsterClient } from "@api/client/src";
 
-export type * from "@api/client/src";
-export { ApiError, ProblemError, SessionId } from "@api/client/src";
-
 export function resolveApiBaseUrl(): string {
   return (
     import.meta.env?.VITE_API_BASE_URL?.replace(/\/+$/, "") ||

@@ -4,6 +4,7 @@
     "useDefineForClassFields": false,
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "rewriteRelativeImportExtensions": true,
     "paths": {
       "@/*": ["./src/*"],
       "@app/*": ["./src/app/*"],

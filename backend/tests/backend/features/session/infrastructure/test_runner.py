@@ -6,7 +6,7 @@ from typing import cast
 from uuid import UUID
 
 import pytest
-from doubles.scopes import FakeServiceScope
+from doubles.scopes import scoped
 from doubles.sessions import FakeMessageAttachmentStore, FakeSessionRepository
 from pydantic_ai.messages import ModelMessage, ModelRequest, UserPromptPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -35,10 +35,12 @@ from backend.features.session.application import (
 from backend.features.session.domain import (
     Phase,
     Session,
+    SessionRepository,
     UserCurationEvent,
     UserCurationEventType,
 )
 from backend.features.session.infrastructure.agent_io.input import BuildAgentInput
+from backend.features.session.infrastructure.checkpoints import AgentCheckpoints
 from backend.features.session.infrastructure.runner import AgentRunner
 
 _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)
@@ -99,7 +101,7 @@ class TestSendMessageConsumesCurationEvents:
         )
         repository = FakeSessionRepository(session)
         service = Conversation(
-            sessions=FakeServiceScope(repository),
+            sessions=scoped(SessionRepository, repository),
             runner=_EmptyRunner(),
             active_runs=ActiveRuns(),
             message_attachment_store=FakeMessageAttachmentStore(),
@@ -138,7 +140,7 @@ class TestSendMessageConsumesCurationEvents:
         )
         repository = FakeSessionRepository(session)
         service = Conversation(
-            sessions=FakeServiceScope(repository),
+            sessions=scoped(SessionRepository, repository),
             runner=_CancelledRunner(),
             active_runs=ActiveRuns(),
             message_attachment_store=FakeMessageAttachmentStore(),
@@ -158,7 +160,7 @@ class TestSendMessageConsumesCurationEvents:
         assert event.consumed is False
 
 
-class _MemoryCheckpointStore:
+class _MemoryCheckpoints:
     def __init__(self) -> None:
         self.checkpoint: AgentCheckpoint | None = None
 
@@ -196,7 +198,7 @@ def _replying_model(prompts: list[list[str]], reply: str) -> FunctionModel:
     return FunctionModel(stream_function=stream, model_name="scripted")
 
 
-def _runner(llm: FunctionModel, checkpoints: _MemoryCheckpointStore) -> AgentRunner:
+def _runner(llm: FunctionModel, checkpoints: _MemoryCheckpoints) -> AgentRunner:
     model = LLMModelInfo(
         id="scripted",
         provider_model="scripted",
@@ -207,8 +209,7 @@ def _runner(llm: FunctionModel, checkpoints: _MemoryCheckpointStore) -> AgentRun
         chat_models=cast(ChatModels, None),
         spotify=cast(SpotifyClient, SimpleNamespace(http=_SpotifyHttp())),
         input_builder=BuildAgentInput(FakeMessageAttachmentStore()),
-        load_checkpoint=checkpoints.load,
-        save_checkpoint=checkpoints.save,
+        checkpoints=scoped(AgentCheckpoints, checkpoints),
         llm_registry=LLMRegistry(
             LLMConfig(version=1, default_model_id="scripted", models=(model,))
         ),
@@ -232,7 +233,7 @@ async def _run(runner: AgentRunner, session: Session) -> list[object]:
 
 class TestAgentRunner:
     def test_next_run_continues_from_the_saved_checkpoint(self) -> None:
-        checkpoints = _MemoryCheckpointStore()
+        checkpoints = _MemoryCheckpoints()
         prompts: list[list[str]] = []
         session = Session.create(title="Deck", owner_id=UUID(int=20))
         session.add_user_message("Hallo")
@@ -262,7 +263,7 @@ class TestAgentRunner:
 async def _send_after_first_chunk(*commands: RunCommand) -> list[RunnerEvent]:
     session = Session.create(title="Deck", owner_id=UUID(int=21))
     session.add_user_message("Hallo")
-    runner = _runner(_endless_model(), _MemoryCheckpointStore())
+    runner = _runner(_endless_model(), _MemoryCheckpoints())
     run = ActiveRun(session.id)
     events: list[RunnerEvent] = []
     async with asyncio.timeout(5):

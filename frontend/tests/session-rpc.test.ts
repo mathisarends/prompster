@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import { ApiError, createApi, isSignedOut } from "../src/api/api.ts";
+import { createApi, isSignedOut } from "../src/api/api.ts";
+import { ApiError } from "../src/api/client/src/index.ts";
 
 type Request = { id: number; method: string };
 

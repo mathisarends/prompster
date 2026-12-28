@@ -1,19 +1,19 @@
-# Datenbank-Migrationen (Alembic über fastapi-canon)
+# Datenbank-Migrationen (Alembic)
 
 ## Setup
 
 - Die Datenbank ist eine `fastapi-canon`-Integration (`Database`), erstellt in
   `backend/src/backend/platform/database/di.py`. Die Features melden ihre
-  Tabellen über `Feature(tables=[...])` an; daraus setzt Canon die
-  Metadata für Autogenerate und Prüfungen zusammen.
+  Tabellen über `Feature(tables=[...])` an.
 - Migrationen liegen in `backend/migrations/versions`. `backend/migrations/env.py`
-  ruft nur `run_alembic_environment()` auf.
-- `fastapi-canon db` liest sein Ziel (`backend.main:app`) aus
-  `fastapi-canon.toml` im Projektverzeichnis und die Verbindung
+  öffnet dieselbe `Database` wie die App und vergleicht sie mit den Modellen aller
+  Features.
+- `backend/alembic.ini` konfiguriert Alembic. Die Verbindung kommt
   aus `DB_URI`. Außerhalb von Compose `DB_URI` selbst setzen, z. B.
   `postgresql://<user>:<passwort>@localhost:5432/prompster`.
-- Beim Start prüft die App, dass die Datenbank auf dem Stand der Revisionen ist,
-  und startet sonst nicht. Migrationen laufen deshalb immer vor dem Backend.
+- Die App prüft beim Start weder Revisionen noch Schema. Vor jedem Start
+  müssen deshalb `upgrade head` und `check` erfolgreich laufen. In Compose
+  übernimmt das der Service `migrate`, auf den das Backend wartet.
 
 ## Tabellen ohne Datenbankverbindung prüfen
 
@@ -45,19 +45,22 @@ Oder alles zusammen starten (backend wartet auf erfolgreiche Migration):
    `tables=[...]` des Features eintragen, dem sie gehört (`feature.py` des
    Features, z. B. `backend/src/backend/features/session/feature.py`).
 2. Revision erzeugen:
-   uv run --package backend fastapi-canon db revision --autogenerate -m "describe_change"
-   Soll eine Tabelle entfallen, nach Prüfung für jede solche Tabelle
-   `--allow-drop-table <tabellenname>` an den Befehl anhängen.
+   uv run --package backend alembic -c backend/alembic.ini revision --autogenerate -m "describe_change"
+   Würde sie Tabellen oder Spalten löschen, bricht der Befehl ab und nennt sie.
+   Nur wenn der Datenverlust gewollt ist, vor `revision` freigeben:
+   `-x allow-drop=<tabelle>,<tabelle>.<spalte>`.
 3. Generierte Datei prüfen/aufräumen. Die Revisions-ID im bisherigen Schema
    (`0041_describe_change`) im Dateinamen, in `revision` und `down_revision`
    nachziehen.
 4. Migration anwenden:
-   uv run --package backend fastapi-canon db upgrade head
+   uv run --package backend alembic -c backend/alembic.ini upgrade head
 
 ## Recovery bei Fehlern
 
 - Der Compose-Service migrate hat einen Retry-Loop (20 Versuche, 3s Abstand).
 - Bei temporären DB-Problemen startet er automatisch erneut (restart: on-failure).
+- Scheitert danach `check`, weichen Schema und Modelle ab. Das Log nennt die
+  Unterschiede; eine neue Revision gleicht sie an.
 - Nach Fix erneut ausführen:
   docker compose up --build migrate
 
@@ -68,8 +71,10 @@ Häufiger Fehler:
 
 ## Nützliche Befehle
 
-Alle mit dem Präfix `uv run --package backend fastapi-canon db`:
+Alle mit dem Präfix `uv run --package backend alembic -c backend/alembic.ini`,
+im Container genügt `alembic`:
 
 - Auf letzte Version: `upgrade head`
 - Auf eine bestimmte Revision zurück: `downgrade <revision>`
 - Stand und Drift prüfen (Revisionen aktuell, Modelle = Schema): `check`
+- Aktuelle Revision anzeigen: `current`

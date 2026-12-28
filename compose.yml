@@ -59,7 +59,7 @@ services:
       - -c
       - |
         attempts=0
-        until fastapi-canon db upgrade head; do
+        until alembic upgrade head; do
           attempts=$$((attempts + 1))
           if [ "$$attempts" -ge 20 ]; then
             echo "Migration failed after $$attempts attempts."
@@ -68,6 +68,7 @@ services:
           echo "Migration attempt $$attempts failed. Retrying in 3s..."
           sleep 3
         done
+        alembic check
 
   postgres:
     image: postgres:16-alpine

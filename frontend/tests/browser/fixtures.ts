@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { LlmOptionResponse } from "../../src/api/api";
+import type { LlmOptionResponse } from "../../src/api/client/src/llm";
 import { mockSessionRpc, type MethodCall, type StreamReply } from "./session-rpc-mock";
 
 // Representative entries from the backend registry, including its actual default.

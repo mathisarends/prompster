@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from uuid import UUID
 
-from fastapi_canon import ServiceScope
+from fastapi_canon import Scoped
 
 from backend.features.session.application.access import get_authorized_session
 from backend.features.session.application.attachments import (
@@ -117,7 +117,7 @@ class _AgentRunState:
 class Conversation:
     def __init__(
         self,
-        sessions: ServiceScope[SessionRepository],
+        sessions: Scoped[SessionRepository],
         runner: Runner,
         active_runs: ActiveRuns,
         message_attachment_store: MessageAttachmentStore,
@@ -178,7 +178,7 @@ class Conversation:
         answer: str | None = None,
         answers: list[str] | None = None,
     ) -> Session:
-        async with self._sessions() as repository:
+        async with self._sessions.open() as repository:
             session = await get_authorized_session(
                 repository, session_id=session_id, user_id=user_id
             )
@@ -228,13 +228,13 @@ class Conversation:
         await self._load_session(session_id=session_id, user_id=user_id)
 
     async def _load_session(self, *, session_id: UUID, user_id: UUID) -> Session:
-        async with self._sessions() as repository:
+        async with self._sessions.open() as repository:
             return await get_authorized_session(
                 repository, session_id=session_id, user_id=user_id
             )
 
     async def _save_turn(self, *, session: Session, deck_before: str | None) -> None:
-        async with self._sessions() as repository:
+        async with self._sessions.open() as repository:
             stored = await repository.get_by_id(session_id=session.id)
             session.adopt_edits_made_during_turn(stored, deck_before=deck_before)
             await repository.save(session=session)

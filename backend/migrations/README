@@ -1,2 +1,2 @@
-Alembic revisions for the backend. Run them with `fastapi-canon db`;
+Alembic revisions for the backend. Run them with Alembic and backend/alembic.ini;
 see docs/migration.md.

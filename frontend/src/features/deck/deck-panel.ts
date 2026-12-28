@@ -7,10 +7,10 @@ import { repeat } from "lit/directives/repeat.js";
 import type {
   SessionId,
   SessionStreamEvent,
-  SpotifyTrackResponse,
   UserCurationEventResponse,
-  UserMeResponse,
-} from "@api/api";
+} from "@api/client/src/session";
+import type { SpotifyTrackResponse } from "@api/client/src/spotify";
+import type { UserMeResponse } from "@api/client/src/users";
 import type { ChatPlaylist } from "@features/chat/state/chat-reducer";
 import type { Feed } from "@shared/feed";
 import { pageStyles } from "@shared/styles/page";
