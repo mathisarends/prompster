@@ -1,18 +1,8 @@
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
-
-from fastapi_canon import ServiceScope
+from dishka import Provider, Scope, make_async_container
+from fastapi_canon import Scoped
 
 
-class FakeServiceScope[ServiceT](ServiceScope[ServiceT]):
-    def __init__(self, service: ServiceT) -> None:
-        self._fake = service
-        self.is_open = False
-
-    @asynccontextmanager
-    async def __call__(self) -> AsyncGenerator[ServiceT]:
-        self.is_open = True
-        try:
-            yield self._fake
-        finally:
-            self.is_open = False
+def scoped[ServiceT](provides: type[ServiceT], service: ServiceT) -> Scoped[ServiceT]:
+    provider = Provider(scope=Scope.REQUEST)
+    provider.provide(lambda: service, provides=provides)
+    return Scoped(make_async_container(provider), provides)

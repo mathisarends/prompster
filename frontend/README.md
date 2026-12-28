@@ -75,6 +75,9 @@ npm run api:check           # dasselbe ohne zu schreiben, meldet Abweichungen
 Body, `undefined` für leere Antworten und einen `Blob` für PDFs. Fehler erben von
 `ApiError` und tragen HTTP-Status und Problem-Details.
 
+Der Client ist nach Features aufgeteilt. Typen und IDs kommen aus ihrem Feature,
+z. B. `@api/client/src/session`, Fehlerklassen aus `@api/client/src`.
+
 Gleichzeitige 401-Antworten teilen sich genau einen Refresh; Anfragen, die währenddessen
 starten, warten auf das neue Cookie. Lehnt der Server den Refresh ab, trägt der Fehler
 `renewal === "rejected"`. Nur dann gilt der Nutzer als abgemeldet (`isSignedOut`), nicht bei

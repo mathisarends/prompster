@@ -11,7 +11,7 @@ import type {
   ToolCallSequenceEntryResponse,
   UserCurationEventResponse,
   UserMessageEntryResponse,
-} from "@api/api";
+} from "@api/client/src/session";
 import type { ChatAttachment } from "@/features/chat/components/attachments/attachment-types";
 import type { ToolCallItem, ToolCallRetry, ToolCallStatus } from "@/features/chat/types";
 

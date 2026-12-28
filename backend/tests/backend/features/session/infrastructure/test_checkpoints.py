@@ -9,10 +9,7 @@ from sqlalchemy import Column, MetaData, Table, Uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from agent import AgentCheckpoint, AgentCommit
-from backend.features.session.infrastructure.checkpoints import (
-    LoadAgentCheckpoint,
-    SaveAgentCheckpoint,
-)
+from backend.features.session.infrastructure.checkpoints import AgentCheckpoints
 from backend.features.session.infrastructure.di import CheckpointProvider
 from backend.features.session.infrastructure.orm import AgentCheckpointRow
 
@@ -38,27 +35,31 @@ async def test_checkpoint_survives_stream_rollback_and_execution_only_updates() 
             db = await request.get(AsyncSession)
             await db.execute(sessions.insert().values(id=session_id))
 
-        load = await container.get(Scoped[LoadAgentCheckpoint])
-        save = await container.get(Scoped[SaveAgentCheckpoint])
-        assert await load(session_id) is None
+        scoped = await container.get(Scoped[AgentCheckpoints])
+        async with scoped.open() as checkpoints:
+            assert await checkpoints.load(session_id) is None
 
         with pytest.raises(asyncio.CancelledError):
             async with container() as stream:
                 db = await stream.get(AsyncSession)
                 await db.execute(sessions.insert().values(id=UUID(int=2)))
-                await save(
-                    session_id,
-                    AgentCommit(state={"step": 1}, execution={"messages": []}),
-                )
+                async with scoped.open() as checkpoints:
+                    await checkpoints.save(
+                        session_id,
+                        AgentCommit(state={"step": 1}, execution={"messages": []}),
+                    )
                 raise asyncio.CancelledError
 
         async with container() as request:
             db = await request.get(AsyncSession)
             assert (await db.scalars(sessions.select())).all() == [session_id]
-        assert await load(session_id) == AgentCheckpoint(
-            state={"step": 1}, execution={"messages": []}
-        )
-        await save(session_id, AgentCommit(execution={"messages": [1]}))
-        assert await load(session_id) == AgentCheckpoint(
-            state={"step": 1}, execution={"messages": [1]}
-        )
+        async with scoped.open() as checkpoints:
+            assert await checkpoints.load(session_id) == AgentCheckpoint(
+                state={"step": 1}, execution={"messages": []}
+            )
+        async with scoped.open() as checkpoints:
+            await checkpoints.save(session_id, AgentCommit(execution={"messages": [1]}))
+        async with scoped.open() as checkpoints:
+            assert await checkpoints.load(session_id) == AgentCheckpoint(
+                state={"step": 1}, execution={"messages": [1]}
+            )

@@ -1,6 +1,7 @@
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import { ApiError, createApi, isSignedOut } from "../src/api/api.ts";
+import { createApi, isSignedOut } from "../src/api/api.ts";
+import { ApiError } from "../src/api/client/src/index.ts";
 import { createClient } from "../src/api/client/src/index.ts";
 
 type Answer = (path: string, options: RequestInit) => Response | Promise<Response>;

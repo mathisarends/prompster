@@ -1,4 +1,4 @@
-import { SessionId } from "@api/api";
+import { SessionId } from "@api/client/src/session";
 
 export const routes = {
   landing: "/",

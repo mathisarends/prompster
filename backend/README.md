@@ -163,8 +163,8 @@ released. Errors shared by all operations are declared once on the namespaced ro
 On the router that owns the socket, `raises=` would also promise them for the handshake.
 
 A stream holds no database connection while the model or Spotify works.
-`Conversation` and `SpotifyExport` open a `ServiceScope[SessionRepository]` to load and
-another to save. A turn claims the session before it loads it, so it never starts from
+`Conversation` and `SpotifyExport` load in one `Scoped[SessionRepository].open()` block
+and save in another. Each block is one transaction. A turn claims the session before it loads it, so it never starts from
 a stale copy.
 
 A turn is stored once, at its end, so a failed or cancelled turn leaves the session
@@ -175,9 +175,9 @@ Agent streams also declare missing tracks and playlist limits. A playlist that
 already exceeds the limit in storage indicates invalid persisted data. Only a
 change that would exceed the limit produces a public track limit conflict.
 
-The app-scoped agent runner receives `Scoped[LoadAgentCheckpoint]` and
-`Scoped[SaveAgentCheckpoint]`. Canon opens a short transaction per call, so
-a completed checkpoint survives cancellation of the surrounding stream.
+The app-scoped agent runner receives `Scoped[AgentCheckpoints]` and opens it for
+each load and save, so a completed checkpoint survives cancellation of the
+surrounding stream.
 Set `TEST_POSTGRES_URI` to run the checkpoint integration test locally.
 Canon creates and removes a separate schema in that test database.
 
@@ -219,7 +219,8 @@ The compiler then rejects a mix-up in the client.
 
 ### platform
 
-- **Database** — async PostgreSQL via `asyncpg` + SQLModel ORM + Alembic migrations.
+- **Database** — async PostgreSQL via `asyncpg` + SQLModel ORM + Alembic
+  [migrations](../docs/migration.md), which must run before the app starts.
   Deployments and Compose set `DB_URI`; Canon selects `asyncpg` for a plain
   `postgresql://` URI. The local default lets tests and codegen import the app
   without configuration.

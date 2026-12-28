@@ -35,10 +35,12 @@ COPY libs/agent/src ./libs/agent/src
 COPY libs/deck_pdf/src ./libs/deck_pdf/src
 COPY backend/src ./backend/src
 COPY backend/pyproject.toml ./backend/pyproject.toml
+COPY backend/alembic.ini ./backend/alembic.ini
 COPY backend/migrations ./backend/migrations
 COPY fastapi-canon.toml ./
 
 ENV PYTHONPATH=/app/backend/src \
+    ALEMBIC_CONFIG=/app/backend/alembic.ini \
     PATH="/app/.venv/bin:$PATH" \
     RELOAD=false
 

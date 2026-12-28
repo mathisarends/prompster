@@ -1,12 +1,12 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
-import {
-  api,
-  type PlaylistTrackId,
-  type SessionId,
-  type SpotifyPlaylistExportResponse,
-  type SpotifyTrackResponse,
-  type UserCurationEventId,
-} from "@api/api";
+import { api } from "@api/api";
+import type {
+  PlaylistTrackId,
+  SessionId,
+  SpotifyPlaylistExportResponse,
+  UserCurationEventId,
+} from "@api/client/src/session";
+import type { SpotifyTrackResponse } from "@api/client/src/spotify";
 import { streamSpotifyExport } from "./api/spotify-export-stream";
 import { emit, errorMessage } from "@shared/events";
 

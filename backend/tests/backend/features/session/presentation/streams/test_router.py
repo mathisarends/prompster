@@ -7,7 +7,7 @@ from uuid import UUID
 
 import pytest
 from dishka import Provider, Scope, provide
-from doubles.scopes import FakeServiceScope
+from doubles.scopes import scoped
 from fastapi import FastAPI
 from fastapi_canon import Composition, Feature
 from fastapi_canon.testing import WebSocketTestClient, running
@@ -313,7 +313,7 @@ def test_cancelling_the_stream_closes_runner_and_awaits_title_task() -> None:
     app = _app(
         _conversation(
             lambda: Conversation(
-                sessions=FakeServiceScope(repository),
+                sessions=scoped(SessionRepository, repository),
                 runner=runner,
                 active_runs=ActiveRuns(),
                 message_attachment_store=Mock(spec=MessageAttachmentStore),
@@ -507,7 +507,7 @@ def test_stop_run_reaches_the_turn_streaming_on_the_same_socket() -> None:
     app = _app(
         _conversation(
             lambda: Conversation(
-                sessions=FakeServiceScope(repository),
+                sessions=scoped(SessionRepository, repository),
                 runner=runner,
                 active_runs=active_runs,
                 message_attachment_store=Mock(spec=MessageAttachmentStore),

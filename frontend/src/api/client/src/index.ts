@@ -1,55 +1,17 @@
-export { createClient, type PrompsterClient } from "./client.js";
+export { createClient, type PrompsterClient } from "./client.ts";
 export type {
   ClientOptions,
   WebSocketOptions,
   WebSocketAdapter,
   WebSocketConnectOptions,
-} from "./context.js";
+} from "./context.ts";
 export type {
   ClientAuth,
   AuthContext,
   AuthCredentials,
-} from "./runtime/auth.js";
-export * from "./models.js";
-export { problemFrom } from "./problems.js";
-export type {
-  ProblemByCode,
-  AuthGoogleLoginProblem,
-  AuthLogoutProblem,
-  AuthRefreshProblem,
-  AuthSpotifyLoginProblem,
-  ImageAttachmentsUploadProblem,
-  LlmListOptionsProblem,
-  SessionAddSpotifyTrackProblem,
-  SessionAddTrackProblem,
-  SessionCompleteOnboardingProblem,
-  SessionCreateProblem,
-  SessionDeleteProblem,
-  SessionExportPdfProblem,
-  SessionExportSpotifyProblem,
-  SessionGetProblem,
-  SessionGetEntryKindSchemaProblem,
-  SessionListProblem,
-  SessionPauseRunProblem,
-  SessionRemoveTrackProblem,
-  SessionRestoreCurationEventProblem,
-  SessionResumeRunProblem,
-  SessionSendMessageProblem,
-  SessionStarProblem,
-  SessionStopRunProblem,
-  SessionSubmitOnboardingAnswerProblem,
-  SessionUnstarProblem,
-  SessionUpdateProblem,
-  SpotifyConnectProblem,
-  SpotifyDisconnectProblem,
-  SpotifyGetAccessTokenProblem,
-  SpotifySearchProblem,
-  SystemHealthCheckProblem,
-  SystemReadinessCheckProblem,
-  UsersDeleteMeProblem,
-  UsersGetDeleteInformationProblem,
-  UsersGetMeProblem,
-} from "./problems.js";
+} from "./transport/auth.ts";
+export { problemFrom } from "./problems.ts";
+export type { ProblemByCode } from "./problems.ts";
 export {
   ApiError,
   ProblemError,
@@ -57,13 +19,13 @@ export {
   TransportError,
   type Problem,
   type ValidationIssue,
-} from "./runtime/problem.js";
-export type { HttpOptions } from "./runtime/http.js";
+} from "./transport/problem.ts";
+export type { HttpOptions } from "./transport/http.ts";
 export {
   HttpError,
   HttpTimeoutError,
   isHttpError,
-} from "./runtime/http-errors.js";
+} from "./transport/http-errors.ts";
 export type {
   ClientTransport,
   WebSocketClientCall,
@@ -75,7 +37,7 @@ export type {
   ConnectionName,
   Endpoint,
   WebSocketRequestOptions,
-} from "./runtime/websocket/index.js";
+} from "./transport/websocket/index.ts";
 export {
   WebSocketError,
   WebSocketConnectError,
@@ -84,22 +46,7 @@ export {
   WebSocketRequestTimeoutError,
   WebSocketResponseValidationError,
   WebSocketTransportError,
-  SessionNotFoundError as WebSocketSessionNotFoundError,
-  SessionAccessDeniedError as WebSocketSessionAccessDeniedError,
-  PendingToolCallsError as WebSocketPendingToolCallsError,
-  InvalidImageAttachmentError as WebSocketInvalidImageAttachmentError,
-  SessionRunInProgressError as WebSocketSessionRunInProgressError,
-  PlaylistTrackLimitExceededError as WebSocketPlaylistTrackLimitExceededError,
-  PlaylistTrackNotFoundError as WebSocketPlaylistTrackNotFoundError,
-  NoCurrentAssistantMessageError as WebSocketNoCurrentAssistantMessageError,
-  NoPendingToolCallSequenceError as WebSocketNoPendingToolCallSequenceError,
-  ToolCallAlreadyResolvedError as WebSocketToolCallAlreadyResolvedError,
-  ToolCallNotFoundError as WebSocketToolCallNotFoundError,
-  InvalidSessionPhaseTransitionError as WebSocketInvalidSessionPhaseTransitionError,
-  SessionPlaylistEmptyError as WebSocketSessionPlaylistEmptyError,
-  SessionPlaylistMissingSpotifyTracksError as WebSocketSessionPlaylistMissingSpotifyTracksError,
-  SessionExportRequiresSpotifyConnectionError as WebSocketSessionExportRequiresSpotifyConnectionError,
-} from "./runtime/websocket/index.js";
+} from "./transport/websocket/index.ts";
 export const problemCodes = {
   authenticationRequired: "authentication_required",
   internalError: "internal_error",
@@ -130,3 +77,19 @@ export const problemCodes = {
   userCurationEventNotFound: "user_curation_event_not_found",
   validationError: "validation_error",
 } as const;
+export type {
+  AuthenticationRequiredProblem,
+  InternalServerProblem,
+  InvalidImageAttachmentProblem,
+  InvalidImageAttachmentProblemEmbedded,
+  RequestValidationProblem,
+  SessionInvalidProblem,
+} from "./models.ts";
+export { InvalidImageAttachmentError as WebSocketInvalidImageAttachmentError } from "./transport/websocket/index.ts";
+export * as auth from "./auth/index.ts";
+export * as imageAttachments from "./imageAttachments/index.ts";
+export * as llm from "./llm/index.ts";
+export * as session from "./session/index.ts";
+export * as spotify from "./spotify/index.ts";
+export * as system from "./system/index.ts";
+export * as users from "./users/index.ts";

@@ -4,12 +4,14 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 import pytest
-from doubles.scopes import FakeServiceScope
+from dishka import Provider, Scope, make_async_container, provide
+from doubles.scopes import scoped
 from doubles.sessions import (
     FakeMessageAttachmentStore,
     FakeSessionRepository,
     FakeSessionSummaryQuery,
 )
+from fastapi_canon import Scoped
 
 from backend.features.session.application import (
     ActiveRun,
@@ -146,8 +148,21 @@ class _RunnerCancelledByFirstCommand(Runner):
         yield RunnerCancelled()
 
 
+class _ObservedSessions(Provider):
+    def __init__(self, repository: SessionRepository) -> None:
+        super().__init__()
+        self._repository = repository
+        self.is_open = False
+
+    @provide(scope=Scope.REQUEST)
+    async def open(self) -> AsyncIterator[SessionRepository]:
+        self.is_open = True
+        yield self._repository
+        self.is_open = False
+
+
 class _ScopeObservingRunner(Runner):
-    def __init__(self, sessions: FakeServiceScope[SessionRepository]) -> None:
+    def __init__(self, sessions: _ObservedSessions) -> None:
         self._sessions = sessions
         self.saw_open_scope: bool | None = None
 
@@ -191,14 +206,15 @@ def _make_management_service(
 def _make_conversation_service(
     *,
     repository: FakeSessionRepository | None = None,
-    sessions: FakeServiceScope[SessionRepository] | None = None,
+    sessions: Scoped[SessionRepository] | None = None,
     runner: Runner | None = None,
     active_runs: ActiveRuns | None = None,
     message_attachment_store: FakeMessageAttachmentStore | None = None,
     title_generator: _SessionTitleGeneratorStub | None = None,
 ) -> Conversation:
     return Conversation(
-        sessions=sessions or FakeServiceScope(repository or FakeSessionRepository()),
+        sessions=sessions
+        or scoped(SessionRepository, repository or FakeSessionRepository()),
         runner=runner or _SessionRunnerStub(),
         active_runs=active_runs or ActiveRuns(),
         message_attachment_store=message_attachment_store
@@ -964,8 +980,9 @@ class TestSessionsSendMessage:
         owner_id = UUID(int=42)
         session = Session.create(title="Roadtrip", owner_id=owner_id)
         repository = FakeSessionRepository(session)
-        sessions = FakeServiceScope[SessionRepository](repository)
-        runner = _ScopeObservingRunner(sessions)
+        observed = _ObservedSessions(repository)
+        sessions = Scoped(make_async_container(observed), SessionRepository)
+        runner = _ScopeObservingRunner(observed)
         service = _make_conversation_service(sessions=sessions, runner=runner)
 
         asyncio.run(

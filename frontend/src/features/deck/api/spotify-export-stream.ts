@@ -1,10 +1,10 @@
 import { msg } from "@lit/localize";
-import {
-  api,
-  type SessionId,
-  type SpotifyExportRetryEvent,
-  type SpotifyPlaylistExportResponse,
-} from "@api/api";
+import { api } from "@api/api";
+import type {
+  SessionId,
+  SpotifyExportRetryEvent,
+  SpotifyPlaylistExportResponse,
+} from "@api/client/src/session";
 import { streamFailure } from "@shared/api/stream-failure";
 
 type StreamSpotifyExportOptions = {

@@ -12,21 +12,16 @@ from backend.features.session.infrastructure.orm import AgentCheckpointRow
 
 
 @dataclass(frozen=True, slots=True)
-class LoadAgentCheckpoint:
+class AgentCheckpoints:
     session: AsyncSession
 
-    async def __call__(self, session_id: UUID) -> AgentCheckpoint | None:
+    async def load(self, session_id: UUID) -> AgentCheckpoint | None:
         row = await self.session.get(AgentCheckpointRow, session_id)
         if row is None:
             return None
         return AgentCheckpoint(state=row.state, execution=row.execution)
 
-
-@dataclass(frozen=True, slots=True)
-class SaveAgentCheckpoint:
-    session: AsyncSession
-
-    async def __call__(self, session_id: UUID, commit: AgentCommit) -> None:
+    async def save(self, session_id: UUID, commit: AgentCommit) -> None:
         if commit.state is None:
             statement = _replace_execution_only(session_id, commit)
         else:

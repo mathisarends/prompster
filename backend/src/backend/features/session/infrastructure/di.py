@@ -1,10 +1,5 @@
 from dishka import Provider, Scope, provide
-from fastapi_canon import Scoped
-from pydantic_ai.models import Model
-from spotifyify import SpotifyClient
 
-from backend.features.llm.application import ChatModels
-from backend.features.llm.domain import LLMRegistry
 from backend.features.session.application import (
     ActiveRuns,
     AddSpotifyTrack,
@@ -26,10 +21,7 @@ from backend.features.session.infrastructure.agent_io.input import BuildAgentInp
 from backend.features.session.infrastructure.attachments import (
     StorageMessageAttachmentStore,
 )
-from backend.features.session.infrastructure.checkpoints import (
-    LoadAgentCheckpoint,
-    SaveAgentCheckpoint,
-)
+from backend.features.session.infrastructure.checkpoints import AgentCheckpoints
 from backend.features.session.infrastructure.deck_pdf import (
     PdfPlaylistDeckGenerator,
 )
@@ -48,9 +40,7 @@ from deck_pdf import SPOTIFY_COVER_HOSTS, DeckRenderer, HttpCoverArtLoader
 
 
 class CheckpointProvider(Provider):
-    scope = Scope.REQUEST
-    load = provide(LoadAgentCheckpoint)
-    save = provide(SaveAgentCheckpoint)
+    checkpoints = provide(AgentCheckpoints, scope=Scope.REQUEST)
 
 
 class SessionProvider(Provider):
@@ -79,32 +69,11 @@ class SessionProvider(Provider):
         scope=Scope.APP,
     )
     spotify_export = provide(SpotifyExport, scope=Scope.REQUEST)
+    session_runner = provide(AgentRunner, provides=Runner, scope=Scope.APP)
 
     @provide(scope=Scope.APP)
     def provide_active_runs(self) -> ActiveRuns:
         return ActiveRuns()
-
-    @provide(scope=Scope.APP)
-    def provide_session_runner(
-        self,
-        llm: Model,
-        chat_models: ChatModels,
-        spotify: SpotifyClient,
-        *,
-        input_builder: BuildAgentInput,
-        load_checkpoint: Scoped[LoadAgentCheckpoint],
-        save_checkpoint: Scoped[SaveAgentCheckpoint],
-        llm_registry: LLMRegistry,
-    ) -> Runner:
-        return AgentRunner(
-            llm=llm,
-            chat_models=chat_models,
-            spotify=spotify,
-            input_builder=input_builder,
-            load_checkpoint=load_checkpoint,
-            save_checkpoint=save_checkpoint,
-            llm_registry=llm_registry,
-        )
 
     @provide(scope=Scope.APP)
     def provide_playlist_deck_generator(self) -> PlaylistDeckGenerator:

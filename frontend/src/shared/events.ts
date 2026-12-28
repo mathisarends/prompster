@@ -1,5 +1,6 @@
 import { msg } from "@lit/localize";
-import { ApiError, isSignedOut } from "@api/api";
+import { isSignedOut } from "@api/api";
+import { ApiError } from "@api/client/src";
 
 export function emit<T>(target: EventTarget, type: string, detail?: T): boolean {
   return target.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));

@@ -105,10 +105,10 @@ jobs:
         run: uv run --package backend fastapi-canon db tables
 
       - name: Apply migrations to an empty database
-        run: uv run --package backend fastapi-canon db upgrade head
+        run: uv run --package backend alembic -c backend/alembic.ini upgrade head
 
       - name: Check migrations against the models
-        run: uv run --package backend fastapi-canon db check
+        run: uv run --package backend alembic -c backend/alembic.ini check
 
       - name: Check API contracts and client
         run: uv run --package backend fastapi-canon generate --check --diff

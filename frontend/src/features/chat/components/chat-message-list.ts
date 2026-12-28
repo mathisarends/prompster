@@ -7,7 +7,7 @@ import { icon } from "@shared/ui/icons";
 import { emit } from "@shared/events";
 import "@chat";
 import "./tool-call-chain";
-import type { RunStatus } from "@api/api";
+import type { RunStatus } from "@api/client/src/session";
 import type { ChatEntry } from "../state/chat-reducer";
 import { toToolCallItems } from "../state/chat-reducer";
 import { followProgress } from "../state/tool-call-progress";

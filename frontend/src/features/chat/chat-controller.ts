@@ -1,13 +1,13 @@
 import { msg } from "@lit/localize";
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { queryClient } from "@api/query-client";
-import {
-  api,
-  type SessionId,
-  type SessionResponse,
-  type SessionStreamEvent,
-  type SubmitOnboardingAnswerRequest,
-} from "@api/api";
+import { api } from "@api/api";
+import type {
+  SessionId,
+  SessionResponse,
+  SessionStreamEvent,
+  SubmitOnboardingAnswerRequest,
+} from "@api/client/src/session";
 import { sessionQuery } from "@api/queries";
 import { emit, errorMessage } from "@shared/events";
 import { Feed } from "@shared/feed";
