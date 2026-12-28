@@ -65,7 +65,7 @@ def create_composition(env: EnvSettings) -> Composition:
                 "backend": level,
                 "agent": level,
                 "deck_pdf": level,
-                "uvicorn": "WARNING" if env.is_prod else "INFO",
+                "uvicorn": "INFO",
             },
         ),
         middleware=(cors,),

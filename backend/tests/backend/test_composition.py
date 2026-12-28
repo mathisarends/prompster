@@ -29,12 +29,15 @@ def _health_api() -> FastAPI:
     ).build(FastAPI())
 
 
-@pytest.mark.parametrize(
-    ("environment", "expected_level"),
-    [("dev", logging.INFO), ("prod", logging.WARNING)],
-)
+def _log_output(capsys: pytest.CaptureFixture[str]) -> str:
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    return captured.err
+
+
+@pytest.mark.parametrize("environment", ["dev", "prod"])
 def test_server_keeps_websocket_headers_out_of_debug_logs(
-    environment: str, expected_level: int, monkeypatch: pytest.MonkeyPatch
+    environment: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("ENV", environment)
     monkeypatch.setenv("LOG_LEVEL", "DEBUG")
@@ -43,7 +46,7 @@ def test_server_keeps_websocket_headers_out_of_debug_logs(
     assert config is not None
     loggers = config["loggers"]
     assert isinstance(loggers, dict)
-    assert loggers["uvicorn.error"]["level"] == expected_level
+    assert loggers["uvicorn.error"]["level"] == logging.INFO
 
 
 @pytest.fixture
@@ -68,10 +71,11 @@ def test_production_logs_identify_the_service_and_protect_callback_urls(
             extra={"requested": 5, "added": 3, "prompt": "private-prompt"},
         )
 
-    output = capsys.readouterr().out
+    output = _log_output(capsys)
     assert "private-" not in output
     records = [json.loads(line) for line in output.splitlines()]
     [record] = [item for item in records if item["logger"] == "agent.deck.store"]
+    assert record["schema_version"] == 1
     assert record["service"] == "prompster"
     assert record["service_version"] == service.version
     assert record["environment"] == "prod"
@@ -117,7 +121,7 @@ def test_production_logs_mask_loaded_secrets_in_plain_text(
             exc_info=RuntimeError(f"body: configured%2F{unique}%2B1"),
         )
 
-    output = capsys.readouterr().out
+    output = _log_output(capsys)
     records = [json.loads(line) for line in output.splitlines()]
     [record] = [item for item in records if item["logger"] == "backend.provider"]
     assert record["event"] == "Provider rejected [REDACTED]"
@@ -141,7 +145,7 @@ def test_production_logs_mask_crashes_that_the_server_reports(
             ),
         )
 
-    output = capsys.readouterr().out
+    output = _log_output(capsys)
     records = [json.loads(line) for line in output.splitlines()]
     [record] = [item for item in records if item["logger"] == "uvicorn.error"]
     assert "RuntimeError" in record["exception"]

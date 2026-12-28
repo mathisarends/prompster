@@ -3,7 +3,6 @@ from fastapi import FastAPI
 from backend.composition import create_composition
 from backend.env import EnvSettings
 from backend.features.health.presentation import router as health_router
-from backend.lifespan import lifespan
 
 
 def create_app() -> FastAPI:
@@ -11,7 +10,6 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Prompster API",
         description="API for Prompster",
-        lifespan=lifespan,
         openapi_url=None if env.is_prod else "/openapi.json",
         docs_url=None if env.is_prod else "/docs",
         redoc_url=None if env.is_prod else "/redoc",
