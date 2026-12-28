@@ -88,8 +88,10 @@ Settings classes inherit `AppSettings` in `env.py`. Canon then masks every loade
 comes from a library, so its provider calls `register_secrets`.
 
 `fastapi-canon serve` masks secrets during startup and disables duplicate access logs.
-Uvicorn stays at INFO in development and WARNING in production because WebSocket
-debug logs can expose cookies and messages.
+Uvicorn stays at INFO because its WebSocket debug logs can expose cookies and messages.
+
+Logs go to stderr. Filter `fastapi_canon.access` for requests and `service.*` events
+for startup and shutdown.
 
 ### architecture checks
 
