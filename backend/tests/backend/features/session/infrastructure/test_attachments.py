@@ -4,7 +4,7 @@ from uuid import UUID
 from backend.features.session.infrastructure.attachments import (
     StorageMessageAttachmentStore,
 )
-from backend.shared.storage import ObjectStorage
+from backend.shared.storage import ObjectStorage, StorageFile
 
 
 class _ObjectStorageStub(ObjectStorage):
@@ -37,12 +37,8 @@ class _ObjectStorageStub(ObjectStorage):
     async def move(self, source_path: str, destination_path: str) -> None:
         self.moved.append((source_path, destination_path))
 
-    async def list_files(self, path: str = ""):
-        class _StorageFile:
-            def __init__(self, name: str) -> None:
-                self.name = name
-
-        return [_StorageFile(name=name) for name in self.files_by_prefix.get(path, [])]
+    async def list_files(self, path: str = "") -> list[StorageFile]:
+        return [StorageFile(name=name) for name in self.files_by_prefix.get(path, [])]
 
     async def create_signed_url(self, path: str, ttl_seconds: int = 3600) -> str:
         return f"https://example.com/{path}?ttl={ttl_seconds}"
