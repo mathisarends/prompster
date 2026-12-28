@@ -18,7 +18,9 @@ import type {
   SessionNotFoundProblemEmbedded,
   SessionPlaylistEmptyProblemEmbedded,
   SessionPlaylistMissingSpotifyTracksProblem,
+  SessionRunFailedProblem,
   SessionRunInProgressProblem,
+  SessionRunInterruptedProblem,
   ToolCallAlreadyResolvedProblem,
   ToolCallNotFoundProblem,
 } from "./models.ts";
@@ -37,6 +39,12 @@ export class InvalidImageAttachmentError extends ProblemError<InvalidImageAttach
 }
 export class SessionRunInProgressError extends ProblemError<SessionRunInProgressProblem> {
   static readonly code = "session_run_in_progress";
+}
+export class SessionRunFailedError extends ProblemError<SessionRunFailedProblem> {
+  static readonly code = "session_run_failed";
+}
+export class SessionRunInterruptedError extends ProblemError<SessionRunInterruptedProblem> {
+  static readonly code = "session_run_interrupted";
 }
 export class PlaylistTrackLimitExceededError extends ProblemError<PlaylistTrackLimitExceededProblemEmbedded> {
   static readonly code = "playlist_track_limit_exceeded";
@@ -77,6 +85,8 @@ const problemTypes: Readonly<
   "https://api.prompster.dev/problems/pending_tool_calls": PendingToolCallsError,
   "https://api.prompster.dev/problems/invalid_image_attachment": InvalidImageAttachmentError,
   "https://api.prompster.dev/problems/session_run_in_progress": SessionRunInProgressError,
+  "https://api.prompster.dev/problems/session_run_failed": SessionRunFailedError,
+  "https://api.prompster.dev/problems/session_run_interrupted": SessionRunInterruptedError,
   "https://api.prompster.dev/problems/playlist_track_limit_exceeded": PlaylistTrackLimitExceededError,
   "https://api.prompster.dev/problems/playlist_track_not_found": PlaylistTrackNotFoundError,
   "https://api.prompster.dev/problems/no_current_assistant_message": NoCurrentAssistantMessageError,

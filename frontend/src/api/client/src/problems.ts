@@ -24,7 +24,9 @@ export interface ProblemByCode {
   session_not_found: M.SessionNotFoundProblem | M.SessionNotFoundProblemEmbedded;
   session_playlist_empty: M.SessionPlaylistEmptyProblem | M.SessionPlaylistEmptyProblemEmbedded;
   session_playlist_missing_spotify_tracks: M.SessionPlaylistMissingSpotifyTracksProblem;
+  session_run_failed: M.SessionRunFailedProblem;
   session_run_in_progress: M.SessionRunInProgressProblem;
+  session_run_interrupted: M.SessionRunInterruptedProblem;
   spotify_connection_not_found: M.SpotifyConnectionNotFoundProblem;
   spotify_token_revoked: M.SpotifyTokenRevokedProblem;
   spotify_track_not_found: M.SpotifyTrackNotFoundProblem;
@@ -92,8 +94,12 @@ export function problemFrom(error: unknown, code?: string): Problem | null {
       return isSessionPlaylistEmptyProblem(problem) || isSessionPlaylistEmptyProblemEmbedded(problem) ? problem : null;
     case "session_playlist_missing_spotify_tracks":
       return isSessionPlaylistMissingSpotifyTracksProblem(problem) ? problem : null;
+    case "session_run_failed":
+      return isSessionRunFailedProblem(problem) ? problem : null;
     case "session_run_in_progress":
       return isSessionRunInProgressProblem(problem) ? problem : null;
+    case "session_run_interrupted":
+      return isSessionRunInterruptedProblem(problem) ? problem : null;
     case "spotify_connection_not_found":
       return isSpotifyConnectionNotFoundProblem(problem) ? problem : null;
     case "spotify_token_revoked":
@@ -263,9 +269,21 @@ export function isSessionPlaylistMissingSpotifyTracksProblem(p: Problem): p is M
     p.status === undefined;
 }
 
+export function isSessionRunFailedProblem(p: Problem): p is M.SessionRunFailedProblem {
+  return p.code === "session_run_failed" &&
+    p.type === "https://api.prompster.dev/problems/session_run_failed" &&
+    p.status === undefined;
+}
+
 export function isSessionRunInProgressProblem(p: Problem): p is M.SessionRunInProgressProblem {
   return p.code === "session_run_in_progress" &&
     p.type === "https://api.prompster.dev/problems/session_run_in_progress" &&
+    p.status === undefined;
+}
+
+export function isSessionRunInterruptedProblem(p: Problem): p is M.SessionRunInterruptedProblem {
+  return p.code === "session_run_interrupted" &&
+    p.type === "https://api.prompster.dev/problems/session_run_interrupted" &&
     p.status === undefined;
 }
 

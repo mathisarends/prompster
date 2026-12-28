@@ -15,6 +15,7 @@ import type {
   SessionRunParams,
   SessionStreamEvent,
   SpotifyExportEvent,
+  WatchRunParams,
 } from "../models.ts";
 
 export class SessionNamespace {
@@ -72,6 +73,21 @@ export class SessionNamespace {
   ): Promise<WebSocketStream<SessionStreamEvent>> {
     return this.#core.openMessageStream(
       messageStreams.sessionCompleteOnboarding,
+      params,
+      options,
+    );
+  }
+
+  /** Stream a queued or running turn from its first update. */
+  watchRun(
+    params: WatchRunParams,
+    options?: {
+      readonly signal?: AbortSignal;
+      readonly onReopen?: () => void | Promise<void>;
+    },
+  ): Promise<WebSocketStream<SessionStreamEvent>> {
+    return this.#core.openMessageStream(
+      messageStreams.sessionWatchRun,
       params,
       options,
     );

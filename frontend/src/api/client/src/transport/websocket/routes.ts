@@ -37,6 +37,11 @@ export const messageStreams = {
     errorMapper: errorFromResponse,
     connection: "session_rpc",
   }),
+  sessionWatchRun: defineStream<SessionStreamEvent>({
+    method: "session.watch_run",
+    errorMapper: errorFromResponse,
+    connection: "session_rpc",
+  }),
   sessionExportSpotify: defineStream<SpotifyExportEvent>({
     method: "session.export_spotify",
     errorMapper: errorFromResponse,

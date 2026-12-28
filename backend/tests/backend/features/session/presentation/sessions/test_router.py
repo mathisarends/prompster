@@ -8,6 +8,8 @@ from doubles.sessions import FakeMessageAttachmentStore
 from backend.features.session.application import (
     Conversation,
     ResolveImageUrls,
+    Run,
+    RunKind,
     Sessions,
 )
 from backend.features.session.domain import (
@@ -22,6 +24,7 @@ from backend.features.session.presentation.playlist.schema import (
 from backend.features.session.presentation.sessions.router import (
     create,
     get,
+    get_active_run,
     restore_curation_event,
     submit_onboarding_answer,
 )
@@ -67,12 +70,18 @@ class _SessionServiceStub:
 
 
 class _SessionConversationServiceStub:
-    def __init__(self) -> None:
+    def __init__(self, running: Run | None = None) -> None:
+        self._running = running
         self.received_session_id: UUID | None = None
         self.received_user_id: UUID | None = None
         self.received_question_id: UUID | None = None
         self.received_answer: str | None = None
         self.received_answers: list[str] | None = None
+
+    async def find_run(self, *, session_id: UUID, user_id: UUID) -> Run | None:
+        self.received_session_id = session_id
+        self.received_user_id = user_id
+        return self._running
 
     async def submit_onboarding_answer(
         self,
@@ -95,6 +104,36 @@ class _SessionConversationServiceStub:
             id=session_id,
             created_at=_TEST_TIME,
         )
+
+
+class TestGetActiveRunRoute:
+    def test_names_the_turn_that_is_running_for_the_session(self) -> None:
+        session_id = UUID(int=2)
+        running = Run(id=UUID(int=20), session_id=session_id, kind=RunKind.MESSAGE)
+        service = _SessionConversationServiceStub(running)
+
+        response = asyncio.run(
+            get_active_run(
+                session_id=session_id,
+                current_user=_signed_in(UUID(int=1)),
+                service=cast(Conversation, service),
+            )
+        )
+
+        assert response.run_id == running.id
+        assert service.received_session_id == session_id
+        assert service.received_user_id == UUID(int=1)
+
+    def test_names_no_turn_for_an_idle_session(self) -> None:
+        response = asyncio.run(
+            get_active_run(
+                session_id=UUID(int=2),
+                current_user=_signed_in(UUID(int=1)),
+                service=cast(Conversation, _SessionConversationServiceStub()),
+            )
+        )
+
+        assert response.run_id is None
 
 
 class TestGetSessionByIdRoute:

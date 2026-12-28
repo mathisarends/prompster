@@ -7,7 +7,6 @@ from uuid import UUID
 
 import pytest
 from dishka import Provider, Scope, provide
-from doubles.scopes import scoped
 from fastapi import FastAPI
 from fastapi_canon import Composition, Feature
 from fastapi_canon.testing import WebSocketTestClient, running
@@ -16,25 +15,18 @@ from fastapi_canon.websockets.testing import CallFailed, HandshakeRejected
 from backend.env import EnvSettings
 from backend.features.auth.presentation import AuthCookieSettings
 from backend.features.session.application import (
-    ActiveRuns,
     AssistantMessageChunk,
-    Conversation,
-    MessageAttachmentStore,
     RunCommand,
-    Runner,
-    RunnerAssistantMessageChunk,
-    RunnerCancelled,
+    RunInterruptedError,
     SpotifyExport,
-    TitleGenerator,
+    Turns,
 )
 from backend.features.session.domain import (
     EmptyPlaylistError,
     PendingToolCallsError,
     PlaylistTrackLimitExceededError,
     PlaylistTrackNotFoundError,
-    Session,
     SessionNotFoundError,
-    SessionRepository,
 )
 from backend.features.session.presentation import streams_router
 from backend.features.session.presentation.streams.events import (
@@ -42,6 +34,7 @@ from backend.features.session.presentation.streams.events import (
     SessionSnapshotPayload,
     SessionStreamEvent,
 )
+from backend.features.session.presentation.streams.stream import encode_session_event
 from backend.shared.authentication import (
     SessionExpiredError,
     TokenIssuer,
@@ -55,17 +48,24 @@ _PATH = "/api/v1/sessions/rpc"
 _HEADERS = {"origin": _ORIGIN, "cookie": "access=token"}
 _FAR_FUTURE = datetime(2100, 1, 1, tzinfo=UTC)
 _FAR_PAST = datetime(2000, 1, 1, tzinfo=UTC)
+_CHUNK = encode_session_event(
+    AssistantMessageChunk(message_id=UUID(int=5), chunk="Hallo")
+)
 
 
-class _ConversationStub:
+class _TurnsStub:
     def __init__(self) -> None:
         self.received: dict[str, Any] | None = None
 
-    async def send_message(self, **kwargs) -> AsyncIterator:
+    async def send_message(self, **kwargs) -> AsyncIterator[str]:
         self.received = kwargs
-        yield AssistantMessageChunk(message_id=UUID(int=5), chunk="Hallo")
+        yield _CHUNK
 
-    async def control_run(self, **kwargs) -> bool:
+    async def watch(self, **kwargs) -> AsyncIterator[str]:
+        self.received = kwargs
+        yield _CHUNK
+
+    async def control(self, **kwargs) -> bool:
         self.received = kwargs
         return True
 
@@ -79,16 +79,16 @@ def _tokens(expires_at: datetime | None = None) -> Mock:
     return tokens
 
 
-def _conversation(factory: Callable[[], object]) -> Provider:
-    class ConversationProvider(Provider):
+def _turns(factory: Callable[[], object]) -> Provider:
+    class TurnsProvider(Provider):
         @provide(scope=Scope.REQUEST)
-        def conversations(self) -> Conversation:
-            return cast(Conversation, factory())
+        def turns(self) -> Turns:
+            return cast(Turns, factory())
 
-    return ConversationProvider()
+    return TurnsProvider()
 
 
-def _app(conversation: Provider, tokens: TokenIssuer | None = None) -> FastAPI:
+def _app(turns: Provider, tokens: TokenIssuer | None = None) -> FastAPI:
     token_issuer = tokens or _tokens()
 
     class Dependencies(Provider):
@@ -113,7 +113,7 @@ def _app(conversation: Provider, tokens: TokenIssuer | None = None) -> FastAPI:
     feature = Feature(
         name="session",
         routers=[streams_router],
-        providers=[Dependencies(), conversation],
+        providers=[Dependencies(), turns],
     )
     return Composition(features=[feature], prefix="/api/v1").build(FastAPI())
 
@@ -138,8 +138,8 @@ def test_event_union_has_discriminated_model_members() -> None:
 
 
 def test_send_message_streams_events_for_the_authenticated_user() -> None:
-    service = _ConversationStub()
-    app = _app(_conversation(lambda: service))
+    service = _TurnsStub()
+    app = _app(_turns(lambda: service))
 
     events = asyncio.run(
         _stream_events(
@@ -164,7 +164,7 @@ def test_send_message_streams_events_for_the_authenticated_user() -> None:
 
 
 def test_invalid_params_are_rejected_before_the_stream_opens() -> None:
-    app = _app(_conversation(_ConversationStub))
+    app = _app(_turns(_TurnsStub))
 
     async def open_invalid() -> None:
         async with (
@@ -212,7 +212,7 @@ def test_invalid_params_are_rejected_before_the_stream_opens() -> None:
 def test_handshakes_without_valid_credentials_are_rejected(
     headers, tokens, status, code
 ) -> None:
-    app = _app(_conversation(_ConversationStub), tokens)
+    app = _app(_turns(_TurnsStub), tokens)
 
     async def connect() -> None:
         async with (
@@ -237,6 +237,7 @@ def test_handshakes_without_valid_credentials_are_rejected(
         (PendingToolCallsError("pending"), "pending_tool_calls"),
         (PlaylistTrackLimitExceededError(), "playlist_track_limit_exceeded"),
         (PlaylistTrackNotFoundError(), "playlist_track_not_found"),
+        (RunInterruptedError("worker stopped"), "session_run_interrupted"),
     ],
 )
 def test_declared_errors_end_the_stream_with_their_problem(error, code) -> None:
@@ -245,7 +246,7 @@ def test_declared_errors_end_the_stream_with_their_problem(error, code) -> None:
             raise error
             yield
 
-    app = _app(_conversation(Failing))
+    app = _app(_turns(Failing))
 
     with pytest.raises(CallFailed) as failed:
         asyncio.run(
@@ -269,7 +270,7 @@ def test_undeclared_errors_end_the_stream_without_their_details(error) -> None:
             raise error
             yield
 
-    app = _app(_conversation(Failing))
+    app = _app(_turns(Failing))
 
     with pytest.raises(CallFailed) as failed:
         asyncio.run(
@@ -286,80 +287,22 @@ def test_undeclared_errors_end_the_stream_without_their_details(error) -> None:
     assert "sensitive detail" not in str(vars(failed.value))
 
 
-def test_cancelling_the_stream_closes_runner_and_awaits_title_task() -> None:
-    session = Session.create(title="", owner_id=_USER_ID)
-    repository = Mock(spec=SessionRepository)
-    repository.get_by_id.return_value = session
-    repository.save.return_value = session
-    runner = Mock(spec=Runner)
-    title_generator = Mock(spec=TitleGenerator)
-    closed: list[str] = []
-
-    async def runner_events(**kwargs):
-        try:
-            yield RunnerAssistantMessageChunk(chunk="Hallo")
-            await asyncio.Event().wait()
-        finally:
-            closed.append("runner")
-
-    async def generate_title(**kwargs):
-        try:
-            await asyncio.Event().wait()
-        finally:
-            closed.append("title")
-
-    runner.run.side_effect = runner_events
-    title_generator.generate.side_effect = generate_title
-    app = _app(
-        _conversation(
-            lambda: Conversation(
-                sessions=scoped(SessionRepository, repository),
-                runner=runner,
-                active_runs=ActiveRuns(),
-                message_attachment_store=Mock(spec=MessageAttachmentStore),
-                title_generator=title_generator,
-            )
-        )
-    )
-
-    async def run() -> dict[str, Any]:
-        async with (
-            running(app),
-            WebSocketTestClient(app, _PATH, headers=_HEADERS) as rpc,
-        ):
-            async with rpc.stream(
-                "session.send_message",
-                {"sessionId": str(session.id), "content": "Hallo"},
-            ) as events:
-                first_event = await events.next(timeout_seconds=5)
-            async with asyncio.timeout(5):
-                while len(closed) < 2:
-                    await asyncio.sleep(0.01)
-            return first_event
-
-    first_event = asyncio.run(run())
-
-    assert first_event["type"] == "message.assistant_started"
-    assert sorted(closed) == ["runner", "title"]
-    repository.save.assert_not_awaited()
-
-
 def test_stream_owns_its_dependency_scope_until_the_stream_ends() -> None:
     lifecycle: list[str] = []
 
     class Streaming:
-        async def send_message(self, **kwargs) -> AsyncIterator:
+        async def send_message(self, **kwargs) -> AsyncIterator[str]:
             try:
-                yield AssistantMessageChunk(message_id=UUID(int=5), chunk="Hallo")
+                yield _CHUNK
             finally:
                 lifecycle.append("stream_closed")
 
     class Scoped(Provider):
         @provide(scope=Scope.REQUEST)
-        async def conversation(self) -> AsyncIterator[Conversation]:
+        async def turns(self) -> AsyncIterator[Turns]:
             lifecycle.append("scope_opened")
             try:
-                yield cast(Conversation, Streaming())
+                yield cast(Turns, Streaming())
             finally:
                 lifecycle.append("scope_closed")
 
@@ -378,8 +321,8 @@ def test_stream_owns_its_dependency_scope_until_the_stream_ends() -> None:
 
 
 def test_send_message_maps_attachments_for_the_service() -> None:
-    service = _ConversationStub()
-    app = _app(_conversation(lambda: service))
+    service = _TurnsStub()
+    app = _app(_turns(lambda: service))
 
     asyncio.run(
         _stream_events(
@@ -415,7 +358,7 @@ def test_complete_onboarding_passes_the_model_to_the_service() -> None:
             return
             yield
 
-    app = _app(_conversation(Onboarding))
+    app = _app(_turns(Onboarding))
 
     events = asyncio.run(
         _stream_events(
@@ -436,7 +379,7 @@ def test_complete_onboarding_passes_the_model_to_the_service() -> None:
 def test_the_socket_closes_when_the_access_cookie_expires(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    app = _app(_conversation(_ConversationStub), _tokens(expires_at=_FAR_FUTURE))
+    app = _app(_turns(_TurnsStub), _tokens(expires_at=_FAR_FUTURE))
 
     async def connect() -> str:
         async with (
@@ -466,8 +409,8 @@ def test_the_socket_closes_when_the_access_cookie_expires(
 def test_run_controls_send_their_command_for_the_authenticated_user(
     method: str, command: RunCommand
 ) -> None:
-    service = _ConversationStub()
-    app = _app(_conversation(lambda: service))
+    service = _TurnsStub()
+    app = _app(_turns(lambda: service))
 
     async def call() -> Any:
         async with (
@@ -486,53 +429,22 @@ def test_run_controls_send_their_command_for_the_authenticated_user(
     }
 
 
-def test_stop_run_reaches_the_turn_streaming_on_the_same_socket() -> None:
-    session = Session.create(title="Deck", owner_id=_USER_ID)
-    repository = Mock(spec=SessionRepository)
-    repository.get_by_id.return_value = session
-    repository.save.return_value = session
-    runner = Mock(spec=Runner)
-    received: list[RunCommand] = []
+def test_watch_run_streams_the_turn_of_the_authenticated_user() -> None:
+    service = _TurnsStub()
+    app = _app(_turns(lambda: service))
+    run_id = UUID(int=8)
 
-    async def runner_events(*, run, **kwargs):
-        yield RunnerAssistantMessageChunk(chunk="Moment")
-        async for command in run.commands():
-            received.append(command)
-            break
-        yield RunnerCancelled()
-
-    runner.run.side_effect = runner_events
-    active_runs = ActiveRuns()
-    tokens = _tokens()
-    app = _app(
-        _conversation(
-            lambda: Conversation(
-                sessions=scoped(SessionRepository, repository),
-                runner=runner,
-                active_runs=active_runs,
-                message_attachment_store=Mock(spec=MessageAttachmentStore),
-                title_generator=Mock(spec=TitleGenerator),
-            )
-        ),
-        tokens,
+    events = asyncio.run(
+        _stream_events(
+            app,
+            "session.watch_run",
+            {"sessionId": str(_SESSION_ID), "runId": str(run_id)},
+        )
     )
 
-    async def stop_while_streaming() -> list[dict[str, Any]]:
-        async with (
-            asyncio.timeout(5),
-            running(app),
-            WebSocketTestClient(app, _PATH, headers=_HEADERS) as rpc,
-            rpc.stream(
-                "session.send_message",
-                {"sessionId": str(session.id), "content": "Hallo"},
-            ) as events,
-        ):
-            await events.next()
-            await rpc.request("session.stop_run", {"sessionId": str(session.id)})
-            return [event async for event in events]
-
-    events = asyncio.run(stop_while_streaming())
-
-    tokens.validate.assert_called_once()
-    assert received == [RunCommand.STOP]
-    assert events[-1]["type"] == "message.assistant_cancelled"
+    assert [event["chunk"] for event in events] == ["Hallo"]
+    assert service.received == {
+        "session_id": _SESSION_ID,
+        "user_id": _USER_ID,
+        "run_id": run_id,
+    }

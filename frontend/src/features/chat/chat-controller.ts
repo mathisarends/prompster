@@ -12,7 +12,7 @@ import { sessionQuery } from "@api/queries";
 import { emit, errorMessage } from "@shared/events";
 import { Feed } from "@shared/feed";
 import { chatReducer, createInitialChatState, type ChatAction } from "./state/chat-reducer";
-import { streamCompleteOnboarding, streamSendMessage } from "./api/session-stream";
+import { streamCompleteOnboarding, streamSendMessage, streamWatchRun } from "./api/session-stream";
 import type { ChatAttachment } from "./components/attachments/attachment-types";
 
 type Host = ReactiveControllerHost & HTMLElement;
@@ -80,6 +80,29 @@ export class ChatController implements ReactiveController {
         this.host.requestUpdate();
       }
     }
+    if (revision === this.revision && this.session) {
+      void this.follow(id);
+    }
+  }
+  /**
+   * Rejoins a turn that outlived its socket, for example after a reload. The turn replays
+   * onto the loaded session, which holds the state from before the turn began.
+   */
+  private async follow(sessionId: SessionId): Promise<void> {
+    const revision = this.revision;
+    const { runId } = await api.session.getActiveRun({ sessionId }).catch(() => ({ runId: null }));
+    if (!runId || revision !== this.revision || this.busy) {
+      return;
+    }
+    await this.run(async (signal) => {
+      this.dispatch({ type: "stream/started" });
+      await this.turn(signal, () =>
+        streamWatchRun(sessionId, runId, {
+          signal,
+          onEvent: (event) => this.receive(event, signal),
+        }),
+      );
+    });
   }
   private accept(session: SessionResponse): void {
     this.session = session;

@@ -1,7 +1,7 @@
 from importlib.metadata import version
 
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi_canon import Composition, ErrorOptions, Feature, Service
+from fastapi_canon import Composition, ErrorOptions, Feature, Inject, Service, Worker
 from fastapi_canon.integrations import Logging, Redaction
 from starlette.middleware import Middleware
 
@@ -12,11 +12,16 @@ from backend.features.llm.feature import feature as llm_feature
 from backend.features.oauth_connections.feature import (
     feature as oauth_connections_feature,
 )
-from backend.features.session.feature import feature as session_feature
+from backend.features.session.application import RunWorkerOptions
+from backend.features.session.feature import (
+    feature as session_feature,
+    run_worker_jobs,
+)
 from backend.features.spotify.feature import feature as spotify_feature
 from backend.features.user.feature import feature as user_feature
 from backend.platform.database.di import create_database
 from backend.platform.database.settings import DatabaseSettings
+from backend.platform.redis.di import StreamsProvider
 from backend.platform.storage.di import ObjectStorageProvider
 
 _FEATURES = (
@@ -31,7 +36,7 @@ _FEATURES = (
 
 _PLATFORM_FEATURE = Feature(
     name="platform",
-    providers=(ObjectStorageProvider,),
+    providers=(ObjectStorageProvider, StreamsProvider),
 )
 
 
@@ -69,4 +74,15 @@ def create_composition(env: EnvSettings) -> Composition:
             },
         ),
         middleware=(cors,),
+        workers=(
+            Worker(
+                "runner",
+                background=run_worker_jobs,
+                grace_seconds=_grace_for_running_turns,
+            ),
+        ),
     )
+
+
+def _grace_for_running_turns(options: Inject[RunWorkerOptions]) -> float:
+    return options.grace_seconds

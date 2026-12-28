@@ -1,6 +1,7 @@
 export type { SessionClient } from "./client.ts";
 export { PlaylistTrackId, SessionId, UserCurationEventId } from "./models.ts";
 export type {
+  ActiveRunResponse,
   AddPlaylistTrackRequest,
   AddSpotifyPlaylistTrackRequest,
   ArtistReferenceResponse,
@@ -33,7 +34,9 @@ export type {
   SessionPlaylistEmptyProblemEmbedded,
   SessionPlaylistMissingSpotifyTracksProblem,
   SessionResponse,
+  SessionRunFailedProblem,
   SessionRunInProgressProblem,
+  SessionRunInterruptedProblem,
   SessionRunParams,
   SessionSummaryListResponse,
   SessionSummaryResponse,
@@ -46,6 +49,7 @@ export type {
   UserCurationEventAlreadyConsumedProblem,
   UserCurationEventMissingTrackYearProblem,
   UserCurationEventNotFoundProblem,
+  WatchRunParams,
 } from "./models.ts";
 export type {
   AssistantMessageCancelledEvent,
@@ -97,6 +101,7 @@ export type {
   DeleteProblem,
   ExportPdfProblem,
   ExportSpotifyProblem,
+  GetActiveRunProblem,
   GetEntryKindSchemaProblem,
   GetProblem,
   ListProblem,
@@ -110,6 +115,7 @@ export type {
   SubmitOnboardingAnswerProblem,
   UnstarProblem,
   UpdateProblem,
+  WatchRunProblem,
 } from "./errors.ts";
 export {
   InvalidSessionPhaseTransitionError as WebSocketInvalidSessionPhaseTransitionError,
@@ -123,7 +129,9 @@ export {
   SessionNotFoundError as WebSocketSessionNotFoundError,
   SessionPlaylistEmptyError as WebSocketSessionPlaylistEmptyError,
   SessionPlaylistMissingSpotifyTracksError as WebSocketSessionPlaylistMissingSpotifyTracksError,
+  SessionRunFailedError as WebSocketSessionRunFailedError,
   SessionRunInProgressError as WebSocketSessionRunInProgressError,
+  SessionRunInterruptedError as WebSocketSessionRunInterruptedError,
   ToolCallAlreadyResolvedError as WebSocketToolCallAlreadyResolvedError,
   ToolCallNotFoundError as WebSocketToolCallNotFoundError,
 } from "../transport/websocket/index.ts";

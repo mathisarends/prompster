@@ -15,12 +15,17 @@ from backend.features.session.infrastructure.orm import (
     PlaylistReferenceRow,
     PlaylistRow,
     PlaylistTrackRow,
+    RunRow,
     SessionRow,
     ToolCallRow,
     ToolCallSequenceRow,
     UserMessageRow,
 )
-from backend.features.session.presentation import router, streams_router
+from backend.features.session.presentation import (
+    router,
+    run_jobs,
+    streams_router,
+)
 
 feature = Feature(
     name="session",
@@ -29,6 +34,7 @@ feature = Feature(
     tables=[
         SessionRow,
         AgentCheckpointRow,
+        RunRow,
         UserMessageRow,
         MessageAttachmentRow,
         ImageAttachmentRow,
@@ -43,3 +49,5 @@ feature = Feature(
         PlaylistTrackRow,
     ],
 )
+
+run_worker_jobs = (run_jobs,)

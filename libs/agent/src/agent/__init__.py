@@ -28,6 +28,7 @@ from agent.research import (
     SpotifyRetryEvent,
     TracksFoundEvent,
 )
+from agent.workspace import Workspace, docker_workspace
 
 __all__ = [
     "AGENT_EVENT_TYPES",
@@ -58,4 +59,6 @@ __all__ = [
     "TracksFoundEvent",
     "UserCurationEventType",
     "UserEvent",
+    "Workspace",
+    "docker_workspace",
 ]

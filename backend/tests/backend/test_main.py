@@ -92,6 +92,7 @@ def test_session_streams_are_served_over_one_websocket() -> None:
         "session.send_message.cancel",
         "session.complete_onboarding.cancel",
         "session.export_spotify.cancel",
+        "session.watch_run.cancel",
     }
     assert not any(
         "text/event-stream" in str(operation)

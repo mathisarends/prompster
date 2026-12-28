@@ -33,6 +33,12 @@ from backend.features.session.application.events import (
     ToolCallSequenceAdded,
     ToolCallSequenceCompleted,
 )
+from backend.features.session.application.execution import (
+    AbandonedRuns,
+    ExecuteRun,
+    RunQueued,
+    RunWorkerOptions,
+)
 from backend.features.session.application.export_pdf import (
     ExportPlaylistPdf,
 )
@@ -72,15 +78,26 @@ from backend.features.session.application.ports import (
 )
 from backend.features.session.application.runs import (
     ActiveRun,
-    ActiveRuns,
+    Run,
     RunCommand,
+    RunFailure,
+    RunFeed,
+    RunInbox,
     RunInProgressError,
+    RunInterruptedError,
+    RunKey,
+    RunKind,
+    RunQueue,
+    RunSignal,
+    RunUpdate,
 )
 from backend.features.session.application.service import Sessions
+from backend.features.session.application.turn import Turn
+from backend.features.session.application.turns import RunFailedError, Turns
 
 __all__ = [
+    "AbandonedRuns",
     "ActiveRun",
-    "ActiveRuns",
     "AddSpotifyTrack",
     "AssistantMessageCancelled",
     "AssistantMessageChunk",
@@ -89,6 +106,7 @@ __all__ = [
     "ContextCompacted",
     "Conversation",
     "Event",
+    "ExecuteRun",
     "ExportPlaylistPdf",
     "ExportedSpotifyPlaylist",
     "ImageReference",
@@ -107,9 +125,22 @@ __all__ = [
     "PlaylistTrackRemoved",
     "PlaylistTrackReplaced",
     "ResolveImageUrls",
+    "Run",
     "RunCommand",
+    "RunFailedError",
+    "RunFailure",
+    "RunFeed",
     "RunInProgressError",
+    "RunInbox",
+    "RunInterruptedError",
+    "RunKey",
+    "RunKind",
+    "RunQueue",
+    "RunQueued",
+    "RunSignal",
     "RunStatusChanged",
+    "RunUpdate",
+    "RunWorkerOptions",
     "Runner",
     "RunnerAssistantMessage",
     "RunnerAssistantMessageChunk",
@@ -144,4 +175,6 @@ __all__ = [
     "ToolCallRetry",
     "ToolCallSequenceAdded",
     "ToolCallSequenceCompleted",
+    "Turn",
+    "Turns",
 ]

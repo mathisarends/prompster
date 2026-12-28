@@ -3,7 +3,9 @@ from fastapi_canon import Error
 
 from backend.features.session.application import (
     InvalidImageAttachmentError,
+    RunFailedError,
     RunInProgressError,
+    RunInterruptedError,
 )
 from backend.features.session.domain import (
     EmptyPlaylistError,
@@ -103,6 +105,18 @@ SESSION_RUN_IN_PROGRESS_ERROR = Error(
     status=status.HTTP_409_CONFLICT,
     code="session_run_in_progress",
     title="Session is already running",
+)
+SESSION_RUN_INTERRUPTED_ERROR = Error(
+    error=RunInterruptedError,
+    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+    code="session_run_interrupted",
+    title="The turn was interrupted",
+)
+SESSION_RUN_FAILED_ERROR = Error(
+    error=RunFailedError,
+    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+    code="session_run_failed",
+    title="The turn failed",
 )
 NO_CURRENT_ASSISTANT_MESSAGE_ERROR = Error(
     error=NoCurrentAssistantMessageError,

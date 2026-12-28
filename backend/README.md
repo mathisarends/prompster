@@ -133,6 +133,7 @@ router that includes it owns the `WebSocket`.
 |---|---|---|
 | `session.send_message` | `SendMessageParams` | `SessionStreamEvent` |
 | `session.complete_onboarding` | `CompleteOnboardingParams` | `SessionStreamEvent` |
+| `session.watch_run` | `WatchRunParams` | `SessionStreamEvent` |
 | `session.export_spotify` | `ExportSpotifyParams` | `SpotifyExportEvent` |
 
 | Method | Params | Effect on the running turn |
@@ -141,10 +142,10 @@ router that includes it owns the `WebSocket`.
 | `session.pause_run` | `SessionRunParams` | pauses it once its current step ends |
 | `session.resume_run` | `SessionRunParams` | continues a paused turn |
 
-`ActiveRuns` holds the turns of one process, at most one per session. A turn lives as
-long as the stream that started it, so a method reaches the turn only over the socket
-that streams it. Without a running turn a method does nothing; the stream reports what
-it changed.
+The API queues a turn in `session_runs`, one per session. The `runner` worker
+runs it and appends its events to a Redis stream that the API replays, so a turn
+outlives its socket and `session.watch_run` rejoins it. Without a running turn a method
+does nothing; the stream reports what it changed.
 
 `requires=[allowed_origin, signed_in]` checks the WebSocket origin before reading
 the access cookie. Browsers send cookies on cross-site handshakes and CORS does
@@ -164,13 +165,12 @@ application stream and cancels pending export tasks before the scope is
 released. Errors shared by all operations are declared once on the namespaced router.
 On the router that owns the socket, `raises=` would also promise them for the handshake.
 
-A stream holds no database connection while the model or Spotify works.
-`Conversation` and `SpotifyExport` load in one `Scoped[SessionRepository].open()` block
-and save in another. Each block is one transaction. A turn claims the session before it loads it, so it never starts from
-a stale copy.
+Nothing holds a database connection while the model or Spotify works. `Turn` and
+`SpotifyExport` load in one `Scoped[SessionRepository].open()` block and save in
+another, each one transaction.
 
-A turn is stored once, at its end, so a failed or cancelled turn leaves the session
-untouched. `Session.adopt_edits_made_during_turn` keeps what the user renamed, starred
+A turn is stored once, at its end; only its message is stored when
+queued. `Session.adopt_edits_made_during_turn` keeps what the user renamed, starred
 or added meanwhile.
 
 Agent streams also declare missing tracks and playlist limits. A playlist that
@@ -179,8 +179,8 @@ change that would exceed the limit produces a public track limit conflict.
 
 The app-scoped agent runner receives `Scoped[AgentCheckpoints]` and opens it for
 each load and save, so a completed checkpoint survives cancellation of the
-surrounding stream.
-Set `TEST_POSTGRES_URI` to run the checkpoint integration test locally.
+surrounding turn.
+The checkpoint and Redis tests need `TEST_POSTGRES_URI` and `TEST_REDIS_URL`.
 Canon creates and removes a separate schema in that test database.
 
 The handlers live in `src/backend/features/session/presentation/streams/`:
@@ -229,6 +229,7 @@ The compiler then rejects a mix-up in the client.
 - **Storage** — S3-compatible object storage via `obstore` (SeaweedFS locally). Images
   are uploaded to a stash per user, because a session may not exist yet, and move into
   the session once a message references them.
+- **Streams** — Redis streams (`REDIS_URL`) between API and worker.
 - **DI** — `dishka` async container with per-request scoping
 
 ### running
@@ -237,5 +238,6 @@ The compiler then rejects a mix-up in the client.
 uv run --package backend fastapi-canon serve --reload
 ```
 
-Run from the repository root with database, JWT, OAuth and S3 settings.
+Run from the repository root with database, JWT, OAuth, S3 and Redis settings.
+Turns run in `fastapi-canon worker runner`.
 Reload watches both libraries too. Disable it in Compose with `RELOAD=false`.

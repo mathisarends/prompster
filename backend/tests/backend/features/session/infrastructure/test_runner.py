@@ -6,6 +6,7 @@ from typing import cast
 from uuid import UUID
 
 import pytest
+from doubles.runs import InMemoryRunInbox
 from doubles.scopes import scoped
 from doubles.sessions import FakeMessageAttachmentStore, FakeSessionRepository
 from pydantic_ai.messages import ModelMessage, ModelRequest, UserPromptPart
@@ -22,15 +23,16 @@ from backend.features.llm.domain import (
 )
 from backend.features.session.application import (
     ActiveRun,
-    ActiveRuns,
-    Conversation,
+    Run,
     RunCommand,
+    RunKind,
     Runner,
     RunnerAssistantMessage,
     RunnerAssistantMessageChunk,
     RunnerCancelled,
     RunnerEvent,
     TitleGenerator,
+    Turn,
 )
 from backend.features.session.domain import (
     Phase,
@@ -42,6 +44,8 @@ from backend.features.session.domain import (
 from backend.features.session.infrastructure.agent_io.input import BuildAgentInput
 from backend.features.session.infrastructure.checkpoints import AgentCheckpoints
 from backend.features.session.infrastructure.runner import AgentRunner
+from backend.features.session.infrastructure.workspaces import AgentWorkspaces
+from backend.shared.storage import ObjectStorage
 
 _TEST_TIME = datetime(2024, 1, 1, tzinfo=UTC)
 
@@ -82,8 +86,21 @@ class TestAgentPhaseMapping:
         assert AgentPhase(phase).value == phase.value
 
 
-class TestSendMessageConsumesCurationEvents:
-    def test_send_message_consumes_user_curation_events_after_runner(self) -> None:
+def _turn_of(session: Session, runner: Runner) -> Turn:
+    return Turn(
+        sessions=scoped(SessionRepository, FakeSessionRepository(session)),
+        runner=runner,
+        inbox=InMemoryRunInbox(),
+        title_generator=_TitleGeneratorStub(),
+    )
+
+
+def _message_run(session: Session) -> Run:
+    return Run(id=UUID(int=900), session_id=session.id, kind=RunKind.MESSAGE)
+
+
+class TestTurnConsumesCurationEvents:
+    def test_turn_consumes_user_curation_events_after_runner(self) -> None:
         user_id = UUID(int=9)
         event = UserCurationEvent.create(
             event_type=UserCurationEventType.TRACK_ADDED,
@@ -99,28 +116,18 @@ class TestSendMessageConsumesCurationEvents:
             owner_id=user_id,
             user_curation_events=[event],
         )
-        repository = FakeSessionRepository(session)
-        service = Conversation(
-            sessions=scoped(SessionRepository, repository),
-            runner=_EmptyRunner(),
-            active_runs=ActiveRuns(),
-            message_attachment_store=FakeMessageAttachmentStore(),
-            title_generator=_TitleGeneratorStub(),
-        )
+        session.add_user_message("weiter")
+        turn = _turn_of(session, _EmptyRunner())
 
         async def run() -> None:
-            async for _ in service.send_message(
-                session_id=session.id,
-                user_id=user_id,
-                content="weiter",
-            ):
+            async for _ in turn.events(_message_run(session)):
                 pass
 
         asyncio.run(run())
 
         assert event.consumed is True
 
-    def test_send_message_does_not_consume_user_curation_events_when_cancelled(
+    def test_turn_does_not_consume_user_curation_events_when_cancelled(
         self,
     ) -> None:
         user_id = UUID(int=12)
@@ -138,21 +145,11 @@ class TestSendMessageConsumesCurationEvents:
             owner_id=user_id,
             user_curation_events=[event],
         )
-        repository = FakeSessionRepository(session)
-        service = Conversation(
-            sessions=scoped(SessionRepository, repository),
-            runner=_CancelledRunner(),
-            active_runs=ActiveRuns(),
-            message_attachment_store=FakeMessageAttachmentStore(),
-            title_generator=_TitleGeneratorStub(),
-        )
+        session.add_user_message("weiter")
+        turn = _turn_of(session, _CancelledRunner())
 
         async def run() -> None:
-            async for _ in service.send_message(
-                session_id=session.id,
-                user_id=user_id,
-                content="weiter",
-            ):
+            async for _ in turn.events(_message_run(session)):
                 pass
 
         asyncio.run(run())
@@ -213,6 +210,7 @@ def _runner(llm: FunctionModel, checkpoints: _MemoryCheckpoints) -> AgentRunner:
         llm_registry=LLMRegistry(
             LLMConfig(version=1, default_model_id="scripted", models=(model,))
         ),
+        workspaces=AgentWorkspaces(cast(ObjectStorage, None), image=None),
     )
 
 
@@ -227,7 +225,7 @@ def _endless_model() -> FunctionModel:
 
 
 async def _run(runner: AgentRunner, session: Session) -> list[object]:
-    run = ActiveRun(session.id)
+    run = ActiveRun(_message_run(session), InMemoryRunInbox())
     return [event async for event in runner.run(session=session, run=run)]
 
 
@@ -264,12 +262,14 @@ async def _send_after_first_chunk(*commands: RunCommand) -> list[RunnerEvent]:
     session = Session.create(title="Deck", owner_id=UUID(int=21))
     session.add_user_message("Hallo")
     runner = _runner(_endless_model(), _MemoryCheckpoints())
-    run = ActiveRun(session.id)
+    inbox = InMemoryRunInbox()
+    queued = _message_run(session)
+    run = ActiveRun(queued, inbox)
     events: list[RunnerEvent] = []
     async with asyncio.timeout(5):
         async for event in runner.run(session=session, run=run):
             events.append(event)
             if isinstance(event, RunnerAssistantMessageChunk):
                 for command in commands:
-                    run.send(command)
+                    await inbox.send(queued.key, command)
     return events

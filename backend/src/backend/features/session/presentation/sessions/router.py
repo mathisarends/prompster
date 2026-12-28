@@ -27,6 +27,7 @@ from backend.features.session.presentation.sessions.mapper import (
     to_session_summary_list_response,
 )
 from backend.features.session.presentation.sessions.schema import (
+    ActiveRunResponse,
     SessionSummaryListResponse,
     SessionUpdateRequest,
     SubmitOnboardingAnswerRequest,
@@ -93,6 +94,16 @@ async def get(
         user_id=current_user.id,
     )
     return await present_session(session, resolve_image_urls)
+
+
+@session_router.get("/run")
+async def get_active_run(
+    session_id: SessionId,
+    current_user: Inject[AuthenticatedUser],
+    service: Inject[Conversation],
+) -> ActiveRunResponse:
+    run = await service.find_run(session_id=session_id, user_id=current_user.id)
+    return ActiveRunResponse(run_id=run.id if run is not None else None)
 
 
 @session_router.post("/onboarding-answer")

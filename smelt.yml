@@ -44,6 +44,9 @@ architecture:
         - backend.features.llm.**
         - backend.features.session.infrastructure.**
       reason: Use cases and routes never handle model SDK types.
+    redis:
+      only: [backend.platform.redis.**]
+      reason: Features append to and read streams through the Streams port.
     spotifyify:
       only:
         - agent.research.**

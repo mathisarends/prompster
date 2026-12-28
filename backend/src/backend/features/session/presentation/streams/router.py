@@ -4,9 +4,9 @@ from fastapi_canon import Inject, Router, WebSocket
 
 from backend.features.auth.presentation import allowed_origin, signed_in
 from backend.features.session.application import (
-    Conversation,
     RunCommand,
     SpotifyExport,
+    Turns,
 )
 from backend.features.session.presentation.attachments import (
     to_session_image_attachment_references,
@@ -25,7 +25,9 @@ from backend.features.session.presentation.errors import (
     SESSION_NOT_FOUND_ERROR,
     SESSION_PLAYLIST_EMPTY_ERROR,
     SESSION_PLAYLIST_MISSING_SPOTIFY_TRACKS_ERROR,
+    SESSION_RUN_FAILED_ERROR,
     SESSION_RUN_IN_PROGRESS_ERROR,
+    SESSION_RUN_INTERRUPTED_ERROR,
     TOOL_CALL_ALREADY_RESOLVED_ERROR,
     TOOL_CALL_NOT_FOUND_ERROR,
 )
@@ -35,6 +37,7 @@ from backend.features.session.presentation.streams.schema import (
     ExportSpotifyParams,
     SendMessageParams,
     SessionRunParams,
+    WatchRunParams,
 )
 from backend.features.session.presentation.streams.spotify_export import (
     SpotifyExportEvent,
@@ -43,8 +46,9 @@ from backend.features.session.presentation.streams.spotify_export import (
 from backend.features.session.presentation.streams.stream import session_events
 from backend.shared.authentication import AuthenticatedUser
 
-_AGENT_RUN_ERRORS = (
-    SESSION_RUN_IN_PROGRESS_ERROR,
+_RUNNING_TURN_ERRORS = (
+    SESSION_RUN_FAILED_ERROR,
+    SESSION_RUN_INTERRUPTED_ERROR,
     PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
     PLAYLIST_TRACK_NOT_FOUND_ERROR,
     NO_CURRENT_ASSISTANT_MESSAGE_ERROR,
@@ -52,6 +56,7 @@ _AGENT_RUN_ERRORS = (
     TOOL_CALL_ALREADY_RESOLVED_ERROR,
     TOOL_CALL_NOT_FOUND_ERROR,
 )
+_AGENT_RUN_ERRORS = (SESSION_RUN_IN_PROGRESS_ERROR, *_RUNNING_TURN_ERRORS)
 
 session = Router(
     namespace="session",
@@ -70,9 +75,9 @@ session = Router(
 async def send_message(
     params: SendMessageParams,
     current_user: Inject[AuthenticatedUser],
-    conversations: Inject[Conversation],
+    turns: Inject[Turns],
 ) -> AsyncIterator[SessionStreamEvent]:
-    events = conversations.send_message(
+    events = turns.send_message(
         session_id=params.session_id,
         user_id=current_user.id,
         content=params.content,
@@ -96,12 +101,30 @@ async def send_message(
 async def complete_onboarding(
     params: CompleteOnboardingParams,
     current_user: Inject[AuthenticatedUser],
-    conversations: Inject[Conversation],
+    turns: Inject[Turns],
 ) -> AsyncIterator[SessionStreamEvent]:
-    events = conversations.complete_onboarding(
+    events = turns.complete_onboarding(
         session_id=params.session_id,
         user_id=current_user.id,
         model_id=params.model_id,
+    )
+    async for event in session_events(events):
+        yield event
+
+
+@session.ws.stream(
+    summary="Stream a queued or running turn from its first update.",
+    raises=_RUNNING_TURN_ERRORS,
+)
+async def watch_run(
+    params: WatchRunParams,
+    current_user: Inject[AuthenticatedUser],
+    turns: Inject[Turns],
+) -> AsyncIterator[SessionStreamEvent]:
+    events = turns.watch(
+        session_id=params.session_id,
+        user_id=current_user.id,
+        run_id=params.run_id,
     )
     async for event in session_events(events):
         yield event
@@ -134,9 +157,9 @@ async def export_spotify(
 async def stop_run(
     params: SessionRunParams,
     current_user: Inject[AuthenticatedUser],
-    conversations: Inject[Conversation],
+    turns: Inject[Turns],
 ) -> None:
-    await conversations.control_run(
+    await turns.control(
         session_id=params.session_id,
         user_id=current_user.id,
         command=RunCommand.STOP,
@@ -147,9 +170,9 @@ async def stop_run(
 async def pause_run(
     params: SessionRunParams,
     current_user: Inject[AuthenticatedUser],
-    conversations: Inject[Conversation],
+    turns: Inject[Turns],
 ) -> None:
-    await conversations.control_run(
+    await turns.control(
         session_id=params.session_id,
         user_id=current_user.id,
         command=RunCommand.PAUSE,
@@ -160,9 +183,9 @@ async def pause_run(
 async def resume_run(
     params: SessionRunParams,
     current_user: Inject[AuthenticatedUser],
-    conversations: Inject[Conversation],
+    turns: Inject[Turns],
 ) -> None:
-    await conversations.control_run(
+    await turns.control(
         session_id=params.session_id,
         user_id=current_user.id,
         command=RunCommand.RESUME,

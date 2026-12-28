@@ -25,6 +25,10 @@ class SessionSummaryListResponse(Schema):
     items: list[SessionSummaryResponse]
 
 
+class ActiveRunResponse(Schema):
+    run_id: UUID | None = None
+
+
 class SubmitOnboardingAnswerRequest(Schema):
     question_id: UUID
     answer: str | None = Field(default=None, min_length=1, max_length=2000)

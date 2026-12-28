@@ -33,6 +33,13 @@ export const streamSendMessage = (
 ): Promise<void> =>
   consume(api.session.sendMessage({ ...body, sessionId, modelId }, { signal }), onEvent);
 
+/** Replays a turn that a worker is still running, from its first event. */
+export const streamWatchRun = (
+  sessionId: SessionId,
+  runId: string,
+  { signal, onEvent }: Omit<StreamSessionOptions, "modelId">,
+): Promise<void> => consume(api.session.watchRun({ sessionId, runId }, { signal }), onEvent);
+
 export const streamCompleteOnboarding = (
   sessionId: SessionId,
   { signal, onEvent, modelId }: StreamSessionOptions,
