@@ -90,7 +90,7 @@ export async function mockApi(
   const modelIds: (string | undefined)[] = [];
   const rpcCalls: MethodCall[] = [];
   const now = (payloads: unknown[]): StreamReply => payloads.map((payload) => ({ at: 0, payload }));
-  await mockSessionRpc(
+  const sockets = await mockSessionRpc(
     page,
     (stream, params) => {
       // A stream that never finishes, so the UI stays busy.
@@ -208,5 +208,5 @@ export async function mockApi(
     }
     return json({ detail: `Unhandled fixture: ${method} ${path}` }, 404);
   });
-  return { messages, modelIds, rpcCalls };
+  return { messages, modelIds, rpcCalls, sockets };
 }

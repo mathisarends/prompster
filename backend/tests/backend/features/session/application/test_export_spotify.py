@@ -126,7 +126,7 @@ class TestSessionSpotifyPlaylistExporter:
         exporter = SpotifyExport(
             sessions=scoped(SessionRepository, repository),
             users=scoped(UserRepository, user_repository),
-            metadata_generator=metadata_generator,
+            metadata_generator=scoped(PlaylistMetadataGenerator, metadata_generator),
             spotify_playlist_creator=spotify_playlist_creator,
             get_spotify_access_token=scoped(GetSpotifyAccessToken, token_service),
         )
@@ -178,7 +178,9 @@ class TestSessionSpotifyPlaylistExporter:
         exporter = SpotifyExport(
             sessions=scoped(SessionRepository, repository),
             users=scoped(UserRepository, user_repository),
-            metadata_generator=_MetadataGeneratorStub(),
+            metadata_generator=scoped(
+                PlaylistMetadataGenerator, _MetadataGeneratorStub()
+            ),
             spotify_playlist_creator=spotify_playlist_creator,
             get_spotify_access_token=scoped(GetSpotifyAccessToken, _TokenServiceStub()),
         )
@@ -223,7 +225,9 @@ class TestSessionSpotifyPlaylistExporter:
                     )
                 ),
             ),
-            metadata_generator=_MetadataGeneratorStub(),
+            metadata_generator=scoped(
+                PlaylistMetadataGenerator, _MetadataGeneratorStub()
+            ),
             spotify_playlist_creator=_SpotifyPlaylistCreatorStub(),
             get_spotify_access_token=scoped(
                 GetSpotifyAccessToken,
@@ -250,7 +254,9 @@ class TestSessionSpotifyPlaylistExporter:
                     )
                 ),
             ),
-            metadata_generator=_MetadataGeneratorStub(),
+            metadata_generator=scoped(
+                PlaylistMetadataGenerator, _MetadataGeneratorStub()
+            ),
             spotify_playlist_creator=_SpotifyPlaylistCreatorStub(),
             get_spotify_access_token=scoped(
                 GetSpotifyAccessToken,

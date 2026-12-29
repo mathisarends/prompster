@@ -1,10 +1,10 @@
-from contextvars import ContextVar
+from collections.abc import Mapping
 from datetime import UTC, datetime
 
 from canon import Feature, authenticated, inject
-from canon.integrations import http
-from starlette.requests import HTTPConnection
+from canon.integrations import http, ws
 
+from backend.env import EnvSettings
 from backend.presentation.authentication.cookies import (
     AuthCookieSettings,
     RefreshingUser,
@@ -14,12 +14,9 @@ from backend.presentation.authentication.errors import (
     AUTHENTICATION_REQUIRED_ERROR,
     FORBIDDEN_ORIGIN_ERROR,
     AuthenticationRequiredError,
+    ForbiddenOriginError,
 )
 from backend.shared.authentication import AuthenticatedUser, TokenIssuer, TokenType
-
-socket_identity: ContextVar[AuthenticatedUser | None] = ContextVar(
-    "socket_identity", default=None
-)
 
 
 class CookieIdentity:
@@ -27,9 +24,9 @@ class CookieIdentity:
         self._settings = settings
         self._issuer = issuer
 
-    def access(self, conn: HTTPConnection) -> AuthenticatedUser:
+    def access(self, cookies: Mapping[str, str]) -> AuthenticatedUser:
         payload = token_payload(
-            conn,
+            cookies,
             self._issuer,
             cookie_name=self._settings.access_token_name,
             expected_type=TokenType.ACCESS,
@@ -40,9 +37,9 @@ class CookieIdentity:
             id=payload.user_id, access_expires_at=payload.expires_at
         )
 
-    def refresh(self, conn: HTTPConnection) -> RefreshingUser:
+    def refresh(self, cookies: Mapping[str, str]) -> RefreshingUser:
         payload = token_payload(
-            conn,
+            cookies,
             self._issuer,
             cookie_name=self._settings.refresh_token_name,
             expected_type=TokenType.REFRESH,
@@ -55,20 +52,24 @@ class Authentication(Feature):
     def signed_in(
         self, request: http.Request = inject(), identity: CookieIdentity = inject()
     ) -> AuthenticatedUser:
-        return identity.access(request)
+        return identity.access(request.cookies)
 
     @authenticated(raises=[AUTHENTICATION_REQUIRED_ERROR])
     def refreshing_session(
         self, request: http.Request = inject(), identity: CookieIdentity = inject()
     ) -> RefreshingUser:
-        return identity.refresh(request)
+        return identity.refresh(request.cookies)
 
     @authenticated(
         raises=[AUTHENTICATION_REQUIRED_ERROR, FORBIDDEN_ORIGIN_ERROR],
         expires_at=lambda user: user.access_expires_at,
     )
-    def socket_user(self) -> AuthenticatedUser:
-        user = socket_identity.get()
-        if user is None:
-            raise AuthenticationRequiredError
-        return user
+    def socket_user(
+        self,
+        connection: ws.Connection = inject(),
+        env: EnvSettings = inject(),
+        identity: CookieIdentity = inject(),
+    ) -> AuthenticatedUser:
+        if connection.headers.get("origin") not in env.allowed_origins:
+            raise ForbiddenOriginError
+        return identity.access(connection.cookies)

@@ -75,7 +75,7 @@ export class Http {
     decode: (data: unknown) => T,
     binary = false,
   ): Promise<T> {
-    const response = await this.send(verb, path, params, options);
+    const response = await this.stream(verb, path, params, options);
     if (binary) return decode(await response.blob());
     const body = await response.text();
     return decode(body ? JSON.parse(body) : undefined);
@@ -87,7 +87,7 @@ export class Http {
     options: RequestOptions,
     decode: (data: unknown) => T,
   ): AsyncGenerator<T> {
-    const response = await this.send("GET", path, params, options);
+    const response = await this.stream("GET", path, params, options);
     if (!response.body) throw new InterruptedStreamError("No response stream");
     const reader = response.body
       .pipeThrough(new TextDecoderStream())
@@ -125,7 +125,7 @@ export class Http {
     }
   }
 
-  private async send(
+  async stream(
     verb: string,
     path: string,
     params: Params,

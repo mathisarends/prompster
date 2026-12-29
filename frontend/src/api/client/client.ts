@@ -22,14 +22,26 @@ export function createClient(config: ClientConfig) {
       googleLogin(options: RequestOptions = {}) {
         return http.request("GET", "/api/v1/auth/google/login", {}, options, (data) => codec.decode<Blob>(data, null), true);
       },
+      streamGoogleLogin(options: RequestOptions = {}) {
+        return http.stream("GET", "/api/v1/auth/google/login", {}, options);
+      },
       googleCallback(input: { state: string; code?: string | null | undefined; error?: string | null | undefined }, options: RequestOptions = {}) {
         return http.request("GET", "/api/v1/auth/google/callback", {query: {"state": input.state, "code": input.code, "error": input.error}}, options, (data) => codec.decode<Blob>(data, null), true);
+      },
+      streamGoogleCallback(input: { state: string; code?: string | null | undefined; error?: string | null | undefined }, options: RequestOptions = {}) {
+        return http.stream("GET", "/api/v1/auth/google/callback", {query: {"state": input.state, "code": input.code, "error": input.error}}, options);
       },
       spotifyLogin(options: RequestOptions = {}) {
         return http.request("GET", "/api/v1/auth/spotify/login", {}, options, (data) => codec.decode<Blob>(data, null), true);
       },
+      streamSpotifyLogin(options: RequestOptions = {}) {
+        return http.stream("GET", "/api/v1/auth/spotify/login", {}, options);
+      },
       spotifyLoginCallback(input: { state: string; code?: string | null | undefined; error?: string | null | undefined }, options: RequestOptions = {}) {
         return http.request("GET", "/api/v1/auth/spotify/callback", {query: {"state": input.state, "code": input.code, "error": input.error}}, options, (data) => codec.decode<Blob>(data, null), true);
+      },
+      streamSpotifyLoginCallback(input: { state: string; code?: string | null | undefined; error?: string | null | undefined }, options: RequestOptions = {}) {
+        return http.stream("GET", "/api/v1/auth/spotify/callback", {query: {"state": input.state, "code": input.code, "error": input.error}}, options);
       },
       logout(options: RequestOptions = {}) {
         return http.request("POST", "/api/v1/auth/logout", {}, options, (data) => codec.decode<void>(data, null));
@@ -53,6 +65,9 @@ export function createClient(config: ClientConfig) {
       connect(options: RequestOptions = {}) {
         return http.request("GET", "/api/v1/auth/spotify/connect", {}, options, (data) => codec.decode<Blob>(data, null), true);
       },
+      streamConnect(options: RequestOptions = {}) {
+        return http.stream("GET", "/api/v1/auth/spotify/connect", {}, options);
+      },
       disconnect(options: RequestOptions = {}) {
         return http.request("DELETE", "/api/v1/auth/spotify", {}, options, (data) => codec.decode<void>(data, null));
       },
@@ -69,6 +84,34 @@ export function createClient(config: ClientConfig) {
       },
     },
     session: {
+      async connect(options: RequestOptions = {}) {
+        const session = await sockets.connect("/api/v1/sessions/rpc", {path: {}}, options);
+        return {
+          close: () => session.close(),
+          [Symbol.asyncDispose]: () => session.close(),
+          sendMessage(input: { sessionId: string; content: string; modelId?: string | null | undefined; attachments?: Array<M.SessionMessageAttachmentRequest> | undefined; imageAttachments?: Array<M.ImageAttachmentReferenceRequest> | undefined }, options: RequestOptions = {}) {
+            return session.stream("session.send_message", {"message": {"sessionId": input.sessionId, "content": input.content, "modelId": input.modelId, "attachments": codec.encode(input.attachments, {"items": "SessionMessageAttachmentRequest"}), "imageAttachments": codec.encode(input.imageAttachments, {"items": "ImageAttachmentReferenceRequest"})}}, options, (data) => codec.decode<M.SessionStreamEvent>(data, "SessionStreamEvent"));
+          },
+          completeOnboarding(input: { sessionId: string; modelId?: string | null | undefined }, options: RequestOptions = {}) {
+            return session.stream("session.complete_onboarding", {"session_id": input.sessionId, "model_id": input.modelId}, options, (data) => codec.decode<M.SessionStreamEvent>(data, "SessionStreamEvent"));
+          },
+          watchRun(input: { sessionId: string; runId: string }, options: RequestOptions = {}) {
+            return session.stream("session.watch_run", {"session_id": input.sessionId, "run_id": input.runId}, options, (data) => codec.decode<M.SessionStreamEvent>(data, "SessionStreamEvent"));
+          },
+          exportSpotify(input: { sessionId: string }, options: RequestOptions = {}) {
+            return session.stream("session.export_spotify", {"session_id": input.sessionId}, options, (data) => codec.decode<M.SpotifyExportEvent>(data, "SpotifyExportEvent"));
+          },
+          stopRun(input: { sessionId: string }, options: RequestOptions = {}) {
+            return session.request("session.stop_run", {"session_id": input.sessionId}, options, (data) => codec.decode<void>(data, null));
+          },
+          pauseRun(input: { sessionId: string }, options: RequestOptions = {}) {
+            return session.request("session.pause_run", {"session_id": input.sessionId}, options, (data) => codec.decode<void>(data, null));
+          },
+          resumeRun(input: { sessionId: string }, options: RequestOptions = {}) {
+            return session.request("session.resume_run", {"session_id": input.sessionId}, options, (data) => codec.decode<void>(data, null));
+          },
+        };
+      },
       list(input: { q?: string | null | undefined; limit?: number | undefined; offset?: number | undefined } = {}, options: RequestOptions = {}) {
         return http.request("GET", "/api/v1/sessions", {query: {"q": input.q, "limit": input.limit, "offset": input.offset}}, options, (data) => codec.decode<M.SessionSummaryListResponse>(data, "SessionSummaryListResponse"));
       },
@@ -114,26 +157,8 @@ export function createClient(config: ClientConfig) {
       exportPdf(input: { sessionId: string; pages?: number | null | undefined }, options: RequestOptions = {}) {
         return http.request("GET", "/api/v1/sessions/{session_id}/playlist/pdf", {path: {"session_id": input.sessionId}, query: {"pages": input.pages}}, options, (data) => codec.decode<Blob>(data, null), true);
       },
-      sendMessage(input: { sessionId: string; content: string; modelId?: string | null | undefined; attachments?: Array<M.SessionMessageAttachmentRequest> | undefined; imageAttachments?: Array<M.ImageAttachmentReferenceRequest> | undefined }, options: RequestOptions = {}) {
-        return sockets.stream("/api/v1/sessions/rpc", "session.send_message", {"message": {"sessionId": input.sessionId, "content": input.content, "modelId": input.modelId, "attachments": codec.encode(input.attachments, {"items": "SessionMessageAttachmentRequest"}), "imageAttachments": codec.encode(input.imageAttachments, {"items": "ImageAttachmentReferenceRequest"})}}, options, (data) => codec.decode<M.SessionStreamEvent>(data, "SessionStreamEvent"));
-      },
-      completeOnboarding(input: { sessionId: string; modelId?: string | null | undefined }, options: RequestOptions = {}) {
-        return sockets.stream("/api/v1/sessions/rpc", "session.complete_onboarding", {"session_id": input.sessionId, "model_id": input.modelId}, options, (data) => codec.decode<M.SessionStreamEvent>(data, "SessionStreamEvent"));
-      },
-      watchRun(input: { sessionId: string; runId: string }, options: RequestOptions = {}) {
-        return sockets.stream("/api/v1/sessions/rpc", "session.watch_run", {"session_id": input.sessionId, "run_id": input.runId}, options, (data) => codec.decode<M.SessionStreamEvent>(data, "SessionStreamEvent"));
-      },
-      exportSpotify(input: { sessionId: string }, options: RequestOptions = {}) {
-        return sockets.stream("/api/v1/sessions/rpc", "session.export_spotify", {"session_id": input.sessionId}, options, (data) => codec.decode<M.SpotifyExportEvent>(data, "SpotifyExportEvent"));
-      },
-      stopRun(input: { sessionId: string }, options: RequestOptions = {}) {
-        return sockets.request("/api/v1/sessions/rpc", "session.stop_run", {"session_id": input.sessionId}, options, (data) => codec.decode<void>(data, null));
-      },
-      pauseRun(input: { sessionId: string }, options: RequestOptions = {}) {
-        return sockets.request("/api/v1/sessions/rpc", "session.pause_run", {"session_id": input.sessionId}, options, (data) => codec.decode<void>(data, null));
-      },
-      resumeRun(input: { sessionId: string }, options: RequestOptions = {}) {
-        return sockets.request("/api/v1/sessions/rpc", "session.resume_run", {"session_id": input.sessionId}, options, (data) => codec.decode<void>(data, null));
+      streamExportPdf(input: { sessionId: string; pages?: number | null | undefined }, options: RequestOptions = {}) {
+        return http.stream("GET", "/api/v1/sessions/{session_id}/playlist/pdf", {path: {"session_id": input.sessionId}, query: {"pages": input.pages}}, options);
       },
     },
     imageAttachments: {
@@ -145,3 +170,4 @@ export function createClient(config: ClientConfig) {
 }
 
 export type PrompsterClient = ReturnType<typeof createClient>;
+export type SessionSession = Awaited<ReturnType<PrompsterClient["session"]["connect"]>>;

@@ -39,7 +39,11 @@ def test_protected_routes_require_an_access_cookie(method: str, path: str) -> No
 
 
 def test_only_probes_sign_in_and_model_options_are_public() -> None:
-    public = {method.name for method in api.plan.methods if method.access is None}
+    public = {
+        method.name
+        for method in api.plan.methods
+        if method.access is None and method.handshake is None
+    }
 
     assert public == {
         "auth.google_callback",
@@ -127,6 +131,8 @@ def test_session_streams_are_served_over_one_websocket() -> None:
     assert send["x-canon-event"]["$ref"] == "#/components/schemas/SessionStreamEvent"
     assert "session_run_interrupted" in send["x-canon-errors"]
     assert "x-canon-event" not in methods["session.pause_run"]
+    assert all(method["x-canon-session"] == "session" for method in methods.values())
+    assert streams["open"] == "$/open"
     assert streams["cancel"] == "$/cancel"
     assert streams["event"] == "$/event"
     assert [server["url"] for server in document["servers"]] == [

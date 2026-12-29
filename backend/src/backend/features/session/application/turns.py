@@ -68,8 +68,7 @@ class Turns:
                 model_id=model_id,
             )
         await self._signal.notify()
-        async for update in self._follow(run.key):
-            yield update
+        return self._follow(run.key)
 
     async def complete_onboarding(
         self,
@@ -83,17 +82,14 @@ class Turns:
                 session_id=session_id, user_id=user_id, model_id=model_id
             )
         await self._signal.notify()
-        async for update in self._follow(run.key):
-            yield update
+        return self._follow(run.key)
 
     async def watch(
         self, *, session_id: UUID, user_id: UUID, run_id: UUID
     ) -> AsyncGenerator[str]:
         async with self._conversations.open() as conversation:
             await conversation.find_run(session_id=session_id, user_id=user_id)
-        key = RunKey(session_id=session_id, run_id=run_id)
-        async for update in self._follow(key):
-            yield update
+        return self._follow(RunKey(session_id=session_id, run_id=run_id))
 
     async def control(
         self, *, session_id: UUID, user_id: UUID, command: RunCommand

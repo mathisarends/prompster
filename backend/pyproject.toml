@@ -65,6 +65,6 @@ show_missing = true
 skip_covered = true
 
 [tool.uv.sources]
-canon-app = { git = "https://github.com/mathisarends/canon.git", rev = "8f2ed8fdfa80075970181641abf43f6957e94d23" }
+canon-app = { git = "https://github.com/mathisarends/canon.git", rev = "87e3f0f8ee975ff2e929c7ba6485df496a0e6bb7" }
 agent = { workspace = true }
 deck-pdf = { workspace = true }

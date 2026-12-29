@@ -1,10 +1,10 @@
 # Canon in Prompster
 
 **Ergebnis des Experiments** auf `experimental/canon` mit
-[Canon 8f2ed8f](https://github.com/mathisarends/canon/tree/8f2ed8fdfa80075970181641abf43f6957e94d23)
+[Canon 87e3f0f](https://github.com/mathisarends/canon/tree/87e3f0f8ee975ff2e929c7ba6485df496a0e6bb7)
 und Prompster ab `a00120a6`. Die Trennung von API und Worker trägt. Für
 einen produktiven Wechsel würde ich zuerst das neue Socket-Protokoll
-gestaffelt ausrollen und die Cookie-Unterstützung mit Canon abstimmen.
+gestaffelt ausrollen und die Erneuerung der Cookies beobachten.
 
 ## Ausgangspunkte
 
@@ -35,12 +35,40 @@ Prüfung erfasst beide Anwendungen. Explizite Fehlerzweige machen die
 Übersetzung von Worker-Fehlern nachvollziehbar. Dynamische Fehlerpfade,
 Provider-Ausfälle und Browser-Verhalten brauchen weiterhin Laufzeittests.
 
+## Was der neue Canon-Stand vereinfacht
+
+Die sieben Operationen verwenden eine gemeinsame
+[`ws.Session`](../backend/src/backend/features/session/presentation/streams/router.py).
+Das [Gate](../backend/src/backend/presentation/authentication/gate.py)
+prüft Origin und Cookie vor dem Verbindungsaufbau. Canon injiziert die
+Identität und schließt die Verbindung bei Ablauf auch im Leerlauf. Damit
+entfallen die eigene Socket-Middleware und der Kontextspeicher für den Nutzer.
+
+Der [Chat](../frontend/src/features/chat/chat-controller.ts) teilt eine
+Verbindung zwischen Antwort und Steuerbefehlen. Anfangs bestätigte Canon
+den Stream vor dem ersten Schritt des Generators. Ein sofortiger
+Pausenbefehl konnte ins Leere laufen. Jetzt geben die Handler den Iterator
+nach dem Datenbank-Commit zurück. Ab `$/open` kann der Client den Auftrag steuern.
+
+Die [Cookie-Erneuerung](../frontend/src/api/session-cookies.ts) wiederholt
+nur `connect()`. Bereits gesendete Aufträge bleiben davon unberührt.
+
+Beim Spotify-Export prüft die API vor `$/open` die Kontoverknüpfung und
+die Playlist. Über `Scoped[PlaylistMetadataGenerator]` lädt sie das Modell
+erst danach. So erhält ein Nutzer ohne Spotify-Verbindung auch bei
+fehlendem Modellschlüssel den vorgesehenen Fehler 409.
+
+Der PDF-Download nutzt `streamExportPdf`. Der Browser zeigt den Fortschritt
+bei bekannter, unkomprimierter Übertragungslänge. Dafür macht die API
+`Content-Encoding` auch bei getrennten Origins lesbar. Für den Download-Link
+benötigt der Browser weiterhin einen vollständigen Blob. Die Vorschau lädt
+direkt eine Seite.
+
 ## Was Canon noch besser unterstützen könnte
 
 | Beobachtung | Lösung im Branch | Sinnvolle Erweiterung in Canon |
 | --- | --- | --- |
-| Der WebSocket-Adapter akzeptiert die Verbindung vor dem ersten Methodenaufruf. | [ASGI-Prüfung](../backend/src/backend/presentation/authentication/socket.py) für Origin, Cookie und Ablauf auch bei Leerlauf. | Ein typisierter Einstieg vor `accept` mit ablehnbarer Verbindung und Sitzungsidentität. |
-| Der SDK-Client öffnet pro RPC einen Socket. Er meldet einen abgelehnten Handshake und eine unterbrochene Ausführung über dieselbe Fehlerklasse. | [Cookie-Koordination](../frontend/src/api/session-cookies.ts) erkennt die Phase an der Fehlermeldung. Tests verhindern doppeltes Senden. | Getrennte Fehler vor und nach `send`, gemeinsamer Cookie-Refresh und optionales Multiplexing. |
+| Der Browser teilt den Grund eines fehlgeschlagenen Handshakes nicht mit. | Ein gemeinsamer Refresh für parallele HTTP- und Socket-Anfragen. Bei Netzfehlern kann er überflüssig sein. | Eine gemeinsame Cookie-Strategie für beide Transporte. |
 | Binärdaten, Redirects und OAuth-Popups haben unterschiedliche HTTP-Verträge. | Die Upload-Annotation erzeugt `Blob` und Multipart. Der [OpenAPI-Adapter](../backend/src/backend/presentation/openapi.py) ergänzt PDF, Header, Cookie-Anforderungen und Problem-Medientypen. OAuth läuft über Navigation. | Ausdrückliche Transportmetadaten für MIME-Typ, Header und ausgeschlossene Callback-Seiten. |
 | FastAPI validiert Parameter vor dem Canon-Gate. Der Adapter setzt bei 401 einen Bearer-Challenge. | [HTTP-Adapter](../backend/src/backend/presentation/http.py) priorisiert fehlende Cookies bei ungültigen Eingaben und vereinheitlicht Fehlerantworten. | Authentisierung vor Eingabevalidierung und konfigurierbare Challenges. |
 | Die Datenbankintegration reicht die vorhandenen Pool-Optionen nicht durch. | Ein [Dishka-Provider](../backend/src/backend/platform/database/di.py) teilt den Engine-Aufbau mit Alembic. `backend.tables` prüft die Tabellenzuständigkeit. | Eine injizierbare Engine-Factory oder zusätzliche Engine-Optionen. |
@@ -55,7 +83,8 @@ Auswahl zulässiger Zusatzfelder. Uvicorn läuft ohne eigenes Zugriffslog.
 Die 30 dokumentierten HTTP-Operationen behalten Pfade, Verben und
 Parameternamen. Die Fehlerobjekte folgen Canons `Problem`. Auf dem
 unveränderten Socket-Pfad ändern sich Parameter, Ereignisse und
-Abschlussnachrichten. Das neue [OpenRPC-Dokument](../schema/openrpc.json)
+Abschlussnachrichten. Der neue Client erwartet vor Stream-Ereignissen
+auch eine `$/open`-Bestätigung. Das [OpenRPC-Dokument](../schema/openrpc.json)
 beschreibt die Methoden. Die [Backend-Anleitung](../backend/README.md)
 zeigt die zugehörigen Frames.
 
@@ -107,8 +136,10 @@ uv run --directory backend pytest tests/backend/test_app.py -v
 
 Der Test startet Uvicorn und den Worker, führt den echten TypeScript-Client
 aus und prüft Cookie-Erneuerung, Sitzungen, PDF, Upload, Wiederverbindung
-und Steuerbefehle. Der echte Agent verarbeitet zwei Nachrichten mit einem
-fest programmierten Testmodell und lädt den ersten Checkpoint aus PostgreSQL.
+und zwei parallele Abonnements mit Steuerbefehlen auf demselben Socket.
+Der Agent nutzt ein lokales Testmodell für den Titel und zwei Chatnachrichten.
+Er lädt den ersten Checkpoint aus PostgreSQL.
+
 Die Browser-Suite verwendet kontrollierte Antworten. Echte OAuth-Konten,
 Spotify-Schreibzugriffe und kostenpflichtige Modellaufrufe gehören in
 einen gesonderten Freigabetest.

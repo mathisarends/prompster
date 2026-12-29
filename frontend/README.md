@@ -41,7 +41,6 @@ src/
     auth/                  # Login-Seite und OAuth-ReactiveController
     chat/                  # Chat-Seite, ChatController, reiner Stream-Reducer
       components/          # Nachrichtenliste, Rückfragen, Anhänge
-      api/                 # typisierte Session-Streams
     deck/                  # Deck-Panel, DeckController, Musik-Karten, Exporte
     sessions/              # Sammlung und Query-/Mutation-Verwaltung
     settings/              # Sprache, Konto und Spotify-Verbindung
@@ -73,13 +72,17 @@ npm run api:generate
 npm run api:check
 ```
 
-`api.session.get({ sessionId })` ruft HTTP auf. `api.session.sendMessage(...)`
-liefert einen asynchronen Eventstrom. Canon öffnet pro RPC eine Verbindung zu
-`/api/v1/sessions/rpc`. Ein `AbortSignal` beendet das Abonnement. Der Worker
-arbeitet weiter, bis der Auftrag endet oder `stopRun` ihn beendet.
+`api.session.get({ sessionId })` ruft HTTP auf. `await api.session.connect()`
+öffnet eine Verbindung zu `/api/v1/sessions/rpc`. Der Chat verwendet sie für
+eine Antwort und deren Steuerbefehle. `await socket.sendMessage(...)` liefert
+nach der `$/open`-Bestätigung einen asynchronen Eventstrom. Ein Wechsel des
+Decks schließt die Verbindung. Der Worker arbeitet bis zum Abschluss oder
+einem expliziten `stopRun` weiter.
 
 Importiere Client, Modelle und Fehler aus `@api/client`. Leere HTTP-Antworten
-ergeben `undefined`, PDFs einen `Blob`. Deklarierte Fehler erben von `ApiError`.
+ergeben `undefined`. `exportPdf` liefert die Vorschau als `Blob`. Für Downloads
+stellt `streamExportPdf` den Antwortstrom bereit. Bei bekannter Größe zeigt
+die Oberfläche den Fortschritt an. Deklarierte Fehler erben von `ApiError`.
 `parseSessionId` aus `@api/identifiers` prüft UUIDs aus der URL, bevor sie als
 `SessionId` in die Anwendung gelangen.
 

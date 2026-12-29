@@ -1459,6 +1459,7 @@
       "bindings": [
         {
           "path": "/api/v1/sessions/rpc",
+          "session": "session",
           "transport": "ws"
         }
       ],
@@ -1564,6 +1565,7 @@
       "bindings": [
         {
           "path": "/api/v1/sessions/rpc",
+          "session": "session",
           "transport": "ws"
         }
       ],
@@ -1682,6 +1684,7 @@
       "bindings": [
         {
           "path": "/api/v1/sessions/rpc",
+          "session": "session",
           "transport": "ws"
         }
       ],
@@ -1784,6 +1787,7 @@
       "bindings": [
         {
           "path": "/api/v1/sessions/rpc",
+          "session": "session",
           "transport": "ws"
         }
       ],
@@ -1850,6 +1854,7 @@
       "bindings": [
         {
           "path": "/api/v1/sessions/rpc",
+          "session": "session",
           "transport": "ws"
         }
       ],
@@ -1901,6 +1906,7 @@
       "bindings": [
         {
           "path": "/api/v1/sessions/rpc",
+          "session": "session",
           "transport": "ws"
         }
       ],
@@ -1952,6 +1958,7 @@
       "bindings": [
         {
           "path": "/api/v1/sessions/rpc",
+          "session": "session",
           "transport": "ws"
         }
       ],

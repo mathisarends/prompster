@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
+import { ChatController } from "../src/features/chat/chat-controller.ts";
+import { parseSessionId } from "../src/api/identifiers.ts";
 import { createApi, isSignedOut } from "../src/api/api.ts";
 import { InterruptedStreamError } from "../src/api/client/index.ts";
-import { RenewalError } from "../src/api/session-cookies.ts";
+import { RenewalError, SessionCookies } from "../src/api/session-cookies.ts";
 
 type Request = { id: number; method: string };
 
@@ -32,6 +34,9 @@ class SessionSocket extends EventTarget {
   send(frame: string): void {
     const { id, method } = JSON.parse(frame) as Request;
     SessionSocket.received.push(method);
+    if (method === "session.send_message") {
+      this.reply({ method: "$/open", params: { id } });
+    }
     this.reply({ id, result: null });
   }
 
@@ -41,14 +46,15 @@ class SessionSocket extends EventTarget {
     this.dispatchEvent(new Event("close"));
   }
 
-  private reply(message: object): void {
+  reply(message: object): void {
     const data = JSON.stringify({ jsonrpc: "2.0", ...message });
     queueMicrotask(() => this.dispatchEvent(new MessageEvent("message", { data })));
   }
 }
 
 const sendMessage = async (api: ReturnType<typeof createApi>): Promise<void> => {
-  const events = api.session.sendMessage({ sessionId: "deck", content: "Hallo" });
+  await using socket = await api.session.connect();
+  const events = await socket.sendMessage({ sessionId: "deck", content: "Hallo" });
   for await (const event of events) {
     assert.fail(`unexpected event ${event.type}`);
   }
@@ -148,7 +154,13 @@ for (const kind of ["stream", "command"] as const) {
       this.close();
     });
     const api = createApi();
-    const sent = kind === "stream" ? sendMessage(api) : api.session.pauseRun({ sessionId: "deck" });
+    const sent =
+      kind === "stream"
+        ? sendMessage(api)
+        : api.session.connect().then(async (socket) => {
+            await using connection = socket;
+            await connection.pauseRun({ sessionId: "deck" });
+          });
     await assert.rejects(sent, InterruptedStreamError);
     assert.equal(sends.mock.callCount(), 1);
     assert.equal(SessionSocket.handshakes, 1);
@@ -165,11 +177,7 @@ test("aborting a stream while the cookie is renewed prevents a second handshake"
     return new Response(null, { status: 204 });
   });
   const controller = new AbortController();
-  const stream = createApi().session.sendMessage(
-    { sessionId: "deck", content: "stop" },
-    { signal: controller.signal },
-  );
-  const first = stream.next();
+  const first = createApi().session.connect({ signal: controller.signal });
   await started.promise;
   controller.abort();
   await assert.rejects(first, { name: "AbortError" });
@@ -177,3 +185,87 @@ test("aborting a stream while the cookie is renewed prevents a second handshake"
   assert.equal(SessionSocket.handshakes, 1);
   assert.deepEqual(SessionSocket.received, []);
 });
+
+test("only connecting may renew credentials, regardless of the transport's error text", async () => {
+  let renewals = 0;
+  let attempts = 0;
+  const cookies = new SessionCookies(async () => {
+    renewals++;
+  });
+  const connect = cookies.connect(async () => {
+    if (attempts++ === 0) {
+      throw new InterruptedStreamError("Verbindungsaufbau fehlgeschlagen");
+    }
+    return "connected";
+  });
+  assert.equal(await connect(), "connected");
+  assert.equal(renewals, 1);
+  assert.equal(attempts, 2);
+});
+
+test("two socket handshakes share a renewal and cancelling one leaves the other live", async (t) => {
+  const started = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const refresh = t.mock.method(globalThis, "fetch", async () => {
+    started.resolve();
+    await release.promise;
+    SessionSocket.cookieIsValid = true;
+    return new Response(null, { status: 204 });
+  });
+  const api = createApi();
+  const controller = new AbortController();
+  const first = api.session.connect({ signal: controller.signal });
+  await started.promise;
+  const second = sendMessage(api);
+  controller.abort();
+  await assert.rejects(first, { name: "AbortError" });
+  release.resolve();
+  await second;
+  assert.equal(refresh.mock.callCount(), 1);
+  assert.equal(SessionSocket.handshakes, 2);
+  assert.deepEqual(SessionSocket.received, ["session.send_message"]);
+  assert.equal(SessionSocket.open.size, 0);
+});
+
+for (const [action, method] of [
+  ["togglePause", "session.pause_run"],
+  ["stop", "session.stop_run"],
+] as const) {
+  test(`${method} requested during admission waits for the stream to open`, async (t) => {
+    const opening = Promise.withResolvers<() => void>();
+    SessionSocket.cookieIsValid = true;
+    t.mock.method(SessionSocket.prototype, "send", function (this: SessionSocket, frame: string) {
+      const { id, method } = JSON.parse(frame) as Request;
+      SessionSocket.received.push(method);
+      if (method === "session.send_message") {
+        opening.resolve(() => this.reply({ method: "$/open", params: { id } }));
+      } else if (method !== "$/cancel") {
+        this.reply({ id, result: null });
+      }
+    });
+
+    const previous = globalThis.window;
+    Object.assign(globalThis, { window: globalThis });
+    t.after(() => {
+      if (previous === undefined) {
+        Reflect.deleteProperty(globalThis, "window");
+      } else {
+        Object.assign(globalThis, { window: previous });
+      }
+    });
+    const host = Object.assign(new EventTarget(), { addController() {}, requestUpdate() {} });
+    const chat = new ChatController(host as ConstructorParameters<typeof ChatController>[0]);
+    chat.id = parseSessionId("0197a1b2-0000-7000-8000-000000000001")!;
+    const turn = chat.send("Hello", []);
+    const admit = await opening.promise;
+    const pending = chat[action]();
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.deepEqual(SessionSocket.received, ["session.send_message"]);
+    admit();
+    await pending;
+    chat.hostDisconnected();
+    await turn;
+    assert.deepEqual(SessionSocket.received, ["session.send_message", method, "$/cancel"]);
+    assert.equal(SessionSocket.open.size, 0);
+  });
+}

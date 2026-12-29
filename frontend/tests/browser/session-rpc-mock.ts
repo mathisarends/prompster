@@ -27,12 +27,13 @@ const streams = new Set([
   "session.export_spotify",
 ]);
 
-export async function mockSessionRpc(
-  page: Page,
-  handle: StreamHandler,
-  calls: MethodCall[] = [],
-): Promise<void> {
-  await page.routeWebSocket(/\/api\/v1\/sessions\/rpc$/, (socket) => serve(socket, handle, calls));
+export async function mockSessionRpc(page: Page, handle: StreamHandler, calls: MethodCall[] = []) {
+  const sockets = { opened: 0, closed: 0, cancelled: [] as string[] };
+  await page.routeWebSocket(/\/api\/v1\/sessions\/rpc$/, (socket) => {
+    sockets.opened++;
+    serve(socket, handle, calls, sockets);
+  });
+  return sockets;
 }
 
 /** Lets every handshake of the session socket fail. A browser reports no status for it. */
@@ -45,7 +46,12 @@ export async function refuseSessionSocket(page: Page): Promise<void> {
   });
 }
 
-function serve(socket: WebSocketRoute, handle: StreamHandler, calls: MethodCall[]): void {
+function serve(
+  socket: WebSocketRoute,
+  handle: StreamHandler,
+  calls: MethodCall[],
+  sockets: { closed: number; cancelled: string[] },
+): void {
   const timers = new Map<string, ReturnType<typeof setTimeout>[]>();
   const send = (message: object) => socket.send(JSON.stringify({ jsonrpc: "2.0", ...message }));
   const stop = (streamId: string) => {
@@ -57,6 +63,7 @@ function serve(socket: WebSocketRoute, handle: StreamHandler, calls: MethodCall[
     const request = JSON.parse(String(raw)) as Request;
     const { id, method = "", params = {} } = request;
     if (method === "$/cancel") {
+      sockets.cancelled.push(String(params.id));
       stop(String(params.id));
       return;
     }
@@ -65,6 +72,7 @@ function serve(socket: WebSocketRoute, handle: StreamHandler, calls: MethodCall[
     }
     if (streams.has(method)) {
       const streamId = String(id);
+      send({ method: "$/open", params: { id } });
       const reply = handle(method, params);
       if (reply === "endless") {
         return;
@@ -92,5 +100,8 @@ function serve(socket: WebSocketRoute, handle: StreamHandler, calls: MethodCall[
       send({ id, error: { code: -32601, message: "Method not found" } });
     }
   });
-  socket.onClose(() => [...timers.keys()].forEach(stop));
+  socket.onClose(() => {
+    [...timers.keys()].forEach(stop);
+    sockets.closed++;
+  });
 }

@@ -1,5 +1,4 @@
 from collections.abc import AsyncIterator
-from contextlib import aclosing
 from uuid import UUID
 
 from canon import Feature, contract, inject
@@ -46,7 +45,7 @@ from backend.features.session.presentation.streams.stream import session_events
 from backend.presentation.authentication import Authentication
 from backend.shared.authentication import AuthenticatedUser
 
-_SOCKET = "/api/v1/sessions/rpc"
+_socket = ws.Session("/api/v1/sessions/rpc", requires=Authentication.socket_user)
 _RUNNING_TURN_ERRORS = (
     SESSION_RUN_FAILED_ERROR,
     SESSION_RUN_INTERRUPTED_ERROR,
@@ -63,12 +62,11 @@ _AGENT_RUN_ERRORS = (SESSION_RUN_IN_PROGRESS_ERROR, *_RUNNING_TURN_ERRORS)
 class SessionStreams(
     Feature,
     name="session",
-    requires=Authentication.socket_user,
     raises=[SESSION_NOT_FOUND_ERROR, SESSION_ACCESS_DENIED_ERROR],
 ):
     current_user = inject(AuthenticatedUser)
 
-    @ws.stream(_SOCKET)
+    @_socket.stream()
     @contract(
         raises=(
             PENDING_TOOL_CALLS_ERROR,
@@ -79,7 +77,7 @@ class SessionStreams(
     async def send_message(
         self, message: SendMessageParams, *, turns: Turns = inject()
     ) -> AsyncIterator[SessionStreamEvent]:
-        events = turns.send_message(
+        events = await turns.send_message(
             session_id=message.session_id,
             user_id=self.current_user.id,
             content=message.content,
@@ -89,11 +87,9 @@ class SessionStreams(
                 message.image_attachments
             ),
         )
-        async with aclosing(session_events(events)) as updates:
-            async for event in updates:
-                yield event
+        return session_events(events)
 
-    @ws.stream(_SOCKET)
+    @_socket.stream()
     @contract(raises=(INVALID_SESSION_PHASE_TRANSITION_ERROR, *_AGENT_RUN_ERRORS))
     async def complete_onboarding(
         self,
@@ -102,30 +98,26 @@ class SessionStreams(
         *,
         turns: Turns = inject(),
     ) -> AsyncIterator[SessionStreamEvent]:
-        events = turns.complete_onboarding(
+        events = await turns.complete_onboarding(
             session_id=session_id,
             user_id=self.current_user.id,
             model_id=model_id,
         )
-        async with aclosing(session_events(events)) as updates:
-            async for event in updates:
-                yield event
+        return session_events(events)
 
-    @ws.stream(_SOCKET)
+    @_socket.stream()
     @contract(raises=_RUNNING_TURN_ERRORS)
     async def watch_run(
         self, session_id: SessionId, run_id: UUID, *, turns: Turns = inject()
     ) -> AsyncIterator[SessionStreamEvent]:
-        events = turns.watch(
+        events = await turns.watch(
             session_id=session_id,
             user_id=self.current_user.id,
             run_id=run_id,
         )
-        async with aclosing(session_events(events)) as updates:
-            async for event in updates:
-                yield event
+        return session_events(events)
 
-    @ws.stream(_SOCKET)
+    @_socket.stream()
     @contract(
         raises=(
             SESSION_PLAYLIST_EMPTY_ERROR,
@@ -136,14 +128,11 @@ class SessionStreams(
     async def export_spotify(
         self, session_id: SessionId, *, exporter: SpotifyExport = inject()
     ) -> AsyncIterator[SpotifyExportEvent]:
-        events = spotify_export_events(
+        return await spotify_export_events(
             exporter, session_id=session_id, user_id=self.current_user.id
         )
-        async with aclosing(events):
-            async for event in events:
-                yield event
 
-    @ws.method(_SOCKET)
+    @_socket.method()
     @contract(idempotent=True)
     async def stop_run(self, session_id: SessionId, *, turns: Turns = inject()) -> None:
         await turns.control(
@@ -152,7 +141,7 @@ class SessionStreams(
             command=RunCommand.STOP,
         )
 
-    @ws.method(_SOCKET)
+    @_socket.method()
     async def pause_run(
         self, session_id: SessionId, *, turns: Turns = inject()
     ) -> None:
@@ -162,7 +151,7 @@ class SessionStreams(
             command=RunCommand.PAUSE,
         )
 
-    @ws.method(_SOCKET)
+    @_socket.method()
     async def resume_run(
         self, session_id: SessionId, *, turns: Turns = inject()
     ) -> None:

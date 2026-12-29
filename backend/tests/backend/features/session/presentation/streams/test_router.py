@@ -9,7 +9,7 @@ from uuid import UUID
 import pytest
 from canon import Application
 from canon.errors import Failure
-from canon.integrations.ws.testing import RpcClient
+from canon.integrations.ws.testing import WebSocketClient
 from canon.testing import instance
 from dishka import Provider, Scope, provide
 from fastapi.testclient import TestClient
@@ -57,17 +57,22 @@ _CHUNK = encode_session_event(
 )
 
 
+async def _events(*updates: str) -> AsyncIterator[str]:
+    for update in updates:
+        yield update
+
+
 class _TurnsStub:
     def __init__(self) -> None:
         self.received: dict[str, Any] | None = None
 
     async def send_message(self, **kwargs) -> AsyncIterator[str]:
         self.received = kwargs
-        yield _CHUNK
+        return _events(_CHUNK)
 
     async def watch(self, **kwargs) -> AsyncIterator[str]:
         self.received = kwargs
-        yield _CHUNK
+        return _events(_CHUNK)
 
     async def control(self, **kwargs) -> bool:
         self.received = kwargs
@@ -99,12 +104,12 @@ def _app(turns: Provider, tokens: TokenIssuer | None = None) -> Application:
 
 
 @contextmanager
-def _connection(app: Application) -> Iterator[RpcClient]:
+def _connection(app: Application) -> Iterator[WebSocketClient]:
     with (
         TestClient(create_app(app)) as client,
         client.websocket_connect(_PATH, headers=_HEADERS) as socket,
     ):
-        yield RpcClient(app, socket)
+        yield WebSocketClient(app, socket)
 
 
 def _message_events(app: Application, message: dict[str, Any]) -> list[dict[str, Any]]:
@@ -210,7 +215,6 @@ def test_declared_errors_end_the_stream_with_their_problem(error, code) -> None:
     class Failing:
         async def send_message(self, **kwargs) -> AsyncIterator:
             raise error
-            yield
 
     app = _app(_turns(Failing))
 
@@ -224,11 +228,12 @@ def test_declared_errors_end_the_stream_with_their_problem(error, code) -> None:
 @pytest.mark.parametrize(
     "error", [RuntimeError("sensitive detail"), EmptyPlaylistError("sensitive detail")]
 )
-def test_undeclared_errors_end_the_stream_without_their_details(error) -> None:
+def test_unexpected_admission_errors_are_sanitized_before_the_stream_opens(
+    error,
+) -> None:
     class Failing:
         async def send_message(self, **kwargs) -> AsyncIterator:
             raise error
-            yield
 
     app = _app(_turns(Failing))
 
@@ -258,6 +263,9 @@ def test_stream_closes_before_its_connection_scope() -> None:
 
     class Streaming:
         async def send_message(self, **kwargs) -> AsyncIterator[str]:
+            return self.events()
+
+        async def events(self) -> AsyncIterator[str]:
             try:
                 yield _CHUNK
             finally:
@@ -285,6 +293,9 @@ def test_cancelling_a_stream_releases_it_but_keeps_the_socket_usable() -> None:
 
     class Streaming(_TurnsStub):
         async def send_message(self, **kwargs) -> AsyncIterator[str]:
+            return self.events()
+
+        async def events(self) -> AsyncIterator[str]:
             try:
                 yield _CHUNK
                 await asyncio.Event().wait()
@@ -305,6 +316,11 @@ def test_cancelling_a_stream_releases_it_but_keeps_the_socket_usable() -> None:
                 "params": {"message": {"sessionId": str(_SESSION_ID), "content": "Hi"}},
             }
         )
+        assert socket.receive_json() == {
+            "jsonrpc": "2.0",
+            "method": "$/open",
+            "params": {"id": 1},
+        }
         event = socket.receive_json()
         assert event["method"] == "$/event"
         assert event["params"]["id"] == 1
@@ -321,7 +337,9 @@ def test_cancelling_a_stream_releases_it_but_keeps_the_socket_usable() -> None:
         socket.send_json({"jsonrpc": "2.0", "method": "$/cancel", "params": {"id": 1}})
         assert client.portal is not None
         client.portal.call(asyncio.wait_for, closed.wait(), 2)
-        RpcClient(app, socket).call(SessionStreams.resume_run, session_id=_SESSION_ID)
+        WebSocketClient(app, socket).call(
+            SessionStreams.resume_run, session_id=_SESSION_ID
+        )
         assert service.received is not None
         assert service.received["command"] == RunCommand.RESUME
 
@@ -342,8 +360,8 @@ def test_overlapping_connections_keep_distinct_cookie_identities() -> None:
             _PATH, headers={**_HEADERS, "cookie": "access=other"}
         ) as second,
     ):
-        one = RpcClient(app, first)
-        two = RpcClient(app, second)
+        one = WebSocketClient(app, first)
+        two = WebSocketClient(app, second)
         for rpc, expected in ((one, _USER_ID), (two, other_id), (one, _USER_ID)):
             rpc.call(SessionStreams.stop_run, session_id=_SESSION_ID)
             assert service.received is not None
@@ -383,8 +401,7 @@ def test_complete_onboarding_passes_the_model_to_the_service() -> None:
     class Onboarding:
         async def complete_onboarding(self, **kwargs) -> AsyncIterator:
             received.update(kwargs)
-            return
-            yield
+            return _events()
 
     app = _app(_turns(Onboarding))
 

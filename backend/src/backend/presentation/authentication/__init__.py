@@ -11,9 +11,6 @@ from backend.presentation.authentication.gate import (
     Authentication,
     CookieIdentity,
 )
-from backend.presentation.authentication.socket import (
-    SocketAuthentication,
-)
 
 __all__ = [
     "AUTHENTICATION_REQUIRED_ERROR",
@@ -23,5 +20,4 @@ __all__ = [
     "AuthenticationRequiredError",
     "CookieIdentity",
     "RefreshingUser",
-    "SocketAuthentication",
 ]

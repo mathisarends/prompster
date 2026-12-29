@@ -7,6 +7,7 @@ import type {
   SpotifyTrackResponse,
   UserCurationEventResponse,
 } from "@api/client";
+import { downloadPdf } from "./api/pdf-download";
 import { streamSpotifyExport } from "./api/spotify-export-stream";
 import { emit, errorMessage } from "@shared/events";
 
@@ -17,6 +18,7 @@ export class DeckController implements ReactiveController {
   error = "";
   retry: { attempt: number; maxAttempts: number } | null = null;
   pdfUrl = "";
+  pdfProgress?: number;
   exported?: SpotifyPlaylistExportResponse;
   private abort = new AbortController();
   private revision = 0;
@@ -34,6 +36,7 @@ export class DeckController implements ReactiveController {
       URL.revokeObjectURL(this.pdfUrl);
     }
     this.pdfUrl = "";
+    this.pdfProgress = undefined;
     this.exported = undefined;
     this.pending = "";
     this.error = "";
@@ -60,6 +63,7 @@ export class DeckController implements ReactiveController {
     } finally {
       if (revision === this.revision) {
         this.pending = "";
+        this.pdfProgress = undefined;
         this.host.requestUpdate();
       }
     }
@@ -97,10 +101,14 @@ export class DeckController implements ReactiveController {
   }
   pdf(preview: boolean): Promise<void> {
     return this.run("pdf", async (sessionId, signal) => {
-      const blob = await api.session.exportPdf(
-        { sessionId, pages: preview ? 1 : undefined },
-        { signal },
-      );
+      const blob = preview
+        ? await api.session.exportPdf({ sessionId, pages: 1 }, { signal })
+        : await downloadPdf(sessionId, signal, (percent) => {
+            if (!signal.aborted) {
+              this.pdfProgress = percent;
+              this.host.requestUpdate();
+            }
+          });
       signal.throwIfAborted();
       const url = URL.createObjectURL(blob);
       if (preview) {

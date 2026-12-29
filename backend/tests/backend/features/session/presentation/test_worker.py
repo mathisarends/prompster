@@ -6,7 +6,7 @@ from unittest.mock import Mock
 from uuid import UUID
 
 from canon import Application
-from canon.integrations.ws.testing import RpcClient
+from canon.integrations.ws.testing import WebSocketClient
 from dishka import Provider, Scope, provide
 from doubles.runs import InMemoryRunQueue, RunnerWaitingForStop
 from doubles.sessions import FakeMessageAttachmentStore, FakeSessionRepository
@@ -167,7 +167,7 @@ def test_a_worker_runs_the_turn_that_the_api_queued() -> None:
         deployment.running() as client,
         client.websocket_connect(_PATH, headers=_HEADERS) as socket,
     ):
-        rpc = RpcClient(deployment.api, socket)
+        rpc = WebSocketClient(deployment.api, socket)
         events = list(
             rpc.stream(SessionStreams.send_message, message=deployment.message())
         )
@@ -190,7 +190,7 @@ def test_the_turn_survives_its_socket_and_can_be_watched_and_stopped() -> None:
 
     with deployment.running() as client:
         with client.websocket_connect(_PATH, headers=_HEADERS) as socket:
-            rpc = RpcClient(deployment.api, socket)
+            rpc = WebSocketClient(deployment.api, socket)
             original = rpc.stream(
                 SessionStreams.send_message, message=deployment.message()
             )
@@ -199,12 +199,12 @@ def test_the_turn_survives_its_socket_and_can_be_watched_and_stopped() -> None:
 
         run_id = deployment.queue.claimed[0].id
         with client.websocket_connect(_PATH, headers=_HEADERS) as watcher:
-            events = RpcClient(deployment.api, watcher).stream(
+            events = WebSocketClient(deployment.api, watcher).stream(
                 SessionStreams.watch_run, session_id=session_id, run_id=run_id
             )
             replayed = [next(events), next(events)]
             with client.websocket_connect(_PATH, headers=_HEADERS) as controller:
-                RpcClient(deployment.api, controller).call(
+                WebSocketClient(deployment.api, controller).call(
                     SessionStreams.stop_run, session_id=session_id
                 )
             replayed.extend(events)

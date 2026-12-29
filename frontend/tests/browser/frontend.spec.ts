@@ -209,7 +209,30 @@ test("onboarding answers are persisted before the completion stream", async ({ p
   });
 });
 
-test("stopping a live stream stops its run over the socket and releases the composer", async ({
+test("a live turn shares one socket with pause and stop, then releases it", async ({ page }) => {
+  const fixture = await mockApi(page, true, true);
+  await page.goto(`/chat/${deckId}`);
+  await page.getByRole("textbox", { name: "Nachricht", exact: true }).fill("Noch mehr Disco");
+  await page.getByRole("button", { name: "Nachricht senden", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Antwort stoppen" })).toBeVisible();
+  await page.getByRole("button", { name: "Nach diesem Schritt pausieren" }).click();
+  await expect
+    .poll(() => fixture.rpcCalls)
+    .toContainEqual({
+      method: "session.pause_run",
+      params: { session_id: deckId },
+    });
+  expect(fixture.sockets).toEqual({ opened: 1, closed: 0, cancelled: [] });
+  await page.getByRole("button", { name: "Antwort stoppen" }).click();
+  await expect
+    .poll(() => fixture.rpcCalls)
+    .toContainEqual({ method: "session.stop_run", params: { session_id: deckId } });
+  await expect(page.getByRole("button", { name: "Nachricht senden", exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Nachricht", exact: true })).toBeEnabled();
+  await expect.poll(() => fixture.sockets).toEqual({ opened: 1, closed: 1, cancelled: ["1"] });
+});
+
+test("switching sessions aborts the previous stream without leaking its state", async ({
   page,
 }) => {
   const fixture = await mockApi(page, true, true);
@@ -217,22 +240,7 @@ test("stopping a live stream stops its run over the socket and releases the comp
   await page.getByRole("textbox", { name: "Nachricht", exact: true }).fill("Noch mehr Disco");
   await page.getByRole("button", { name: "Nachricht senden", exact: true }).click();
   await expect(page.getByRole("button", { name: "Antwort stoppen" })).toBeVisible();
-  await page.getByRole("button", { name: "Antwort stoppen" }).click();
-  await expect
-    .poll(() => fixture.rpcCalls)
-    .toContainEqual({ method: "session.stop_run", params: { session_id: deckId } });
-  await expect(page.getByRole("button", { name: "Nachricht senden", exact: true })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Nachricht", exact: true })).toBeEnabled();
-});
-
-test("switching sessions aborts the previous stream without leaking its state", async ({
-  page,
-}) => {
-  await mockApi(page, true, true);
-  await page.goto(`/chat/${deckId}`);
-  await page.getByRole("textbox", { name: "Nachricht", exact: true }).fill("Noch mehr Disco");
-  await page.getByRole("button", { name: "Nachricht senden", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Antwort stoppen" })).toBeVisible();
+  await expect.poll(() => fixture.sockets.opened).toBe(1);
   await page
     .getByRole("button", { name: /Neues Deck/ })
     .first()
@@ -241,4 +249,6 @@ test("switching sessions aborts the previous stream without leaking its state", 
   await expect(page.locator("studio-page")).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Nachricht", exact: true })).toHaveValue("");
   await expect(page.locator("assistant-message")).toHaveCount(0);
+  await expect.poll(() => fixture.sockets).toEqual({ opened: 1, closed: 1, cancelled: ["1"] });
+  expect(fixture.rpcCalls).toEqual([]);
 });

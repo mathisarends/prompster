@@ -7,7 +7,6 @@ from starlette.routing import Route
 
 from backend.env import EnvSettings
 from backend.features.auth.infrastructure import AuthSettings
-from backend.presentation.authentication import SocketAuthentication
 from backend.presentation.http import configure_http
 from backend.shared.authentication import TokenType
 
@@ -17,14 +16,13 @@ def create_app(api: Application) -> FastAPI:
     app = _http_app(api, AuthSettings())
     if env.is_prod:
         _disable_docs(app)
-    app.add_middleware(SocketAuthentication, env=env)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=env.allowed_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=["X-Request-ID"],
+        expose_headers=["X-Request-ID", "Content-Encoding", "Content-Disposition"],
     )
     return app
 

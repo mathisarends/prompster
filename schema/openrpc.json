@@ -2711,6 +2711,9 @@
       "x-canon-event": {
         "$ref": "#/components/schemas/SessionStreamEvent"
       },
+      "x-canon-path": "/api/v1/sessions/rpc",
+      "x-canon-path-params": {},
+      "x-canon-session": "session",
       "x-stream": true
     },
     {
@@ -2765,6 +2768,9 @@
       "x-canon-event": {
         "$ref": "#/components/schemas/SessionStreamEvent"
       },
+      "x-canon-path": "/api/v1/sessions/rpc",
+      "x-canon-path-params": {},
+      "x-canon-session": "session",
       "x-stream": true
     },
     {
@@ -2811,6 +2817,9 @@
       "x-canon-event": {
         "$ref": "#/components/schemas/SessionStreamEvent"
       },
+      "x-canon-path": "/api/v1/sessions/rpc",
+      "x-canon-path-params": {},
+      "x-canon-session": "session",
       "x-stream": true
     },
     {
@@ -2844,6 +2853,9 @@
       "x-canon-event": {
         "$ref": "#/components/schemas/SpotifyExportEvent"
       },
+      "x-canon-path": "/api/v1/sessions/rpc",
+      "x-canon-path-params": {},
+      "x-canon-session": "session",
       "x-stream": true
     },
     {
@@ -2871,6 +2883,9 @@
         "authentication_required",
         "forbidden_origin"
       ],
+      "x-canon-path": "/api/v1/sessions/rpc",
+      "x-canon-path-params": {},
+      "x-canon-session": "session",
       "x-stream": false
     },
     {
@@ -2898,6 +2913,9 @@
         "authentication_required",
         "forbidden_origin"
       ],
+      "x-canon-path": "/api/v1/sessions/rpc",
+      "x-canon-path-params": {},
+      "x-canon-session": "session",
       "x-stream": false
     },
     {
@@ -2925,6 +2943,9 @@
         "authentication_required",
         "forbidden_origin"
       ],
+      "x-canon-path": "/api/v1/sessions/rpc",
+      "x-canon-path-params": {},
+      "x-canon-session": "session",
       "x-stream": false
     }
   ],
@@ -2957,6 +2978,7 @@
       "session.complete_onboarding",
       "session.watch_run",
       "session.export_spotify"
-    ]
+    ],
+    "open": "$/open"
   }
 }

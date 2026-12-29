@@ -57,7 +57,8 @@ async def test_typescript_client_drives_the_api_and_worker(
         models = Mock(spec=ChatModels)
         models.get.return_value = _model(histories)
         pool = instance(AsyncEngine, engine)
-        api = create_api().override(pool)
+        api_models = Mock(spec=ChatModels)
+        api = create_api().override(pool, instance(ChatModels, api_models))
         worker = create_runner().override(pool, instance(ChatModels, models))
 
         with override_allow_model_requests(allow_model_requests=False):
@@ -68,6 +69,7 @@ async def test_typescript_client_drives_the_api_and_worker(
             ):
                 await _exercise_client(base_url, tokens.refresh_token)
 
+        api_models.get.assert_not_called()
         assert len(histories) == 2
         previous = [entry for entry in histories[1] if isinstance(entry, ModelResponse)]
         assert any(
@@ -87,7 +89,10 @@ def _model(histories: list[list[ModelMessage]]) -> FunctionModel:
         yield "Waiting for stop"
         await asyncio.Event().wait()
 
-    return FunctionModel(stream_function=stream, model_name="scripted")
+    async def title(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        return ModelResponse(parts=[TextPart("Generated title")])
+
+    return FunctionModel(title, stream_function=stream, model_name="scripted")
 
 
 @asynccontextmanager

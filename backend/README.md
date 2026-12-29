@@ -17,9 +17,8 @@ uv run --package backend canon run runner
 
 Compose runs both processes from one image. The API reloads on source changes
 unless `RELOAD=false`. Restart the worker after changing the agent or backend.
-Always use the ASGI entry point above for HTTP. It adds Prompster's socket
-admission, CORS, error media types and production documentation policy to
-Canon's FastAPI adapter.
+Use the ASGI entry point above for HTTP. It adds CORS, error media types
+and production documentation policy to Canon's FastAPI adapter.
 
 ## Where a change belongs
 
@@ -93,8 +92,9 @@ engine settings and validates ownership of all ORM tables.
 
 ## WebSocket protocol
 
-The endpoint is `/api/v1/sessions/rpc`. Before accepting a connection the
-server checks the browser origin, then the access cookie. A foreign or
+All seven methods share a Canon `ws.Session` at `/api/v1/sessions/rpc`.
+Before accepting a connection the `Authentication.socket_user` gate
+checks the browser origin, then the access cookie. A foreign or
 missing origin yields 403. Invalid or expired credentials yield 401.
 Expiry closes even an idle socket with 4401 and `credentials_expired`.
 
@@ -108,15 +108,19 @@ Expiry closes even an idle socket with 4401 and `credentials_expired`.
 | `session.pause_run` | `session_id` | Pause after the current step |
 | `session.resume_run` | `session_id` | Resume a paused turn |
 
-Canon sends `$/event` notifications with the request ID and event data.
+Canon sends `$/open` when the handler returns its iterator. For a new turn,
+the database commit precedes this frame. Controls can now reach the queued
+run before the first `$/event`. Events carry a request ID and event data.
 A terminal reply contains `result: null` or an error. Declared problems
-appear under `error.data`. Undeclared failures use `-32603` with
-`internal_error`. `$/cancel` cancels a subscription. Only an explicit stop
-ends the underlying turn.
+appear under `error.data`. Undeclared failures use `-32603` with `internal_error`.
 
-The generated client opens a socket per call. `session-cookies.ts` coordinates
-one renewal across HTTP and WebSocket handshakes. A stream or command that
-may already have reached the server is never automatically replayed.
+`$/cancel` closes the subscription named by `params.id`. Other subscriptions
+and pending commands continue. Only an explicit stop ends the underlying turn.
+
+The chat opens one connection per turn with `api.session.connect()` and
+sends controls over it. Spotify export owns a separate connection. The
+client shares a cookie renewal between HTTP and socket handshakes. It retries
+only the handshake. It never automatically replays an RPC.
 
 ## Logs
 

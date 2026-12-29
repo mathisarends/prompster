@@ -49,9 +49,9 @@ def configure_http(
             identity = await request.app.state.canon.container.get(CookieIdentity)
             try:
                 if required[operation] == TokenType.ACCESS:
-                    identity.access(request)
+                    identity.access(request.cookies)
                 else:
-                    identity.refresh(request)
+                    identity.refresh(request.cookies)
             except AuthenticationRequiredError as error:
                 problem = AUTHENTICATION_REQUIRED_ERROR.render(error)
         with log_context(operation=operation, transport="http", outcome=problem.code):

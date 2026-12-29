@@ -27,7 +27,7 @@ def test_export_failures_propagate_to_the_stream(stage, write_count):
     async def collect():
         return [
             event
-            async for event in spotify_export_events(
+            async for event in await spotify_export_events(
                 exporter, session_id=UUID(int=1), user_id=UUID(int=2)
             )
         ]
@@ -59,7 +59,7 @@ def test_export_stream_delivers_retries_and_final_playlist():
     async def collect():
         return [
             event
-            async for event in spotify_export_events(
+            async for event in await spotify_export_events(
                 exporter, session_id=session_id, user_id=user_id
             )
         ]
@@ -96,7 +96,7 @@ def test_closing_export_stream_cancels_and_awaits_execution():
     exporter.write_to_spotify = AsyncMock(side_effect=execute)
 
     async def run():
-        stream = spotify_export_events(
+        stream = await spotify_export_events(
             exporter, session_id=UUID(int=5), user_id=UUID(int=6)
         )
         event = await anext(stream)

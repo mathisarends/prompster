@@ -41,6 +41,7 @@ def openrpc(manifest: Manifest) -> JsonSchemaValue:
         for path in sorted(paths)
     ]
     document["x-canon-streams"] = {
+        "open": "$/open",
         "event": "$/event",
         "cancel": "$/cancel",
         "methods": [

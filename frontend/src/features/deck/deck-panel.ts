@@ -1,4 +1,5 @@
 import { msg, localized, str } from "@lit/localize";
+import { getLocale } from "@shared/i18n";
 import { retryLabel } from "@shared/i18n/messages";
 import { shortcutKeys, shortcutTitle } from "@shared/shortcuts";
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
@@ -106,6 +107,18 @@ export class DeckPanel extends LitElement {
   /** The deck on screen: what the agent's choreography presents, else the deck itself. */
   private get tracks() {
     return this.choreography.stage?.tracks ?? this.playlist?.tracks ?? [];
+  }
+  private pdfLabel(): string {
+    if (this.deck.pending !== "pdf") {
+      return msg("PDF herunterladen");
+    }
+    if (this.deck.pdfProgress === undefined) {
+      return msg("PDF wird erstellt …");
+    }
+    const progress = new Intl.NumberFormat(getLocale(), { style: "percent" }).format(
+      this.deck.pdfProgress / 100,
+    );
+    return msg("PDF herunterladen") + " · " + progress;
   }
   private get disabled(): boolean {
     return this.busy || !!this.deck.pending || !this.sessionId || !!this.choreography.stage;
@@ -898,8 +911,7 @@ export class DeckPanel extends LitElement {
                       ?disabled=${disabled || !tracks.length}
                       @click=${() => this.deck.pdf(false)}
                     >
-                      ${icon("download", 15)}
-                      ${this.deck.pending === "pdf" ? msg("PDF wird erstellt …") : msg("PDF herunterladen")}</button
+                      ${icon("download", 15)} ${this.pdfLabel()}</button
                     ><button
                       class="button"
                       ?disabled=${disabled || !tracks.length}

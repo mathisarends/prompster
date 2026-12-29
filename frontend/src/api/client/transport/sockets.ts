@@ -5,6 +5,7 @@ import {
   type Params,
   type RequestOptions,
 } from "./http.js";
+import { Session } from "./session.js";
 import {
   InterruptedStreamError,
   type DecodeError,
@@ -16,7 +17,7 @@ type Packet = Record<string, unknown>;
 export class Connection {
   private readonly socket: WebSocket;
   private readonly queue: unknown[] = [];
-  private readonly signal: AbortSignal | undefined;
+  readonly signal: AbortSignal | undefined;
   private ended = false;
   private failure: unknown;
   private wake: (() => void) | undefined;
@@ -63,6 +64,7 @@ export class Connection {
     params: Params,
     options: RequestOptions,
     protocol?: string,
+    persistent = false,
   ): Promise<Connection> {
     const url = endpoint(config, path, params);
     const signal = cancellation(options);
@@ -74,7 +76,10 @@ export class Connection {
     }
     signal?.throwIfAborted();
     const socket = protocol ? new WebSocket(url, protocol) : new WebSocket(url);
-    const connection = new Connection(socket, signal);
+    const connection = new Connection(
+      socket,
+      persistent ? options.signal : signal,
+    );
     const ready = new Promise<void>((resolve, reject) => {
       const cleanup = () => {
         socket.removeEventListener("open", opened);
@@ -88,6 +93,7 @@ export class Connection {
       };
       const failed = () => {
         cleanup();
+        connection.close();
         reject(
           signal?.reason ??
             new InterruptedStreamError("WebSocket connection failed"),
@@ -154,6 +160,22 @@ export class Sockets {
     this.error = decodeError;
   }
 
+  async connect(
+    path: string,
+    params: Params,
+    options: RequestOptions,
+  ): Promise<Session> {
+    const connection = await Connection.open(
+      this.config,
+      path,
+      params,
+      options,
+      undefined,
+      true,
+    );
+    return new Session(connection, this.error);
+  }
+
   async request<T>(
     path: string,
     method: string,
@@ -161,7 +183,7 @@ export class Sockets {
     options: RequestOptions,
     decode: (data: unknown) => T,
   ): Promise<T> {
-    for await (const packet of this.rpc(path, method, params, options)) {
+    for await (const packet of this.exchange(path, method, params, options)) {
       if ("result" in packet) return decode(packet.result);
     }
     throw new InterruptedStreamError("Missing WebSocket result");
@@ -174,7 +196,7 @@ export class Sockets {
     options: RequestOptions,
     decode: (data: unknown) => T,
   ): AsyncGenerator<T> {
-    for await (const packet of this.rpc(path, method, params, options)) {
+    for await (const packet of this.exchange(path, method, params, options)) {
       if (packet.method === "$/event")
         yield decode((packet.params as Packet).data);
     }
@@ -211,7 +233,7 @@ export class Sockets {
     };
   }
 
-  private async *rpc(
+  private async *exchange(
     path: string,
     method: string,
     params: Packet,

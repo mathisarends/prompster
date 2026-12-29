@@ -57,8 +57,6 @@ class _Deployment:
         )
 
     async def run_as_a_worker(self, *payloads: str) -> Run:
-        while not self.queue.queued:
-            await asyncio.sleep(0)
         run = await self.queue.claim(lease_seconds=60)
         assert run is not None
         for payload in payloads:
@@ -81,24 +79,23 @@ async def _collect(updates: AsyncGenerator[str]) -> list[str]:
 
 
 @pytest.mark.asyncio
-async def test_a_message_is_queued_and_its_turn_followed_until_the_worker_ends_it() -> (
-    None
-):
+async def test_a_message_can_be_controlled_before_the_first_event() -> None:
     session = _session()
     deployment = _Deployment(session)
 
-    updates, run = await asyncio.gather(
-        _collect(
-            deployment.turns.send_message(
-                session_id=session.id,
-                user_id=_OWNER_ID,
-                content="Sommerhits",
-                model_id="gpt-6-terra-US",
-            )
-        ),
-        deployment.run_as_a_worker("started", "completed"),
+    stream = await deployment.turns.send_message(
+        session_id=session.id,
+        user_id=_OWNER_ID,
+        content="Sommerhits",
+        model_id="gpt-6-terra-US",
     )
+    assert await deployment.turns.control(
+        session_id=session.id, user_id=_OWNER_ID, command=RunCommand.PAUSE
+    )
+    run = await deployment.run_as_a_worker("started", "completed")
+    updates = await _collect(stream)
 
+    assert deployment.inbox.sent == [(run.key, RunCommand.PAUSE)]
     assert updates == ["started", "completed"]
     assert run.kind is RunKind.MESSAGE
     assert run.model_id == "gpt-6-terra-US"
@@ -113,14 +110,11 @@ async def test_completing_the_onboarding_queues_an_onboarding_turn() -> None:
     session = _session()
     deployment = _Deployment(session)
 
-    updates, run = await asyncio.gather(
-        _collect(
-            deployment.turns.complete_onboarding(
-                session_id=session.id, user_id=_OWNER_ID
-            )
-        ),
-        deployment.run_as_a_worker("snapshot"),
+    stream = await deployment.turns.complete_onboarding(
+        session_id=session.id, user_id=_OWNER_ID
     )
+    run = await deployment.run_as_a_worker("snapshot")
+    updates = await _collect(stream)
 
     assert updates == ["snapshot"]
     assert run.kind is RunKind.ONBOARDING
@@ -133,10 +127,8 @@ async def test_a_session_with_a_running_turn_takes_no_second_message() -> None:
     deployment = _Deployment(session, _running(session))
 
     with pytest.raises(RunInProgressError):
-        await _collect(
-            deployment.turns.send_message(
-                session_id=session.id, user_id=_OWNER_ID, content="Noch eins"
-            )
+        await deployment.turns.send_message(
+            session_id=session.id, user_id=_OWNER_ID, content="Noch eins"
         )
 
     assert deployment.signal.notified == 0
@@ -151,9 +143,10 @@ async def test_watching_replays_the_turn_from_its_first_update() -> None:
     await deployment.feed.publish(run.key, "chunk")
     await deployment.feed.close(run.key)
 
-    updates = await _collect(
-        deployment.turns.watch(session_id=session.id, user_id=_OWNER_ID, run_id=run.id)
+    stream = await deployment.turns.watch(
+        session_id=session.id, user_id=_OWNER_ID, run_id=run.id
     )
+    updates = await _collect(stream)
 
     assert updates == ["started", "chunk"]
 
@@ -163,9 +156,10 @@ async def test_watching_ends_when_the_turn_is_gone_and_its_feed_stays_silent() -
     session = _session()
     deployment = _Deployment(session)
 
-    updates = await _collect(
-        deployment.turns.watch(session_id=session.id, user_id=_OWNER_ID, run_id=_RUN_ID)
+    stream = await deployment.turns.watch(
+        session_id=session.id, user_id=_OWNER_ID, run_id=_RUN_ID
     )
+    updates = await _collect(stream)
 
     assert updates == []
 
@@ -180,13 +174,11 @@ async def test_watching_waits_while_the_turn_is_still_queued() -> None:
         await asyncio.sleep(0.05)
         await deployment.run_as_a_worker("late")
 
+    stream = await deployment.turns.watch(
+        session_id=session.id, user_id=_OWNER_ID, run_id=run.id
+    )
     updates, _ = await asyncio.gather(
-        _collect(
-            deployment.turns.watch(
-                session_id=session.id, user_id=_OWNER_ID, run_id=run.id
-            )
-        ),
-        end_the_turn_after_a_silent_wait(),
+        _collect(stream), end_the_turn_after_a_silent_wait()
     )
 
     assert updates == ["late"]
@@ -200,10 +192,8 @@ async def test_only_the_owner_watches_a_turn() -> None:
     await deployment.feed.publish(run.key, "private")
 
     with pytest.raises(SessionAccessDeniedError):
-        await _collect(
-            deployment.turns.watch(
-                session_id=session.id, user_id=UUID(int=8), run_id=run.id
-            )
+        await deployment.turns.watch(
+            session_id=session.id, user_id=UUID(int=8), run_id=run.id
         )
 
 
@@ -231,10 +221,11 @@ async def test_a_failure_the_turn_reports_is_raised_as_the_same_error(
     await deployment.feed.close(run.key, failure=failure)
     received: list[str] = []
 
+    stream = await deployment.turns.watch(
+        session_id=session.id, user_id=_OWNER_ID, run_id=run.id
+    )
     with pytest.raises(expected, match=failure.message):
-        async for update in deployment.turns.watch(
-            session_id=session.id, user_id=_OWNER_ID, run_id=run.id
-        ):
+        async for update in stream:
             received.append(update)
 
     assert received == ["started"]
@@ -249,12 +240,11 @@ async def test_an_unknown_failure_is_raised_without_its_message() -> None:
         run.key, failure=RunFailure.of(ConnectionError("secret host"))
     )
 
+    stream = await deployment.turns.watch(
+        session_id=session.id, user_id=_OWNER_ID, run_id=run.id
+    )
     with pytest.raises(RunFailedError) as failed:
-        await _collect(
-            deployment.turns.watch(
-                session_id=session.id, user_id=_OWNER_ID, run_id=run.id
-            )
-        )
+        await _collect(stream)
 
     assert str(failed.value) == "The turn failed."
 

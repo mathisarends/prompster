@@ -35,11 +35,6 @@ function waitFor<T>(work: Promise<T>, signal?: AbortSignal | null): Promise<T> {
   });
 }
 
-/** Only a failed handshake proves that Canon hasn't sent the command yet. */
-function handshakeFailed(error: unknown): boolean {
-  return error instanceof InterruptedStreamError && error.message === "WebSocket connection failed";
-}
-
 export class SessionCookies {
   private generation = 0;
   private renewal?: Promise<void>;
@@ -61,33 +56,18 @@ export class SessionCookies {
     return fetch(input, init);
   };
 
-  method<Input, Output>(call: (input: Input, options?: RequestOptions) => Promise<Output>) {
-    return async (input: Input, options: RequestOptions = {}) => {
+  /** A retry is safe until connect() returns the session that can send RPCs. */
+  connect<T>(open: (options: RequestOptions) => Promise<T>) {
+    return async (options: RequestOptions = {}) => {
       const generation = await this.ready(options.signal);
       try {
-        return await call(input, options);
+        return await open(options);
       } catch (error) {
-        if (!handshakeFailed(error)) {
+        if (!(error instanceof InterruptedStreamError)) {
           throw error;
         }
         await this.renew(generation, options.signal);
-        return call(input, options);
-      }
-    };
-  }
-
-  stream<Input, Event>(open: (input: Input, options?: RequestOptions) => AsyncGenerator<Event>) {
-    const cookies = this;
-    return async function* (input: Input, options: RequestOptions = {}) {
-      const generation = await cookies.ready(options.signal);
-      try {
-        yield* open(input, options);
-      } catch (error) {
-        if (!handshakeFailed(error)) {
-          throw error;
-        }
-        await cookies.renew(generation, options.signal);
-        yield* open(input, options);
+        return open(options);
       }
     };
   }

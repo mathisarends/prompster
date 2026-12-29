@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import Field
 
-from backend.features.session.application import SpotifyExport
+from backend.features.session.application import SpotifyExport, SpotifyExportPlan
 from backend.features.session.presentation.playlist import (
     SpotifyPlaylistExportResponse,
     to_spotify_playlist_export_response,
@@ -48,10 +48,16 @@ async def spotify_export_events(
     session_id: UUID,
     user_id: UUID,
 ) -> AsyncGenerator[SpotifyExportEvent]:
+    plan = await exporter.validate_and_plan(session_id=session_id, user_id=user_id)
+    return _write_playlist(exporter, plan)
+
+
+async def _write_playlist(
+    exporter: SpotifyExport, plan: SpotifyExportPlan
+) -> AsyncGenerator[SpotifyExportEvent]:
     execution: asyncio.Task | None = None
     getter: asyncio.Task | None = None
     try:
-        plan = await exporter.validate_and_plan(session_id=session_id, user_id=user_id)
         retries: asyncio.Queue[SpotifyRetry] = asyncio.Queue()
         with forward_retries_to(retries):
             execution = asyncio.create_task(exporter.write_to_spotify(plan))
