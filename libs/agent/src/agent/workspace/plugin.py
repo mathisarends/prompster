@@ -6,8 +6,7 @@ from dataclasses import asdict, dataclass
 from pathlib import PurePosixPath
 
 from harnessed import Plugin, PluginScope, hook, needs
-from harnessed.filesystem import Filesystem
-from harnessed.shell import Shell
+from harnessed.backends import Filesystem, Shell
 from harnessed.workspace import Blob, Directory, Mount, Text
 
 from agent.deck import (
