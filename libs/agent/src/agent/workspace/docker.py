@@ -1,5 +1,5 @@
-from harnessed.integrations.docker import DockerSandbox
-from harnessed.integrations.sandbox import NetworkAccess, SandboxLimits
+from harnessed.plugins import DockerSandbox
+from harnessed.sandbox import NetworkAccess, SandboxLimits
 
 from agent.workspace.plugin import ArchiveSink, Workspace
 

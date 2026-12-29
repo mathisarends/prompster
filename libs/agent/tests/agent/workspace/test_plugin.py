@@ -5,9 +5,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from harnessed.filesystem import Filesystem, LocalFilesystem
-from harnessed.integrations.sandbox import Sandbox, SandboxConfig
-from harnessed.shell import LocalShell, Shell
+from harnessed.backends import Filesystem, LocalFilesystem, LocalShell, Shell
+from harnessed.events import ToolCallFinishedEvent
+from harnessed.models import ToolResult, ToolStatus
+from harnessed.plugins import Sandbox
+from harnessed.sandbox import SandboxConfig
 from tests.agent.conftest import TAKE_ON_ME, FakeSpotify, ScriptedLlm
 
 from agent import Agent, Phase, Workspace
@@ -55,7 +57,7 @@ async def _run_turn(
     *,
     archive: bytes | None = None,
     kept: _KeptFiles | None = None,
-) -> None:
+) -> dict[str, ToolResult]:
     workspace = Workspace(
         sandbox=Sandbox(backend=lambda: _DirectorySandbox(root)),
         archive=archive,
@@ -68,8 +70,11 @@ async def _run_turn(
         workspace=workspace,
     )
     async with agent:
-        async for _ in agent.stream("Los"):
-            pass
+        return {
+            event.call.id: event.result
+            async for event in agent.stream("Los")
+            if isinstance(event, ToolCallFinishedEvent)
+        }
 
 
 def _json_lines(path: Path) -> list[dict[str, Any]]:
@@ -131,6 +136,26 @@ async def test_files_of_one_turn_are_restored_in_the_next(
         "notes",
         "research",
     ]
+
+
+@pytest.mark.asyncio
+async def test_an_overlapping_edit_leaves_the_shortlist_intact_for_the_next_turn(
+    scripted_llm: Callable[..., ScriptedLlm], tmp_path: Path
+) -> None:
+    path = "notes/shortlist.md"
+    note = "Naughty Boy - La La La"
+    write = {"call-note": ("write_file", {"path": path, "text": note})}
+    edit = {"call-edit": ("edit", {"path": path, "old": "La La", "new": "La"})}
+    kept = _KeptFiles()
+
+    results = await _run_turn(
+        scripted_llm(write, edit, "Fertig"), tmp_path / "first", kept=kept
+    )
+    next_turn = tmp_path / "second"
+    await _run_turn(scripted_llm("Weiter"), next_turn, archive=kept.archives[-1])
+
+    assert results["call-edit"].status is ToolStatus.ERROR
+    assert (next_turn / path).read_text("utf-8") == note
 
 
 @pytest.mark.asyncio
