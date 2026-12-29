@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.39.0/docs/schema/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.40.0/docs/schema/smelt.schema.json
 # Shared policy for the uv workspace. Member architectures live in
 # backend/smelt.yml, libs/agent/smelt.yml and libs/deck_pdf/smelt.yml.
 #
@@ -6,6 +6,7 @@
 # project knows and where it deviates. `smelt policy sync` updates it.
 version: 5
 extends: [.smelt/base.yml]
+extensions: [.smelt/rules/*.py]
 
 project:
   workspace: uv
@@ -108,3 +109,4 @@ rules:
   docs/excess-paragraph-words: {max: 60}
   layout/forbidden-nested-class: on
   layout/misplaced-local-helper: on
+  project/feature-registration: on

@@ -20,7 +20,7 @@ override-dependencies = ["ruff==0.17.8"]
 [dependency-groups]
 dev = [
     "ruff==0.17.8",
-    "smelt-cli==0.39.0",
+    "smelt-cli==0.40.0",
 ]
 
 [tool.ruff]
