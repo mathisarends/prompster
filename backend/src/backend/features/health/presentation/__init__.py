@@ -1,4 +1,3 @@
-from backend.features.health.presentation.errors import SERVICE_NOT_READY_ERROR
-from backend.features.health.presentation.router import router
+from backend.features.health.presentation.router import System
 
-__all__ = ["SERVICE_NOT_READY_ERROR", "router"]
+__all__ = ["System"]

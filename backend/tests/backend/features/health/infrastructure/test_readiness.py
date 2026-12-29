@@ -28,7 +28,7 @@ class TestDatabaseReadinessCheck:
         session = _SessionStub()
         readiness = DatabaseReadinessCheck(cast(AsyncSession, session))
 
-        asyncio.run(readiness.check())
+        asyncio.run(readiness())
 
         assert session.executed_statements == ["SELECT 1"]
 
@@ -36,4 +36,4 @@ class TestDatabaseReadinessCheck:
         readiness = DatabaseReadinessCheck(cast(AsyncSession, _FailingSessionStub()))
 
         with pytest.raises(ServiceNotReadyError):
-            asyncio.run(readiness.check())
+            asyncio.run(readiness())

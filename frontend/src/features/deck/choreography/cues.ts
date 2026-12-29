@@ -1,4 +1,4 @@
-import type { PlaylistTrackResponse, SessionStreamEvent } from "@api/client/src/session";
+import type { PlaylistTrackResponse, SessionStreamEvent } from "@api/client";
 
 export type StageTrack = PlaylistTrackResponse;
 

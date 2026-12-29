@@ -1,19 +1,22 @@
 import asyncio
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from typing import Any, cast, get_args
 from unittest.mock import Mock
 from uuid import UUID
 
 import pytest
+from canon import Application
+from canon.errors import Failure
+from canon.integrations.ws.testing import RpcClient
+from canon.testing import instance
 from dishka import Provider, Scope, provide
-from fastapi import FastAPI
-from fastapi_canon import Composition, Feature
-from fastapi_canon.testing import WebSocketTestClient, running
-from fastapi_canon.websockets.testing import CallFailed, HandshakeRejected
+from fastapi.testclient import TestClient
+from starlette.testclient import WebSocketDenialResponse
 
+from backend.app import create_app
 from backend.env import EnvSettings
-from backend.features.auth.presentation import AuthCookieSettings
 from backend.features.session.application import (
     AssistantMessageChunk,
     RunCommand,
@@ -28,13 +31,14 @@ from backend.features.session.domain import (
     PlaylistTrackNotFoundError,
     SessionNotFoundError,
 )
-from backend.features.session.presentation import streams_router
+from backend.features.session.presentation import SessionStreams
 from backend.features.session.presentation.streams.events import (
     PlaylistPayload,
     SessionSnapshotPayload,
     SessionStreamEvent,
 )
 from backend.features.session.presentation.streams.stream import encode_session_event
+from backend.presentation.authentication import AuthCookieSettings, CookieIdentity
 from backend.shared.authentication import (
     SessionExpiredError,
     TokenIssuer,
@@ -43,7 +47,7 @@ from backend.shared.authentication import (
 
 _USER_ID = UUID(int=3)
 _SESSION_ID = UUID(int=2)
-_ORIGIN = "http://app.test"
+_ORIGIN = EnvSettings().frontend_base_url
 _PATH = "/api/v1/sessions/rpc"
 _HEADERS = {"origin": _ORIGIN, "cookie": "access=token"}
 _FAR_FUTURE = datetime(2100, 1, 1, tzinfo=UTC)
@@ -80,54 +84,35 @@ def _tokens(expires_at: datetime | None = None) -> Mock:
 
 
 def _turns(factory: Callable[[], object]) -> Provider:
-    class TurnsProvider(Provider):
-        @provide(scope=Scope.REQUEST)
-        def turns(self) -> Turns:
-            return cast(Turns, factory())
-
-    return TurnsProvider()
+    return instance(Turns, cast(Turns, factory()))
 
 
-def _app(turns: Provider, tokens: TokenIssuer | None = None) -> FastAPI:
-    token_issuer = tokens or _tokens()
-
-    class Dependencies(Provider):
-        @provide(scope=Scope.APP)
-        def cookies(self) -> AuthCookieSettings:
-            settings = Mock(spec=AuthCookieSettings)
-            settings.access_token_name = "access"
-            return settings
-
-        @provide(scope=Scope.APP)
-        def tokens(self) -> TokenIssuer:
-            return token_issuer
-
-        @provide(scope=Scope.APP)
-        def env(self) -> EnvSettings:
-            return EnvSettings(frontend_base_url=_ORIGIN)
-
-        @provide(scope=Scope.REQUEST)
-        def exporter(self) -> SpotifyExport:
-            return Mock(spec=SpotifyExport)
-
-    feature = Feature(
-        name="session",
-        routers=[streams_router],
-        providers=[Dependencies(), turns],
+def _app(turns: Provider, tokens: TokenIssuer | None = None) -> Application:
+    settings = Mock(spec=AuthCookieSettings)
+    settings.access_token_name = "access"
+    return Application(
+        SessionStreams,
+        instance(CookieIdentity, CookieIdentity(settings, tokens or _tokens())),
+        instance(SpotifyExport, Mock(spec=SpotifyExport)),
+        turns,
     )
-    return Composition(features=[feature], prefix="/api/v1").build(FastAPI())
 
 
-async def _stream_events(
-    app: FastAPI, name: str, params: dict[str, Any]
-) -> list[dict[str, Any]]:
-    async with (
-        asyncio.timeout(5),
-        running(app),
-        WebSocketTestClient(app, _PATH, headers=_HEADERS) as rpc,
-        rpc.stream(name, params) as events,
+@contextmanager
+def _connection(app: Application) -> Iterator[RpcClient]:
+    with (
+        TestClient(create_app(app)) as client,
+        client.websocket_connect(_PATH, headers=_HEADERS) as socket,
     ):
-        return [event async for event in events]
+        yield RpcClient(app, socket)
+
+
+def _message_events(app: Application, message: dict[str, Any]) -> list[dict[str, Any]]:
+    with _connection(app) as rpc:
+        return [
+            event.model_dump(mode="json", by_alias=True)
+            for event in rpc.stream(SessionStreams.send_message, message=message)
+        ]
 
 
 def test_event_union_has_discriminated_model_members() -> None:
@@ -141,12 +126,8 @@ def test_send_message_streams_events_for_the_authenticated_user() -> None:
     service = _TurnsStub()
     app = _app(_turns(lambda: service))
 
-    events = asyncio.run(
-        _stream_events(
-            app,
-            "session.send_message",
-            {"sessionId": str(_SESSION_ID), "content": "Hallo", "modelId": "m"},
-        )
+    events = _message_events(
+        app, {"sessionId": str(_SESSION_ID), "content": "Hallo", "modelId": "m"}
     )
 
     assert events == [
@@ -166,20 +147,10 @@ def test_send_message_streams_events_for_the_authenticated_user() -> None:
 def test_invalid_params_are_rejected_before_the_stream_opens() -> None:
     app = _app(_turns(_TurnsStub))
 
-    async def open_invalid() -> None:
-        async with (
-            running(app),
-            WebSocketTestClient(app, _PATH, headers=_HEADERS) as rpc,
-        ):
-            await rpc.request(
-                "session.send_message.open",
-                {"sessionId": str(_SESSION_ID), "content": ""},
-            )
+    with pytest.raises(Failure) as error:
+        _message_events(app, {"sessionId": str(_SESSION_ID), "content": ""})
 
-    with pytest.raises(CallFailed) as error:
-        asyncio.run(open_invalid())
-
-    assert error.value.code == "validation_error"
+    assert error.value.problem.code == "invalid_argument"
 
 
 @pytest.mark.parametrize(
@@ -214,20 +185,15 @@ def test_handshakes_without_valid_credentials_are_rejected(
 ) -> None:
     app = _app(_turns(_TurnsStub), tokens)
 
-    async def connect() -> None:
-        async with (
-            asyncio.timeout(5),
-            running(app),
-            WebSocketTestClient(app, _PATH, headers=headers),
-        ):
-            pass
-
-    with pytest.raises(HandshakeRejected) as rejected:
-        asyncio.run(connect())
+    with (
+        TestClient(create_app(app)) as client,
+        pytest.raises(WebSocketDenialResponse) as rejected,
+        client.websocket_connect(_PATH, headers=headers),
+    ):
+        pytest.fail("The handshake should have failed")
 
     assert rejected.value.status_code == status
-    assert rejected.value.problem is not None
-    assert rejected.value.problem.code == code
+    assert rejected.value.json()["code"] == code
 
 
 @pytest.mark.parametrize(
@@ -248,14 +214,8 @@ def test_declared_errors_end_the_stream_with_their_problem(error, code) -> None:
 
     app = _app(_turns(Failing))
 
-    with pytest.raises(CallFailed) as failed:
-        asyncio.run(
-            _stream_events(
-                app,
-                "session.send_message",
-                {"sessionId": str(_SESSION_ID), "content": "Hallo"},
-            )
-        )
+    with pytest.raises(Failure) as failed:
+        _message_events(app, {"sessionId": str(_SESSION_ID), "content": "Hallo"})
 
     assert failed.value.problem is not None
     assert failed.value.problem.code == code
@@ -272,22 +232,28 @@ def test_undeclared_errors_end_the_stream_without_their_details(error) -> None:
 
     app = _app(_turns(Failing))
 
-    with pytest.raises(CallFailed) as failed:
-        asyncio.run(
-            _stream_events(
-                app,
-                "session.send_message",
-                {"sessionId": str(_SESSION_ID), "content": "Hallo"},
-            )
+    with (
+        TestClient(create_app(app)) as client,
+        client.websocket_connect(_PATH, headers=_HEADERS) as socket,
+    ):
+        socket.send_json(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "session.send_message",
+                "params": {
+                    "message": {"sessionId": str(_SESSION_ID), "content": "Hallo"}
+                },
+            }
         )
+        failed = socket.receive_json()["error"]
 
-    assert failed.value.numeric_code == -32603
-    assert failed.value.code == "internal_error"
-    assert failed.value.problem is None
-    assert "sensitive detail" not in str(vars(failed.value))
+    assert failed["code"] == -32603
+    assert failed["data"]["code"] == "internal_error"
+    assert "sensitive detail" not in str(failed)
 
 
-def test_stream_owns_its_dependency_scope_until_the_stream_ends() -> None:
+def test_stream_closes_before_its_connection_scope() -> None:
     lifecycle: list[str] = []
 
     class Streaming:
@@ -298,7 +264,7 @@ def test_stream_owns_its_dependency_scope_until_the_stream_ends() -> None:
                 lifecycle.append("stream_closed")
 
     class Scoped(Provider):
-        @provide(scope=Scope.REQUEST)
+        @provide(scope=Scope.SESSION)
         async def turns(self) -> AsyncIterator[Turns]:
             lifecycle.append("scope_opened")
             try:
@@ -308,38 +274,100 @@ def test_stream_owns_its_dependency_scope_until_the_stream_ends() -> None:
 
     app = _app(Scoped())
 
-    events = asyncio.run(
-        _stream_events(
-            app,
-            "session.send_message",
-            {"sessionId": str(_SESSION_ID), "content": "Hallo"},
-        )
-    )
+    events = _message_events(app, {"sessionId": str(_SESSION_ID), "content": "Hallo"})
 
     assert [event["chunk"] for event in events] == ["Hallo"]
     assert lifecycle == ["scope_opened", "stream_closed", "scope_closed"]
+
+
+def test_cancelling_a_stream_releases_it_but_keeps_the_socket_usable() -> None:
+    closed = asyncio.Event()
+
+    class Streaming(_TurnsStub):
+        async def send_message(self, **kwargs) -> AsyncIterator[str]:
+            try:
+                yield _CHUNK
+                await asyncio.Event().wait()
+            finally:
+                closed.set()
+
+    service = Streaming()
+    app = _app(_turns(lambda: service))
+    with (
+        TestClient(create_app(app)) as client,
+        client.websocket_connect(_PATH, headers=_HEADERS) as socket,
+    ):
+        socket.send_json(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "session.send_message",
+                "params": {"message": {"sessionId": str(_SESSION_ID), "content": "Hi"}},
+            }
+        )
+        event = socket.receive_json()
+        assert event["method"] == "$/event"
+        assert event["params"]["id"] == 1
+        socket.send_json(
+            {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "session.pause_run",
+                "params": {"session_id": str(_SESSION_ID)},
+            }
+        )
+        assert socket.receive_json() == {"jsonrpc": "2.0", "id": 2, "result": None}
+        assert not closed.is_set()
+        socket.send_json({"jsonrpc": "2.0", "method": "$/cancel", "params": {"id": 1}})
+        assert client.portal is not None
+        client.portal.call(asyncio.wait_for, closed.wait(), 2)
+        RpcClient(app, socket).call(SessionStreams.resume_run, session_id=_SESSION_ID)
+        assert service.received is not None
+        assert service.received["command"] == RunCommand.RESUME
+
+
+def test_overlapping_connections_keep_distinct_cookie_identities() -> None:
+    tokens = _tokens()
+    other_id = UUID(int=4)
+    tokens.validate.side_effect = [
+        TokenPayload(user_id=user_id, expires_at=_FAR_FUTURE)
+        for user_id in (_USER_ID, other_id)
+    ]
+    service = _TurnsStub()
+    app = _app(_turns(lambda: service), tokens)
+    with (
+        TestClient(create_app(app)) as client,
+        client.websocket_connect(_PATH, headers=_HEADERS) as first,
+        client.websocket_connect(
+            _PATH, headers={**_HEADERS, "cookie": "access=other"}
+        ) as second,
+    ):
+        one = RpcClient(app, first)
+        two = RpcClient(app, second)
+        for rpc, expected in ((one, _USER_ID), (two, other_id), (one, _USER_ID)):
+            rpc.call(SessionStreams.stop_run, session_id=_SESSION_ID)
+            assert service.received is not None
+            assert service.received["user_id"] == expected
+    assert tokens.validate.call_count == 2
 
 
 def test_send_message_maps_attachments_for_the_service() -> None:
     service = _TurnsStub()
     app = _app(_turns(lambda: service))
 
-    asyncio.run(
-        _stream_events(
-            app,
-            "session.send_message",
-            {
-                "sessionId": str(_SESSION_ID),
-                "content": "Hallo",
-                "attachments": [
-                    {
-                        "kind": "spotify-artist",
-                        "externalId": "artist-1",
-                        "title": "Artist 1",
-                    }
-                ],
-            },
-        )
+    _message_events(
+        app,
+        {
+            "sessionId": str(_SESSION_ID),
+            "content": "Hallo",
+            "attachments": [
+                {
+                    "kind": "spotify-artist",
+                    "externalId": "artist-1",
+                    "title": "Artist 1",
+                }
+            ],
+        },
     )
 
     assert service.received is not None
@@ -360,13 +388,14 @@ def test_complete_onboarding_passes_the_model_to_the_service() -> None:
 
     app = _app(_turns(Onboarding))
 
-    events = asyncio.run(
-        _stream_events(
-            app,
-            "session.complete_onboarding",
-            {"sessionId": str(_SESSION_ID), "modelId": "gpt-6-terra-US"},
+    with _connection(app) as rpc:
+        events = list(
+            rpc.stream(
+                SessionStreams.complete_onboarding,
+                session_id=_SESSION_ID,
+                model_id="gpt-6-terra-US",
+            )
         )
-    )
 
     assert events == []
     assert received == {
@@ -381,45 +410,37 @@ def test_the_socket_closes_when_the_access_cookie_expires(
 ) -> None:
     app = _app(_turns(_TurnsStub), _tokens(expires_at=_FAR_FUTURE))
 
-    async def connect() -> str:
-        async with (
-            running(app),
-            WebSocketTestClient(app, _PATH, headers=_HEADERS) as rpc,
-        ):
-            loop = asyncio.get_running_loop()
-            clock = loop.time
-            advance = (_FAR_FUTURE - _FAR_PAST).total_seconds()
-            monkeypatch.setattr(loop, "time", lambda: clock() + advance)
-            async with asyncio.timeout(5):
-                close = await rpc.closed()
-            assert close is not None
-            return close[1]
+    with (
+        TestClient(create_app(app)) as client,
+        client.websocket_connect(_PATH, headers=_HEADERS) as socket,
+    ):
+        assert client.portal is not None
+        loop = client.portal.call(asyncio.get_running_loop)
+        clock = loop.time
+        advance = (_FAR_FUTURE - _FAR_PAST).total_seconds()
+        monkeypatch.setattr(loop, "time", lambda: clock() + advance)
+        close = socket.receive()
 
-    assert asyncio.run(connect()) == "credentials_expired"
+    assert close["code"] == 4401
+    assert close["reason"] == "credentials_expired"
 
 
 @pytest.mark.parametrize(
     ("method", "command"),
     [
-        ("session.stop_run", RunCommand.STOP),
-        ("session.pause_run", RunCommand.PAUSE),
-        ("session.resume_run", RunCommand.RESUME),
+        (SessionStreams.stop_run, RunCommand.STOP),
+        (SessionStreams.pause_run, RunCommand.PAUSE),
+        (SessionStreams.resume_run, RunCommand.RESUME),
     ],
 )
 def test_run_controls_send_their_command_for_the_authenticated_user(
-    method: str, command: RunCommand
+    method: Callable, command: RunCommand
 ) -> None:
     service = _TurnsStub()
     app = _app(_turns(lambda: service))
 
-    async def call() -> Any:
-        async with (
-            running(app),
-            WebSocketTestClient(app, _PATH, headers=_HEADERS) as rpc,
-        ):
-            return await rpc.request(method, {"sessionId": str(_SESSION_ID)})
-
-    result = asyncio.run(call())
+    with _connection(app) as rpc:
+        result = rpc.call(method, session_id=_SESSION_ID)
 
     assert result is None
     assert service.received == {
@@ -434,15 +455,12 @@ def test_watch_run_streams_the_turn_of_the_authenticated_user() -> None:
     app = _app(_turns(lambda: service))
     run_id = UUID(int=8)
 
-    events = asyncio.run(
-        _stream_events(
-            app,
-            "session.watch_run",
-            {"sessionId": str(_SESSION_ID), "runId": str(run_id)},
+    with _connection(app) as rpc:
+        events = list(
+            rpc.stream(SessionStreams.watch_run, session_id=_SESSION_ID, run_id=run_id)
         )
-    )
 
-    assert [event["chunk"] for event in events] == ["Hallo"]
+    assert [event.chunk for event in events] == ["Hallo"]
     assert service.received == {
         "session_id": _SESSION_ID,
         "user_id": _USER_ID,

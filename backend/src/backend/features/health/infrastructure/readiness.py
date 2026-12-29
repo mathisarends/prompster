@@ -13,7 +13,7 @@ class DatabaseReadinessCheck(ReadinessCheck):
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def check(self) -> None:
+    async def __call__(self) -> None:
         try:
             await self._session.execute(text("SELECT 1"))
         except Exception as error:

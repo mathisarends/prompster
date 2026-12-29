@@ -2,12 +2,13 @@ import { msg } from "@lit/localize";
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { queryClient } from "@api/query-client";
 import { api } from "@api/api";
+import { parseSessionId, type SessionId } from "@api/identifiers";
 import type {
-  SessionId,
+  SessionMessageAttachmentResponse,
   SessionResponse,
   SessionStreamEvent,
   SubmitOnboardingAnswerRequest,
-} from "@api/client/src/session";
+} from "@api/client";
 import { sessionQuery } from "@api/queries";
 import { emit, errorMessage } from "@shared/events";
 import { Feed } from "@shared/feed";
@@ -129,9 +130,13 @@ export class ChatController implements ReactiveController {
       if (!sessionId) {
         const session = await api.session.create({ signal });
         signal.throwIfAborted();
-        sessionId = this.id = session.id;
+        const created = parseSessionId(session.id);
+        if (!created) {
+          throw new TypeError("Invalid session ID");
+        }
+        sessionId = this.id = created;
         this.accept(session);
-        emit(this.host, "session-created", session.id);
+        emit(this.host, "session-created", created);
       }
       const images = await Promise.all(
         attachments
@@ -151,10 +156,7 @@ export class ChatController implements ReactiveController {
                 msg("Die Bilddatei ist nicht mehr verfügbar. Bitte erneut hinzufügen."),
               );
             }
-            const image = await api.imageAttachments.upload(
-              { body: { file: item.file } },
-              { signal },
-            );
+            const image = await api.imageAttachments.upload({ file: item.file }, { signal });
             return {
               id: image.id,
               storageKey: image.storageKey,
@@ -165,22 +167,32 @@ export class ChatController implements ReactiveController {
           }),
       );
       signal.throwIfAborted();
-      const references = attachments
-        .filter((item) => item.kind === "spotify-playlist" || item.kind === "spotify-artist")
-        .map((item) => ({
-          kind: item.kind as "spotify-playlist" | "spotify-artist",
-          externalId: item.spotifyId ?? item.id,
-          spotifyId: item.spotifyId ?? item.id,
-          title: item.title,
-          subtitle: item.subtitle,
-          imageUrl: item.imageUrl,
-        }));
+      const references = attachments.flatMap<SessionMessageAttachmentResponse>((item) => {
+        if (item.kind !== "spotify-playlist" && item.kind !== "spotify-artist") {
+          return [];
+        }
+        return [
+          {
+            kind: item.kind,
+            externalId: item.spotifyId ?? item.id,
+            spotifyId: item.spotifyId ?? item.id,
+            title: item.title,
+            subtitle: item.subtitle ?? null,
+            imageUrl: item.imageUrl ?? null,
+          },
+        ];
+      });
       const content = text.trim() || msg("Analysiere die angehängten Bilder.");
       this.dispatch({
         type: "stream/started",
-        userMessageText: content,
-        attachments,
-        userCurationEvents: this.session?.unconsumedUserCurationEvents,
+        userMessage: {
+          content,
+          attachments: references,
+          imageAttachments: attachments.flatMap((item) =>
+            item.kind === "image" && item.imageUrl ? [item.imageUrl] : [],
+          ),
+          userCurationEvents: this.session?.unconsumedUserCurationEvents ?? [],
+        },
       });
       await this.turn(signal, () =>
         streamSendMessage(
@@ -202,7 +214,7 @@ export class ChatController implements ReactiveController {
     }
     await this.run(async (signal) => {
       for (const answer of answers) {
-        await api.session.submitOnboardingAnswer({ sessionId, body: answer }, { signal });
+        await api.session.submitOnboardingAnswer({ sessionId, ...answer }, { signal });
       }
       if (complete) {
         this.dispatch({ type: "stream/started" });

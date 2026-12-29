@@ -37,7 +37,7 @@ COPY backend/src ./backend/src
 COPY backend/pyproject.toml ./backend/pyproject.toml
 COPY backend/alembic.ini ./backend/alembic.ini
 COPY backend/migrations ./backend/migrations
-COPY fastapi-canon.toml ./
+COPY canon.toml ./
 
 ENV PYTHONPATH=/app/backend/src \
     ALEMBIC_CONFIG=/app/backend/alembic.ini \
@@ -46,5 +46,5 @@ ENV PYTHONPATH=/app/backend/src \
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "if [ \"$RELOAD\" = true ]; then set -- --reload; fi; \
-    exec fastapi-canon serve --host 0.0.0.0 --port 8000 \"$@\""]
+CMD ["sh", "-c", "if [ \"$RELOAD\" = true ]; then set -- --reload --reload-dir backend/src --reload-dir libs/agent/src --reload-dir libs/deck_pdf/src; fi; \
+    exec uvicorn backend.main:app --no-access-log --log-level info --host 0.0.0.0 --port 8000 \"$@\""]

@@ -4,10 +4,7 @@ from dishka import Provider, Scope, provide
 
 from backend.env import EnvSettings
 from backend.features.auth.application import (
-    GoogleOAuthFlow,
     GoogleOAuthProvider,
-    RefreshSession,
-    SpotifyOAuthFlow,
 )
 from backend.features.auth.infrastructure.google import GoogleOAuthClient
 from backend.features.auth.infrastructure.jwt import JwtTokenIssuer
@@ -18,16 +15,13 @@ from backend.features.auth.infrastructure.settings import (
     OAuthStateSettings,
 )
 from backend.features.auth.presentation import (
-    AuthCookies,
-    AuthCookieSettings,
     GoogleOAuthStateCookies,
     SpotifyLoginOAuthStateCookies,
 )
 from backend.features.oauth_connections.infrastructure.settings import (
     SpotifyAuthSettings,
 )
-from backend.features.user.domain import UserRepository
-from backend.features.user.infrastructure.repository import SqlUserRepository
+from backend.presentation.authentication import AuthCookieSettings, CookieIdentity
 from backend.shared.authentication import TokenIssuer
 
 _SECONDS_PER_MINUTE: Final = 60
@@ -39,25 +33,7 @@ class AuthProvider(Provider):
     google_oauth_provider = provide(
         GoogleOAuthClient, provides=GoogleOAuthProvider, scope=Scope.APP
     )
-    user_repository = provide(
-        SqlUserRepository, provides=UserRepository, scope=Scope.REQUEST
-    )
-    google_oauth_flow = provide(GoogleOAuthFlow, scope=Scope.REQUEST)
-    spotify_oauth_flow = provide(SpotifyOAuthFlow, scope=Scope.REQUEST)
-    refresh_session = provide(RefreshSession, scope=Scope.REQUEST)
-    auth_cookies = provide(AuthCookies, scope=Scope.REQUEST)
-
-    @provide(scope=Scope.APP)
-    def provide_env_settings(self) -> EnvSettings:
-        return EnvSettings()
-
-    @provide(scope=Scope.APP)
-    def provide_auth_settings(self) -> AuthSettings:
-        return AuthSettings()
-
-    @provide(scope=Scope.APP)
-    def provide_jwt_settings(self) -> JwtSettings:
-        return JwtSettings()
+    identity = provide(CookieIdentity, scope=Scope.APP)
 
     @provide(scope=Scope.APP)
     def provide_auth_cookie_settings(
@@ -77,14 +53,6 @@ class AuthProvider(Provider):
             same_site_dev=auth_settings.cookie_samesite_dev,
             same_site_prod=auth_settings.cookie_samesite_prod,
         )
-
-    @provide(scope=Scope.APP)
-    def provide_google_auth_settings(self) -> GoogleAuthSettings:
-        return GoogleAuthSettings()
-
-    @provide(scope=Scope.APP)
-    def provide_oauth_state_settings(self) -> OAuthStateSettings:
-        return OAuthStateSettings()
 
     @provide(scope=Scope.REQUEST)
     def provide_spotify_login_state_cookies(

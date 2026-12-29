@@ -10,12 +10,9 @@ from backend.shared.storage import ObjectStorage
 
 class ObjectStorageProvider(Provider):
     @provide(scope=Scope.APP)
-    def storage_config(self) -> StorageSettings:
-        return StorageSettings()
-
-    @provide(scope=Scope.APP)
-    def object_storage(self, config: StorageSettings) -> ObjectStorage:
-        credentials = S3StorageCredentials()
+    def object_storage(
+        self, config: StorageSettings, credentials: S3StorageCredentials
+    ) -> ObjectStorage:
         return S3ObjectStorage.connect(
             endpoint_url=credentials.endpoint_url,
             access_key=credentials.access_key,

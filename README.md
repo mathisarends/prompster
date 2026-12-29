@@ -1,5 +1,7 @@
 # prompster
 
+> Experimental Canon branch. Deploy this API and frontend together. See the [design review and migration notes](docs/canon-experiment.md).
+
 Turn your favourite songs into a music quiz. Scan a card to open the song in Spotify, guess the artist, title and year, then flip it to check your answer.
 
 [![Ten music cards with album covers, release years and a floating Spotify player](docs/reviews/floating-player/wide.png)](docs/reviews/floating-player/wide.png)

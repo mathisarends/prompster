@@ -220,7 +220,7 @@ test("stopping a live stream stops its run over the socket and releases the comp
   await page.getByRole("button", { name: "Antwort stoppen" }).click();
   await expect
     .poll(() => fixture.rpcCalls)
-    .toContainEqual({ method: "session.stop_run", params: { sessionId: deckId } });
+    .toContainEqual({ method: "session.stop_run", params: { session_id: deckId } });
   await expect(page.getByRole("button", { name: "Nachricht senden", exact: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Nachricht", exact: true })).toBeEnabled();
 });

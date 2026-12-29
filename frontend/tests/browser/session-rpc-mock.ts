@@ -20,15 +20,13 @@ export type MethodCall = { method: string; params: Record<string, unknown> };
 
 type Request = { id?: number | string; method?: string; params?: Record<string, unknown> };
 
-const OPEN = ".open";
-const CANCEL = ".cancel";
+const streams = new Set([
+  "session.send_message",
+  "session.complete_onboarding",
+  "session.watch_run",
+  "session.export_spotify",
+]);
 
-/**
- * Serves the session socket the way fastapi-canon does: `<stream>.open` answers
- * with a stream id, payloads follow as `<stream>` notifications and a final
- * `complete` notification ends the stream. `<stream>.cancel` stops it. Other
- * `session.*` methods answer `null` and land in `calls`.
- */
 export async function mockSessionRpc(
   page: Page,
   handle: StreamHandler,
@@ -49,7 +47,6 @@ export async function refuseSessionSocket(page: Page): Promise<void> {
 
 function serve(socket: WebSocketRoute, handle: StreamHandler, calls: MethodCall[]): void {
   const timers = new Map<string, ReturnType<typeof setTimeout>[]>();
-  let opened = 0;
   const send = (message: object) => socket.send(JSON.stringify({ jsonrpc: "2.0", ...message }));
   const stop = (streamId: string) => {
     timers.get(streamId)?.forEach(clearTimeout);
@@ -59,19 +56,16 @@ function serve(socket: WebSocketRoute, handle: StreamHandler, calls: MethodCall[
   socket.onMessage((raw) => {
     const request = JSON.parse(String(raw)) as Request;
     const { id, method = "", params = {} } = request;
+    if (method === "$/cancel") {
+      stop(String(params.id));
+      return;
+    }
     if (id === undefined) {
       return;
     }
-    if (method === "$/ping") {
-      send({ id, result: null });
-    } else if (method.endsWith(CANCEL)) {
-      stop(String(params.streamId));
-      send({ id, result: null });
-    } else if (method.endsWith(OPEN)) {
-      const stream = method.slice(0, -OPEN.length);
-      const streamId = `stream-${++opened}`;
-      send({ id, result: { streamId } });
-      const reply = handle(stream, params);
+    if (streams.has(method)) {
+      const streamId = String(id);
+      const reply = handle(method, params);
       if (reply === "endless") {
         return;
       }
@@ -81,11 +75,14 @@ function serve(socket: WebSocketRoute, handle: StreamHandler, calls: MethodCall[
         : reply.endAt;
       timers.set(streamId, [
         ...payloads.map(({ at, payload }) =>
-          setTimeout(() => send({ method: stream, params: { streamId, payload } }), at),
+          setTimeout(
+            () => send({ method: "$/event", params: { id, event: "message", data: payload } }),
+            at,
+          ),
         ),
         setTimeout(() => {
           timers.delete(streamId);
-          send({ method: stream, params: { streamId, complete: true } });
+          send({ id, result: null });
         }, end),
       ]);
     } else if (method.startsWith("session.")) {

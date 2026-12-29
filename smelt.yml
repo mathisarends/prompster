@@ -96,6 +96,7 @@ docs:
     libs/agent/README.md: 800
     libs/deck_pdf/README.md: 300
     docs/getting-started.md: 1000
+    docs/canon-experiment.md: 1000
     docs/migration.md: 500
     docs/reviews/lit-frontend/README.md: 900
 
@@ -109,4 +110,3 @@ rules:
   docs/excess-paragraph-words: {max: 60}
   layout/forbidden-nested-class: on
   layout/misplaced-local-helper: on
-  project/feature-registration: on

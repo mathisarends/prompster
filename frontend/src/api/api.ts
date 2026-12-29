@@ -1,4 +1,5 @@
-import { ApiError, createClient, type PrompsterClient } from "@api/client/src";
+import { createClient, type PrompsterClient } from "@api/client";
+import { SessionCookies, RenewalError } from "./session-cookies";
 
 export function resolveApiBaseUrl(): string {
   return (
@@ -7,26 +8,30 @@ export function resolveApiBaseUrl(): string {
   );
 }
 
-/**
- * REST and the session socket share one client and one renewal of the access cookie.
- * The backend checks the cookie before it runs anything, so a write that got a 401
- * can be sent again. `reconnect` stays off for the socket: streams are commands and
- * reopening one would send a message twice.
- */
 export function createApi(): PrompsterClient {
-  return createClient({
-    baseUrl: resolveApiBaseUrl(),
-    credentials: "include",
-    auth: {
-      onCredentialsExpired: ({ client, signal }) => client.auth.refresh({ signal }),
-      allowWriteRetry: () => true,
+  const config = { baseUrl: resolveApiBaseUrl(), credentials: "include" } as const;
+  const { refresh } = createClient(config).auth;
+  const cookies = new SessionCookies(refresh);
+  const client = createClient({ ...config, fetch: cookies.fetch });
+  const session = client.session;
+  return {
+    ...client,
+    auth: { ...client.auth, refresh },
+    session: {
+      ...session,
+      sendMessage: cookies.stream(session.sendMessage),
+      completeOnboarding: cookies.stream(session.completeOnboarding),
+      watchRun: cookies.stream(session.watchRun),
+      exportSpotify: cookies.stream(session.exportSpotify),
+      stopRun: cookies.method(session.stopRun),
+      pauseRun: cookies.method(session.pauseRun),
+      resumeRun: cookies.method(session.resumeRun),
     },
-  });
+  };
 }
 
-/** The server refused to renew the session. A 401 alone does not say that. */
 export function isSignedOut(error: unknown): boolean {
-  return error instanceof ApiError && error.renewal === "rejected";
+  return error instanceof RenewalError && error.renewal === "rejected";
 }
 
 export const api = createApi();

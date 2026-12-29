@@ -10,8 +10,8 @@ from starlette.datastructures import Headers
 from backend.features.session.application import (
     StashImage,
 )
-from backend.features.session.presentation.attachments.router import (
-    upload,
+from backend.features.session.presentation import (
+    ImageAttachments,
 )
 from backend.shared.authentication import AuthenticatedUser
 
@@ -27,15 +27,11 @@ class TestUploadImageAttachmentRoute:
             headers=Headers({"content-type": "image/png"}),
         )
 
-        response = asyncio.run(
-            upload(
-                current_user=AuthenticatedUser(
-                    id=user_id, access_expires_at=datetime(2100, 1, 1, tzinfo=UTC)
-                ),
-                stash_image=service,
-                file=file,
-            )
+        attachments = ImageAttachments()
+        attachments.current_user = AuthenticatedUser(
+            id=user_id, access_expires_at=datetime(2100, 1, 1, tzinfo=UTC)
         )
+        response = asyncio.run(attachments.upload(file, stash_image=service))
 
         assert response.storage_key == f"users/{user_id}/stash/{response.id}.png"
         assert store.signed_url_requests == [(response.storage_key, 900)]

@@ -1,6 +1,6 @@
 import { msg } from "@lit/localize";
 import { isSignedOut } from "@api/api";
-import { ApiError } from "@api/client/src";
+import { RenewalError } from "@api/session-cookies";
 
 export function emit<T>(target: EventTarget, type: string, detail?: T): boolean {
   return target.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
@@ -10,7 +10,7 @@ export function errorMessage(error: unknown): string {
   if (isSignedOut(error)) {
     return msg("Deine Sitzung ist abgelaufen. Lade die Seite neu, um dich wieder anzumelden.");
   }
-  if (error instanceof ApiError && error.renewal === "failed") {
+  if (error instanceof RenewalError && error.renewal === "failed") {
     return msg("Die Verbindung zum Server ist gerade nicht verfügbar.");
   }
   return error instanceof Error

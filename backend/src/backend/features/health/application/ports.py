@@ -3,5 +3,5 @@ from abc import ABC, abstractmethod
 
 class ReadinessCheck(ABC):
     @abstractmethod
-    async def check(self) -> None:
+    async def __call__(self) -> None:
         """Raise ServiceNotReadyError when the service cannot take traffic."""

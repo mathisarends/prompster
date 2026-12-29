@@ -1,9 +1,8 @@
 from enum import StrEnum
 from typing import Literal
 
-from fastapi_canon.integrations import Settings
 from pydantic import AliasChoices, Field, field_validator
-from pydantic_settings import SettingsConfigDict
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class _EnvironmentMode(StrEnum):
@@ -14,11 +13,12 @@ class _EnvironmentMode(StrEnum):
 type _LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 
-class AppSettings(Settings):
+class AppSettings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,
         populate_by_name=True,
     )
 

@@ -1,8 +1,8 @@
 import { msg, localized } from "@lit/localize";
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import type { SessionId } from "@api/client/src/session";
-import type { UserMeResponse } from "@api/client/src/users";
+import { parseSessionId, type SessionId } from "@api/identifiers";
+import type { UserMeResponse } from "@api/client";
 import { pageStyles } from "@shared/styles/page";
 import { icon } from "@shared/ui/icons";
 import { emit, errorMessage } from "@shared/events";
@@ -78,7 +78,7 @@ export class AppLayout extends LitElement {
   };
   private menu(id: string): void {
     const selected = this.sessions.list().data?.items.find((session) => session.id === id);
-    this.selectedId = selected?.id ?? null;
+    this.selectedId = parseSessionId(selected?.id);
     this.deckTitle = selected?.title ?? "";
     this.error = "";
     this.renderRoot.querySelector<HTMLDialogElement>("#session-actions")?.showModal();

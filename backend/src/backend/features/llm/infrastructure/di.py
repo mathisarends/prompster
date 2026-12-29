@@ -21,10 +21,6 @@ class LLMFeatureProvider(Provider):
         return load_llm_registry(_LLM_CONFIG_PATH)
 
     @provide(scope=Scope.APP)
-    def credentials(self) -> LLMCredentials:
-        return LLMCredentials()
-
-    @provide(scope=Scope.APP)
     async def chat_models(
         self,
         credentials: LLMCredentials,

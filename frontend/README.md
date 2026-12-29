@@ -31,8 +31,10 @@ und `/settings` sowie einen Proxy unter `/api`, der WebSocket-Upgrades
 src/
   app/                     # Session-Gate, Routen und Layout
   api/
-    client/                # von fastapi-canon erzeugter Client für REST und WebSocket
-    api.ts                 # `api`-Instanz mit Cookies und einmaligem Session-Refresh
+    client/                # von Canon erzeugter Client für REST und WebSocket
+    api.ts                 # `api`-Instanz für HTTP und WebSocket
+    session-cookies.ts     # gemeinsamer Cookie-Refresh
+    identifiers.ts         # validierte Session-IDs
     queries.ts             # TanStack-Query-Optionen
     query-client.ts        # gemeinsamer Query-Cache
   features/
@@ -61,30 +63,30 @@ Der bestehende fachliche Chat-Reducer bleibt unabhängig von Lit. Imports nutzen
 
 ## API-Client
 
-`fastapi-canon` erzeugt aus der Backend-Anwendung die Verträge in `schema/` und
-einen Client für REST und den Session-WebSocket. Dafür ist die Backend-Umgebung
-über uv erforderlich. Generierte Dateien werden nicht von Hand bearbeitet.
+`canon generate` erzeugt den TypeScript-Client aus der Anwendung `api` in
+[canon.toml](../canon.toml). Der Backend-Export schreibt Manifest, OpenAPI
+und OpenRPC nach `schema/`. Die npm-Skripte führen beide Schritte über uv aus.
+Änderungen an den generierten Dateien gehen bei der nächsten Ausführung verloren.
 
 ```sh
-npm run api:generate        # Backend -> Verträge + Client
-npm run api:check           # dasselbe ohne zu schreiben, meldet Abweichungen
+npm run api:generate
+npm run api:check
 ```
 
-`api.session.get({ sessionId })` ruft REST auf, `api.session.sendMessage(...)`
-öffnet einen Stream über den Socket des Tabs. Methoden liefern den typisierten
-Body, `undefined` für leere Antworten und einen `Blob` für PDFs. Fehler erben von
-`ApiError` und tragen HTTP-Status und Problem-Details.
+`api.session.get({ sessionId })` ruft HTTP auf. `api.session.sendMessage(...)`
+liefert einen asynchronen Eventstrom. Canon öffnet pro RPC eine Verbindung zu
+`/api/v1/sessions/rpc`. Ein `AbortSignal` beendet das Abonnement. Der Worker
+arbeitet weiter, bis der Auftrag endet oder `stopRun` ihn beendet.
 
-Der Client ist nach Features aufgeteilt. Typen und IDs kommen aus ihrem Feature,
-z. B. `@api/client/src/session`, Fehlerklassen aus `@api/client/src`.
+Importiere Client, Modelle und Fehler aus `@api/client`. Leere HTTP-Antworten
+ergeben `undefined`, PDFs einen `Blob`. Deklarierte Fehler erben von `ApiError`.
+`parseSessionId` aus `@api/identifiers` prüft UUIDs aus der URL, bevor sie als
+`SessionId` in die Anwendung gelangen.
 
-Gleichzeitige 401-Antworten teilen sich genau einen Refresh; Anfragen, die währenddessen
-starten, warten auf das neue Cookie. Lehnt der Server den Refresh ab, trägt der Fehler
-`renewal === "rejected"`. Nur dann gilt der Nutzer als abgemeldet (`isSignedOut`), nicht bei
-jedem 401. Fachliche Cache-Invalidierung gehört in die Feature-Controller.
-
-Session-IDs haben den Typ `SessionId`. `sessionIdFromPath` prüft die ID aus der URL;
-ohne gültige UUID erscheint „Diese Seite gibt es nicht.“.
+Gleichzeitige 401-Antworten und fehlgeschlagene WebSocket-Handshakes teilen
+sich einen Refresh. Nur ein abgelehnter Refresh gilt als Abmeldung
+(`isSignedOut`). Nach einem bereits gesendeten RPC gibt es keine automatische
+Wiederholung. So kann ein Verbindungsabbruch keine zweite Nachricht auslösen.
 
 ## Funktionsumfang und Prüfungen
 
@@ -101,6 +103,8 @@ npm test
 npm run test:e2e
 npm run i18n:check
 ```
+
+Der [Integrationstest](tests/integration/canon.mjs) läuft über die Backend-Suite gegen API und Worker. Die [Versuchsdokumentation](../docs/canon-experiment.md) beschreibt den Aufbau.
 
 Die Browser-Tests verwenden kontrollierte HTTP-Antworten und einen
 WebSocket-Mock des Session-Sockets (`tests/browser/session-rpc-mock.ts`) und

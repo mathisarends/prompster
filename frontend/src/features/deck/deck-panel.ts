@@ -5,12 +5,12 @@ import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import type {
-  SessionId,
   SessionStreamEvent,
+  SpotifyTrackResponse,
   UserCurationEventResponse,
-} from "@api/client/src/session";
-import type { SpotifyTrackResponse } from "@api/client/src/spotify";
-import type { UserMeResponse } from "@api/client/src/users";
+  UserMeResponse,
+} from "@api/client";
+import type { SessionId } from "@api/identifiers";
 import type { ChatPlaylist } from "@features/chat/state/chat-reducer";
 import type { Feed } from "@shared/feed";
 import { pageStyles } from "@shared/styles/page";
@@ -788,7 +788,7 @@ export class DeckPanel extends LitElement {
                 title=${msg("Song entfernen")}
                 aria-label=${msg(str`${track.title} entfernen`)}
                 ?disabled=${disabled}
-                @click=${() => this.deck.remove(track.id)}
+                @click=${() => this.deck.remove(track)}
               >
                 ${icon("close", 16)}
               </button>
@@ -796,7 +796,7 @@ export class DeckPanel extends LitElement {
           },
         )}
       </div>
-      ${this.curationEvents.filter((event) => event.eventType === "track_removed").map((event) => html`<p class="undo">${msg(str`„${event.trackTitle}“ entfernt.`)} <button class="text-button" ?disabled=${disabled} @click=${() => this.deck.restore(event.id)}>${msg("Rückgängig")}</button></p>`)}`;
+      ${this.curationEvents.filter((event) => event.eventType === "track_removed").map((event) => html`<p class="undo">${msg(str`„${event.trackTitle}“ entfernt.`)} <button class="text-button" ?disabled=${disabled} @click=${() => this.deck.restore(event)}>${msg("Rückgängig")}</button></p>`)}`;
   }
   render() {
     const tracks = this.tracks;

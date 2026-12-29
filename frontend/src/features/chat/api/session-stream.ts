@@ -1,6 +1,7 @@
 import { msg } from "@lit/localize";
 import { api } from "@api/api";
-import type { SendMessageParams, SessionId, SessionStreamEvent } from "@api/client/src/session";
+import type { SessionId } from "@api/identifiers";
+import type { SendMessageParams, SessionStreamEvent } from "@api/client";
 import { streamFailure } from "@shared/api/stream-failure";
 
 export type SendMessageBody = Omit<SendMessageParams, "sessionId" | "modelId">;
@@ -17,8 +18,7 @@ const consume = async (
   onEvent: StreamSessionOptions["onEvent"],
 ): Promise<void> => {
   try {
-    await using events = await opening;
-    for await (const event of events) {
+    for await (const event of opening) {
       onEvent?.(event);
     }
   } catch (error) {

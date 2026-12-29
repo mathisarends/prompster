@@ -5,8 +5,26 @@ import { chatReducer, createInitialChatState } from "../src/features/chat/state/
 test("streams text and playlist updates without duplicating cards", () => {
   let state = chatReducer(createInitialChatState(), {
     type: "stream/started",
-    userMessageText: "90er",
+    userMessage: {
+      content: "90er",
+      attachments: [
+        {
+          kind: "spotify-artist",
+          title: "Test artist",
+          externalId: "artist",
+          spotifyId: "artist",
+          subtitle: null,
+          imageUrl: null,
+        },
+      ],
+      imageAttachments: ["blob:cover"],
+      userCurationEvents: [],
+    },
   });
+  const user = state.entries[0];
+  assert.equal(user.kind, "user_message");
+  assert.equal(user.attachments[0].title, "Test artist");
+  assert.deepEqual(user.imageAttachments, ["blob:cover"]);
   state = chatReducer(state, {
     type: "stream/event",
     event: {

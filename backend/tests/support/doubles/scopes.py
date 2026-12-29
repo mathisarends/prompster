@@ -1,7 +1,7 @@
 from collections.abc import Callable
 
+from canon import Scoped
 from dishka import Provider, Scope, make_async_container
-from fastapi_canon import Scoped
 
 
 def scoped[ServiceT](provides: type[ServiceT], service: ServiceT) -> Scoped[ServiceT]:

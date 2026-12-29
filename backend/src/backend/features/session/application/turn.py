@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from uuid import UUID
 
-from fastapi_canon import Scoped
+from canon import Scoped
 
 from backend.features.session.application.events import (
     AssistantMessageCancelled,

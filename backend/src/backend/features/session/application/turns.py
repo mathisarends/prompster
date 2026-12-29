@@ -1,7 +1,8 @@
 from collections.abc import AsyncGenerator, Sequence
+from typing import Never
 from uuid import UUID
 
-from fastapi_canon import Scoped
+from canon import Scoped
 
 from backend.features.session.application.attachments import ImageReference
 from backend.features.session.application.conversation import (
@@ -112,7 +113,7 @@ class Turns:
             for update in updates:
                 cursor = update.cursor
                 if update.failure is not None:
-                    raise _error_of(update.failure)
+                    self._raise_failure(update.failure)
                 if update.closed:
                     return
                 if update.payload is not None:
@@ -128,57 +129,21 @@ class Turns:
             run = await runs.find_for_session(key.session_id)
         return run is not None and run.id == key.run_id
 
-
-def _error_of(
-    failure: RunFailure,
-) -> (
-    NoCurrentAssistantMessageError
-    | NoPendingToolCallSequenceError
-    | PlaylistTrackLimitExceededError
-    | PlaylistTrackNotFoundError
-    | RunFailedError
-    | RunInterruptedError
-    | ToolCallAlreadyResolvedError
-    | ToolCallNotFoundError
-):
-    if failure.error == RunInterruptedError.__name__:
-        return RunInterruptedError(failure.message)
-    return (
-        _transcript_error_of(failure)
-        or _playlist_error_of(failure)
-        or RunFailedError(_TURN_FAILED)
-    )
-
-
-def _transcript_error_of(
-    failure: RunFailure,
-) -> (
-    NoCurrentAssistantMessageError
-    | NoPendingToolCallSequenceError
-    | ToolCallAlreadyResolvedError
-    | ToolCallNotFoundError
-    | None
-):
-    match failure.error:
-        case NoCurrentAssistantMessageError.__name__:
-            return NoCurrentAssistantMessageError(failure.message)
-        case NoPendingToolCallSequenceError.__name__:
-            return NoPendingToolCallSequenceError(failure.message)
-        case ToolCallAlreadyResolvedError.__name__:
-            return ToolCallAlreadyResolvedError(failure.message)
-        case ToolCallNotFoundError.__name__:
-            return ToolCallNotFoundError(failure.message)
-        case _:
-            return None
-
-
-def _playlist_error_of(
-    failure: RunFailure,
-) -> PlaylistTrackLimitExceededError | PlaylistTrackNotFoundError | None:
-    match failure.error:
-        case PlaylistTrackLimitExceededError.__name__:
-            return PlaylistTrackLimitExceededError(failure.message)
-        case PlaylistTrackNotFoundError.__name__:
-            return PlaylistTrackNotFoundError(failure.message)
-        case _:
-            return None
+    def _raise_failure(self, failure: RunFailure) -> Never:
+        match failure.error:
+            case RunInterruptedError.__name__:
+                raise RunInterruptedError(failure.message)
+            case NoCurrentAssistantMessageError.__name__:
+                raise NoCurrentAssistantMessageError(failure.message)
+            case NoPendingToolCallSequenceError.__name__:
+                raise NoPendingToolCallSequenceError(failure.message)
+            case ToolCallAlreadyResolvedError.__name__:
+                raise ToolCallAlreadyResolvedError(failure.message)
+            case ToolCallNotFoundError.__name__:
+                raise ToolCallNotFoundError(failure.message)
+            case PlaylistTrackLimitExceededError.__name__:
+                raise PlaylistTrackLimitExceededError(failure.message)
+            case PlaylistTrackNotFoundError.__name__:
+                raise PlaylistTrackNotFoundError(failure.message)
+            case _:
+                raise RunFailedError(_TURN_FAILED)

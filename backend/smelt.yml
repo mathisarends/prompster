@@ -11,10 +11,13 @@ architecture:
     - backend.env
   composition_root:
     - backend.main
+    - backend.runner
     - backend.app
+    - backend.contracts
+    - backend.tables
     - backend.composition
+    - backend.logging_setup
   wiring:
-    - backend.features.*.feature
     - backend.features.*.infrastructure.di
     - backend.platform.*.di
   layers:
@@ -25,7 +28,7 @@ architecture:
     application:
       feature_path: application
       may_depend_on: [domain]
-      third_party: {allow: [fastapi_canon, pydantic, pydantic_ai]}
+      third_party: {allow: [canon, pydantic, pydantic_ai]}
     infrastructure:
       feature_path: infrastructure
       modules: [backend.platform]
@@ -36,7 +39,7 @@ architecture:
       feature_path: presentation
       modules: [backend.presentation]
       may_depend_on: [application, domain]
-      third_party: {allow: [fastapi, fastapi_canon, pydantic, starlette]}
+      third_party: {allow: [fastapi, canon, pydantic, starlette]}
   packages:
     - match: backend.features.*
       required: [application, domain, infrastructure, presentation]
@@ -54,8 +57,7 @@ architecture:
       oauth_connections.presentation: [auth.presentation]
       session.application: [oauth_connections.application, spotify.application, user.domain]
       session.infrastructure: [llm.application, llm.domain]
-      session.presentation: [auth.presentation, spotify.application, spotify.domain]
-      spotify.presentation: [auth.presentation]
+      session.presentation: [spotify.application, spotify.domain]
 
 overrides:
   - match: backend.features.*.presentation
@@ -73,5 +75,4 @@ overrides:
         reason: Entities are restored from their stored fields, which are not collaborators.
 
 rules:
-  fastapi-canon/redundant-channel-name: on
-  fastapi-canon/redundant-server-name: on
+  project/application-registration: on

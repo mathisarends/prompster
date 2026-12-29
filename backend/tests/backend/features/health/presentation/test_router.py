@@ -1,44 +1,25 @@
-from dishka import Provider, Scope, provide
-from fastapi import FastAPI
+from canon import Application
+from canon.integrations.fastapi import create_app
+from canon.testing import instance
 from fastapi.testclient import TestClient
-from fastapi_canon import Composition, ErrorOptions, Feature
 
 from backend.features.health.application import ReadinessCheck
 from backend.features.health.domain import ServiceNotReadyError
-from backend.features.health.presentation import router
+from backend.features.health.presentation import System
 
 
 class _ReadinessCheckStub(ReadinessCheck):
     def __init__(self, ready: bool) -> None:
         self._ready = ready
 
-    async def check(self) -> None:
+    async def __call__(self) -> None:
         if not self._ready:
             raise ServiceNotReadyError
 
 
-class _StubProvider(Provider):
-    def __init__(self, ready: bool) -> None:
-        super().__init__()
-        self._ready = ready
-
-    @provide(scope=Scope.APP)
-    def readiness_check(self) -> ReadinessCheck:
-        return _ReadinessCheckStub(self._ready)
-
-
 def _client(*, ready: bool = True) -> TestClient:
-    app = FastAPI()
-    feature = Feature(
-        name="health",
-        routers=[router],
-        providers=[_StubProvider(ready)],
-    )
-    Composition(
-        features=[feature],
-        errors=ErrorOptions(type_base="https://example.test/problems"),
-    ).build(app)
-    return TestClient(app)
+    app = Application(System, instance(ReadinessCheck, _ReadinessCheckStub(ready)))
+    return TestClient(create_app(app))
 
 
 class TestHealthRouter:

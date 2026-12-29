@@ -8,10 +8,6 @@ from backend.shared.streams import Streams
 
 class StreamsProvider(Provider):
     @provide(scope=Scope.APP)
-    def redis_settings(self) -> RedisSettings:
-        return RedisSettings()
-
-    @provide(scope=Scope.APP)
     async def streams(self, settings: RedisSettings) -> AsyncIterator[Streams]:
         streams = RedisStreams.connect(settings.redis_url)
         try:

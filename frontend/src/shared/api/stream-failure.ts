@@ -1,11 +1,9 @@
-import { ApiError, ProblemError } from "@api/client/src";
+import { ApiError } from "@api/client";
 
-/**
- * Declared problems keep their message, and `errorMessage` explains a session that could
- * not be renewed. Other transport and internal failures get `fallback`.
- */
+/** Keep declared problems and session errors. Transport details stay out of the UI. */
 export function streamFailure(error: unknown, fallback: string): Error {
-  const explained =
-    error instanceof ProblemError || (error instanceof ApiError && error.renewal !== undefined);
-  return explained ? error : new Error(fallback, { cause: error });
+  if (error instanceof ApiError && error.code !== "internal_error") {
+    return error;
+  }
+  return new Error(fallback, { cause: error });
 }

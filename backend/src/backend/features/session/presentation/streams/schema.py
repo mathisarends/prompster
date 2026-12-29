@@ -16,24 +16,6 @@ class _AttachmentKey(NamedTuple):
     external_id: str
 
 
-class CompleteOnboardingParams(Schema):
-    session_id: SessionId
-    model_id: str | None = None
-
-
-class ExportSpotifyParams(Schema):
-    session_id: SessionId
-
-
-class SessionRunParams(Schema):
-    session_id: SessionId
-
-
-class WatchRunParams(Schema):
-    session_id: SessionId
-    run_id: UUID
-
-
 class SendMessageParams(Schema):
     session_id: SessionId
     content: str = Field(min_length=1, max_length=4000)

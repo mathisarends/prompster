@@ -2,12 +2,12 @@
 
 ## Setup
 
-- Die Datenbank ist eine `fastapi-canon`-Integration (`Database`), erstellt in
-  `backend/src/backend/platform/database/di.py`. Die Features melden ihre
-  Tabellen über `Feature(tables=[...])` an.
-- Migrationen liegen in `backend/migrations/versions`. `backend/migrations/env.py`
-  öffnet dieselbe `Database` wie die App und vergleicht sie mit den Modellen aller
-  Features.
+- API, Worker und Alembic verwenden dieselbe Engine-Konfiguration in
+  `backend/src/backend/platform/database/di.py`. Der Dishka-Provider öffnet
+  pro Arbeitsschritt eine Transaktion.
+- `backend/src/backend/tables.py` importiert die ORM-Module der Features.
+  `backend/migrations/env.py` verwendet deren geprüfte SQLModel-Metadaten.
+  Migrationen liegen in `backend/migrations/versions`.
 - `backend/alembic.ini` konfiguriert Alembic. Die Verbindung kommt
   aus `DB_URI`. Außerhalb von Compose `DB_URI` selbst setzen, z. B.
   `postgresql://<user>:<passwort>@localhost:5432/prompster`.
@@ -18,12 +18,12 @@
 ## Tabellen ohne Datenbankverbindung prüfen
 
 ```bash
-uv run --package backend fastapi-canon db tables
+uv run --package backend python -m backend.tables
 ```
 
 Der Befehl zeigt für jede Tabelle das zuständige Feature und die Ziele ihrer
-Fremdschlüssel. Canon meldet doppelt registrierte Tabellen und fehlende
-Fremdschlüsselziele bereits beim Zusammenstellen des Schemas. Die CI gibt
+Fremdschlüssel. SQLAlchemy löst die Fremdschlüssel auf. Das Modul prüft,
+dass jede Tabelle genau einem registrierten Feature gehört. Die CI gibt
 diese Liste vor der Migration aus. Der anschließende Befehl `check` vergleicht
 das migrierte PostgreSQL-Schema mit den Modellen.
 

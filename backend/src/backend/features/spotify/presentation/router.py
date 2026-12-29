@@ -1,9 +1,9 @@
 from typing import Annotated
 
+from canon import Feature, inject
+from canon.integrations import http
 from fastapi import Query
-from fastapi_canon import Inject, Router
 
-from backend.features.auth.presentation import signed_in
 from backend.features.spotify.application import SpotifySearch
 from backend.features.spotify.domain import SpotifySearchType
 from backend.features.spotify.presentation.mapper import (
@@ -12,40 +12,33 @@ from backend.features.spotify.presentation.mapper import (
 from backend.features.spotify.presentation.schema import (
     SpotifyUnifiedSearchResponse,
 )
+from backend.presentation.authentication import Authentication
 from backend.shared.authentication import AuthenticatedUser
 
-router = Router(
-    namespace="spotify",
-    prefix="/spotify",
-    tags=["spotify"],
-    requires=signed_in,
-)
-_DEFAULT_SEARCH_TYPES = (
-    SpotifySearchType.TRACK,
-    SpotifySearchType.PLAYLIST,
-    SpotifySearchType.ARTIST,
-)
+_DEFAULT_SEARCH_TYPES = tuple(SpotifySearchType)
 
 
-@router.get("/search")
-async def search(
-    current_user: Inject[AuthenticatedUser],
-    spotify_search: Inject[SpotifySearch],
-    query: Annotated[
-        str, Query(min_length=1, max_length=200, description="Search query")
-    ],
-    *,
-    types: Annotated[
-        set[SpotifySearchType],
-        Query(description="Search resource types"),
-    ] = _DEFAULT_SEARCH_TYPES,
-    limit: Annotated[int, Query(ge=1, le=50)] = 20,
-) -> SpotifyUnifiedSearchResponse:
-    search_results = await spotify_search.search(
-        query=query,
-        limit=limit,
-        types=types,
-        requester_id=str(current_user.id),
-    )
+class Spotify(Feature, requires=Authentication.signed_in):
+    current_user = inject(AuthenticatedUser)
 
-    return to_spotify_unified_search_response(search_results)
+    @http.get("/api/v1/spotify/search")
+    async def search(
+        self,
+        query: Annotated[
+            str, Query(min_length=1, max_length=200, description="Search query")
+        ],
+        types: Annotated[
+            tuple[SpotifySearchType, ...], Query(description="Search resource types")
+        ] = _DEFAULT_SEARCH_TYPES,
+        limit: Annotated[int, Query(ge=1, le=50)] = 20,
+        *,
+        spotify_search: SpotifySearch = inject(),
+    ) -> SpotifyUnifiedSearchResponse:
+        search_results = await spotify_search.search(
+            query=query,
+            limit=limit,
+            types=set(types),
+            requester_id=str(self.current_user.id),
+        )
+
+        return to_spotify_unified_search_response(search_results)

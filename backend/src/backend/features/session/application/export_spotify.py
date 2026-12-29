@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from fastapi_canon import Scoped
+from canon import Scoped
 
 from backend.features.oauth_connections.application import (
     GetSpotifyAccessToken,

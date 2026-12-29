@@ -1,5 +1,3 @@
-from backend.features.oauth_connections.presentation.router import (
-    router,
-)
+from backend.features.oauth_connections.presentation.router import SpotifyAccount
 
-__all__ = ["router"]
+__all__ = ["SpotifyAccount"]

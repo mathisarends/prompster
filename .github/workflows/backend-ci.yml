@@ -11,9 +11,11 @@ on:
       - "smelt.yml"
       - ".pre-commit-config.yaml"
       - ".smelt/**"
-      - "fastapi-canon.toml"
+      - "canon.toml"
       - "schema/**"
-      - "frontend/src/api/client/**"
+      - "frontend/src/api/**"
+      - "frontend/tests/integration/**"
+      - "frontend/package*.json"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     branches: [main]
@@ -25,9 +27,11 @@ on:
       - "smelt.yml"
       - ".pre-commit-config.yaml"
       - ".smelt/**"
-      - "fastapi-canon.toml"
+      - "canon.toml"
       - "schema/**"
-      - "frontend/src/api/client/**"
+      - "frontend/src/api/**"
+      - "frontend/tests/integration/**"
+      - "frontend/package*.json"
       - ".github/workflows/backend-ci.yml"
 
 jobs:
@@ -94,10 +98,34 @@ jobs:
         if: ${{ !cancelled() }}
         run: uv run --frozen smelt check --format github
 
+      - name: Check table ownership and foreign keys
+        run: uv run --package backend python -m backend.tables
+
+      - name: Apply migrations to an empty database
+        run: uv run --package backend alembic -c backend/alembic.ini upgrade head
+
+      - name: Check migrations against the models
+        run: uv run --package backend alembic -c backend/alembic.ini check
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.x"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Prepare the TypeScript integration test
+        run: |
+          docker run -d --rm -p 127.0.0.1:8333:8333 \
+            -e AWS_ACCESS_KEY_ID=access -e AWS_SECRET_ACCESS_KEY=secret \
+            -e S3_BUCKET=prompster chrislusf/seaweedfs:4.53 mini -dir=/data
+          npm --prefix frontend ci
+          curl --retry 20 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:8333/healthz
+
       - name: Run backend tests
         working-directory: backend
         env:
           TEST_POSTGRES_URI: ${{ env.DB_URI }}
+          TEST_S3_ENDPOINT_URL: http://127.0.0.1:8333
         run: uv run pytest tests/ -v
 
       - name: Run agent tests
@@ -106,20 +134,8 @@ jobs:
       - name: Run deck-pdf tests
         run: uv run --package deck-pdf pytest libs/deck_pdf/tests/ -v
 
-      - name: Check composition
-        run: uv run --package backend fastapi-canon check composition
+      - name: Check Canon applications, declared errors and client
+        run: uv run --package backend canon check --require-complete
 
-      - name: Check declared application errors
-        run: uv run --package backend fastapi-canon check errors
-
-      - name: Inspect table ownership and foreign keys
-        run: uv run --package backend fastapi-canon db tables
-
-      - name: Apply migrations to an empty database
-        run: uv run --package backend alembic -c backend/alembic.ini upgrade head
-
-      - name: Check migrations against the models
-        run: uv run --package backend alembic -c backend/alembic.ini check
-
-      - name: Check API contracts and client
-        run: uv run --package backend fastapi-canon generate --check --diff
+      - name: Check exported API contracts
+        run: uv run --package backend python -m backend.contracts --check

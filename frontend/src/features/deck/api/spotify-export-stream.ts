@@ -1,10 +1,7 @@
 import { msg } from "@lit/localize";
 import { api } from "@api/api";
-import type {
-  SessionId,
-  SpotifyExportRetryEvent,
-  SpotifyPlaylistExportResponse,
-} from "@api/client/src/session";
+import type { SessionId } from "@api/identifiers";
+import type { SpotifyExportRetryEvent, SpotifyPlaylistExportResponse } from "@api/client";
 import { streamFailure } from "@shared/api/stream-failure";
 
 type StreamSpotifyExportOptions = {
@@ -18,7 +15,7 @@ export const streamSpotifyExport = async (
 ): Promise<SpotifyPlaylistExportResponse> => {
   let result: SpotifyPlaylistExportResponse | undefined;
   try {
-    await using events = await api.session.exportSpotify({ sessionId }, { signal });
+    const events = api.session.exportSpotify({ sessionId }, { signal });
     for await (const event of events) {
       switch (event.type) {
         case "spotify_export.retry":

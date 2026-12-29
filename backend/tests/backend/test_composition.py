@@ -1,32 +1,16 @@
+import asyncio
 import json
 import logging
-from collections.abc import Callable
 from importlib.metadata import version
 from io import StringIO
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from fastapi_canon import Service, inspect_app
-from fastapi_canon.composition import server_logging
-from fastapi_canon.integrations import Database
 
-from backend.composition import create_composition
-from backend.env import EnvSettings
-from backend.features.auth.infrastructure import GoogleAuthSettings, JwtSettings
-from backend.features.llm.infrastructure.settings import LLMCredentials
-from backend.features.oauth_connections.infrastructure.settings import (
-    SpotifyAuthSettings,
-)
-from backend.features.spotify.infrastructure import SpotifyProvider
-from backend.platform.storage import S3StorageCredentials
+from backend.app import create_app
+from backend.composition import create_api, create_runner
 
-
-def _health_api() -> FastAPI:
-    composition = create_composition(EnvSettings())
-    return composition.for_test(
-        features=["health"], database=Database.for_test()
-    ).build(FastAPI())
+pytestmark = pytest.mark.usefixtures("runtime_env")
 
 
 def _log_output(capsys: pytest.CaptureFixture[str]) -> str:
@@ -35,92 +19,101 @@ def _log_output(capsys: pytest.CaptureFixture[str]) -> str:
     return captured.err
 
 
+@pytest.fixture
+def production(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ENV", "prod")
+    monkeypatch.setenv("LOG_LEVEL", "INFO")
+
+
+def test_only_the_runner_has_background_jobs() -> None:
+    api = create_api()
+    runner = create_runner()
+    assert api.plan.methods
+    assert not api.plan.workers
+    assert len(runner.plan.workers) == 3
+    assert not runner.plan.methods
+    assert api.info.version == runner.info.version == version("backend")
+
+
 @pytest.mark.parametrize("environment", ["dev", "prod"])
 def test_server_keeps_websocket_headers_out_of_debug_logs(
     environment: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("ENV", environment)
     monkeypatch.setenv("LOG_LEVEL", "DEBUG")
-
-    config = server_logging(_health_api())
-    assert config is not None
-    loggers = config["loggers"]
-    assert isinstance(loggers, dict)
-    assert loggers["uvicorn.error"]["level"] == logging.INFO
-
-
-@pytest.fixture
-def production_api(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
-    monkeypatch.setenv("ENV", "prod")
-    monkeypatch.setenv("LOG_LEVEL", "INFO")
-    return _health_api()
+    errors = logging.getLogger("uvicorn.error")
+    previous = errors.level
+    with TestClient(create_app(create_api())) as client:
+        assert errors.level == logging.INFO
+        assert logging.getLogger("uvicorn.access").disabled
+        for path in ("/docs", "/openapi.json", "/redoc", "/docs/oauth2-redirect"):
+            assert client.get(path).status_code == (
+                200 if environment == "dev" else 404
+            )
+    assert errors.level == previous
 
 
+@pytest.mark.usefixtures("production")
 def test_production_logs_identify_the_service_and_protect_callback_urls(
-    production_api: FastAPI, capsys: pytest.CaptureFixture[str]
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    service = inspect_app(production_api).service
-    assert service == Service(
-        name="prompster", version=version("backend"), environment="prod"
-    )
+    async def run() -> None:
+        async with create_api().open():
+            logging.getLogger("agent.deck.store").info(
+                "Callback /login?code=private-code&state=private-state "
+                "redis://:private-password@cache.test/0",
+                exc_info=ValueError(
+                    "Search /search?query=private-search&q=private-term"
+                ),
+                extra={"requested": 5, "added": 3, "prompt": "private-prompt"},
+            )
 
-    with TestClient(production_api):
-        logging.getLogger("agent.deck.store").info(
-            "Callback /login?code=private-code&state=private-state",
-            exc_info=ValueError("Search /search?query=private-search&q=private-term"),
-            extra={"requested": 5, "added": 3, "prompt": "private-prompt"},
-        )
-
+    asyncio.run(run())
     output = _log_output(capsys)
     assert "private-" not in output
     records = [json.loads(line) for line in output.splitlines()]
     [record] = [item for item in records if item["logger"] == "agent.deck.store"]
     assert record["schema_version"] == 1
     assert record["service"] == "prompster"
-    assert record["service_version"] == service.version
+    assert record["service_version"] == version("backend")
     assert record["environment"] == "prod"
-    assert record["service_instance_id"] == service.instance_id
+    assert record["service_instance_id"]
     assert "ValueError" in record["exception"]
     assert record["requested"] == 5
     assert record["added"] == 3
 
 
+@pytest.mark.usefixtures("production")
 @pytest.mark.parametrize(
-    ("variable", "load"),
+    ("variable", "process"),
     [
-        ("JWT_SECRET", JwtSettings),
-        ("GOOGLE_CLIENT_SECRET", GoogleAuthSettings),
-        ("SPOTIFY_CLIENT_SECRET", SpotifyAuthSettings),
-        ("SPOTIFY_CLIENT_SECRET", SpotifyProvider().spotify_credentials),
-        ("SPOTIFY_TOKEN_ENCRYPTION_KEY", SpotifyAuthSettings),
-        ("OPENAI_API_KEY", LLMCredentials),
-        ("S3_SECRET_KEY", S3StorageCredentials),
+        ("JWT_SECRET", "api"),
+        ("GOOGLE_CLIENT_SECRET", "api"),
+        ("SPOTIFY_CLIENT_SECRET", "api"),
+        ("SPOTIFY_CLIENT_SECRET", "runner"),
+        ("SPOTIFY_TOKEN_ENCRYPTION_KEY", "api"),
+        ("OPENAI_API_KEY", "runner"),
+        ("S3_SECRET_KEY", "api"),
     ],
 )
 def test_production_logs_mask_loaded_secrets_in_plain_text(
     variable: str,
-    load: Callable[[], object],
-    production_api: FastAPI,
+    process: str,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    request: pytest.FixtureRequest,
 ) -> None:
-    monkeypatch.setenv("S3_ENDPOINT_URL", "http://storage.test")
-    monkeypatch.setenv("S3_ACCESS_KEY", "access")
-    monkeypatch.setenv("SPOTIFY_CLIENT_ID", "client")
-    monkeypatch.setenv("SPOTIFY_CLIENT_SECRET", "client-secret")
-    monkeypatch.setenv("SPOTIFY_REDIRECT_URI", "http://127.0.0.1:8000/callback")
-    unique = request.node.callspec.indices["variable"]
-    monkeypatch.setenv(variable, f"configured/{unique}+1")
-    load()
+    monkeypatch.setenv(variable, "configured/key+1")
 
-    with TestClient(production_api):
-        logging.getLogger("backend.provider").warning(
-            "Provider rejected configured/%s+1",
-            unique,
-            exc_info=RuntimeError(f"body: configured%2F{unique}%2B1"),
-        )
+    async def run() -> None:
+        application = create_api() if process == "api" else create_runner()
+        async with application.open():
+            logging.getLogger("backend.provider").warning(
+                "Provider rejected configured/%s+1",
+                "key",
+                exc_info=RuntimeError("body: configured%2Fkey%2B1"),
+            )
 
+    asyncio.run(run())
     output = _log_output(capsys)
     records = [json.loads(line) for line in output.splitlines()]
     [record] = [item for item in records if item["logger"] == "backend.provider"]
@@ -128,8 +121,8 @@ def test_production_logs_mask_loaded_secrets_in_plain_text(
     assert "body: [REDACTED]" in record["exception"]
 
 
+@pytest.mark.usefixtures("production")
 def test_production_logs_mask_crashes_that_the_server_reports(
-    production_api: FastAPI,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -137,7 +130,7 @@ def test_production_logs_mask_crashes_that_the_server_reports(
     server = logging.getLogger("uvicorn")
     monkeypatch.setattr(server, "handlers", [logging.StreamHandler(server_output)])
 
-    with TestClient(production_api):
+    with TestClient(create_app(create_api())):
         logging.getLogger("uvicorn.error").error(
             "Exception in ASGI application",
             exc_info=RuntimeError(

@@ -4,9 +4,7 @@ from backend.env import EnvSettings
 from backend.features.auth.application import SpotifyLoginProvider
 from backend.features.auth.infrastructure import JwtSettings, OAuthStateSettings
 from backend.features.oauth_connections.application import (
-    GetSpotifyAccessToken,
     SpotifyAccountLoginProvider,
-    SpotifyOAuthConnectionService,
     SpotifyOAuthProvider,
 )
 from backend.features.oauth_connections.domain import OAuthConnectionRepository
@@ -37,13 +35,9 @@ class OAuthConnectionsProvider(Provider):
         provides=OAuthConnectionRepository,
         scope=Scope.REQUEST,
     )
-    oauth_connection_service = provide(
-        SpotifyOAuthConnectionService, scope=Scope.REQUEST
-    )
     spotify_login_provider = provide(
         SpotifyAccountLoginProvider, provides=SpotifyLoginProvider, scope=Scope.REQUEST
     )
-    get_spotify_access_token = provide(GetSpotifyAccessToken, scope=Scope.REQUEST)
 
     @provide(scope=Scope.APP)
     def provide_spotify_auth_settings(

@@ -1,12 +1,12 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { api } from "@api/api";
+import type { SessionId } from "@api/identifiers";
 import type {
-  PlaylistTrackId,
-  SessionId,
+  PlaylistTrackResponse,
   SpotifyPlaylistExportResponse,
-  UserCurationEventId,
-} from "@api/client/src/session";
-import type { SpotifyTrackResponse } from "@api/client/src/spotify";
+  SpotifyTrackResponse,
+  UserCurationEventResponse,
+} from "@api/client";
 import { streamSpotifyExport } from "./api/spotify-export-stream";
 import { emit, errorMessage } from "@shared/events";
 
@@ -69,13 +69,11 @@ export class DeckController implements ReactiveController {
       await api.session.addTrack(
         {
           sessionId,
-          body: {
-            title: track.title,
-            artist: track.artist,
-            year: track.year,
-            spotifyUri: `spotify:track:${track.id}`,
-            coverUrl: track.coverUrl,
-          },
+          title: track.title,
+          artist: track.artist,
+          year: track.year,
+          spotifyUri: `spotify:track:${track.id}`,
+          coverUrl: track.coverUrl,
         },
         { signal },
       );
@@ -83,14 +81,14 @@ export class DeckController implements ReactiveController {
       emit(this.host, "deck-changed");
     });
   }
-  remove(trackId: PlaylistTrackId): Promise<void> {
+  remove({ id: trackId }: PlaylistTrackResponse): Promise<void> {
     return this.run(trackId, async (sessionId, signal) => {
       await api.session.removeTrack({ sessionId, trackId }, { signal });
       signal.throwIfAborted();
       emit(this.host, "deck-changed");
     });
   }
-  restore(eventId: UserCurationEventId): Promise<void> {
+  restore({ id: eventId }: UserCurationEventResponse): Promise<void> {
     return this.run(eventId, async (sessionId, signal) => {
       await api.session.restoreCurationEvent({ sessionId, eventId }, { signal });
       signal.throwIfAborted();

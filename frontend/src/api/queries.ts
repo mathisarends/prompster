@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/lit-query";
 import { api } from "@api/api";
-import type { SessionId } from "@api/client/src/session";
+import type { SessionId } from "@api/identifiers";
 
 /**
  * A server that stops answering becomes an error the page can show. Only these reads are

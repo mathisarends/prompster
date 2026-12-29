@@ -1,8 +1,7 @@
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { createApi, isSignedOut } from "../src/api/api.ts";
-import { ApiError } from "../src/api/client/src/index.ts";
-import { createClient } from "../src/api/client/src/index.ts";
+import { ApiError } from "../src/api/client/index.ts";
 
 type Answer = (path: string, options: RequestInit) => Response | Promise<Response>;
 
@@ -83,7 +82,7 @@ test("a write is sent again once the cookie is renewed", async (t) => {
     return renewed ? Response.json({ id: "deck" }) : unauthorized();
   });
 
-  await api.session.update({ sessionId: "deck", body: { title: "Musik" } });
+  await api.session.update({ sessionId: "deck", title: "Musik" });
 
   assert.deepEqual(bodies, ['{"title":"Musik"}', '{"title":"Musik"}']);
 });
@@ -124,6 +123,11 @@ for (const [name, options, code] of [
 ] as const) {
   test(`a renewal that hangs ends at ${name} and does not count as signed out`, async (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
+    t.mock.method(AbortSignal, "timeout", (milliseconds: number) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException("Timeout", "TimeoutError")), milliseconds);
+      return controller.signal;
+    });
     const renewing = Promise.withResolvers<void>();
     const api = apiAnswering(t, (path) => {
       if (!path.endsWith("/auth/refresh")) {
@@ -147,14 +151,61 @@ test("a write that keeps its 401 after a successful renewal does not count as si
   t.mock.method(globalThis, "fetch", async ({ pathname }: URL) =>
     pathname.endsWith("/auth/refresh") ? new Response(null, { status: 204 }) : unauthorized(),
   );
-  const api = createClient({
-    baseUrl: "http://127.0.0.1:8000",
-    auth: { onCredentialsExpired: ({ client, signal }) => client.auth.refresh({ signal }) },
-  });
+  const api = createApi();
 
   const error = await failure(api.session.create());
 
   assert.equal(error.status, 401);
-  assert.equal(error.renewal, "renewed");
+  assert.equal(error.code, "session_invalid");
   assert.ok(!isSignedOut(error));
+});
+
+test("aborting one waiter does not abort another request's renewal", async (t) => {
+  const started = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  let renewals = 0;
+  let renewed = false;
+  const api = apiAnswering(t, async (path, { signal }) => {
+    if (path.endsWith("/auth/refresh")) {
+      renewals++;
+      started.resolve();
+      await release.promise;
+      assert.equal(signal?.aborted, false);
+      renewed = true;
+      return new Response(null, { status: 204 });
+    }
+    return renewed ? Response.json({ items: [] }) : unauthorized();
+  });
+  const controller = new AbortController();
+  const first = api.session.list({}, { signal: controller.signal });
+  await started.promise;
+  const second = api.session.list();
+  controller.abort();
+  await assert.rejects(first, { name: "AbortError" });
+  release.resolve();
+  await second;
+  assert.equal(renewals, 1);
+});
+
+test("a late 401 from the previous cookie only retries the request", async (t) => {
+  const pending = Promise.withResolvers<Response>();
+  const sent = Promise.withResolvers<void>();
+  let renewals = 0;
+  const api = apiAnswering(t, (path) => {
+    if (path.endsWith("/auth/refresh")) {
+      renewals++;
+      return new Response(null, { status: 204 });
+    }
+    if (!renewals && path.endsWith("/sessions")) {
+      sent.resolve();
+      return pending.promise;
+    }
+    return renewals ? Response.json({ items: [] }) : unauthorized();
+  });
+  const late = api.session.list();
+  await sent.promise;
+  await api.users.getMe();
+  pending.resolve(unauthorized());
+  await late;
+  assert.equal(renewals, 1);
 });

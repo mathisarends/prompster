@@ -4,8 +4,7 @@ from uuid import UUID
 
 import pytest
 import pytest_asyncio
-from fastapi_canon import Composition, Feature
-from fastapi_canon.integrations import Database
+from doubles.database import database
 from sqlalchemy import Column, MetaData, Table, Uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,10 +20,11 @@ _ALREADY_EXPIRED = -1.0
 @pytest_asyncio.fixture
 async def queue() -> AsyncIterator[SqlRunQueue]:
     sessions = Table("sessions", MetaData(), Column("id", Uuid, primary_key=True))
-    feature = Feature(name="session", tables=[sessions, RunRow])
-    database = Database.for_test(url=os.getenv("TEST_POSTGRES_URI", "sqlite://"))
-    composition = Composition(features=[feature], database=database)
-    async with composition.container() as container, container() as request:
+    url = os.getenv("TEST_POSTGRES_URI", "sqlite://")
+    async with (
+        database(sessions, RunRow.__table__, url=url) as container,
+        container() as request,
+    ):
         orm = await request.get(AsyncSession)
         await orm.execute(
             sessions.insert(), [{"id": _FIRST_SESSION}, {"id": _SECOND_SESSION}]

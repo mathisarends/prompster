@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { LlmOptionResponse } from "../../src/api/client/src/llm";
+import type { LLMOptionResponse } from "../../src/api/client";
 import { mockSessionRpc, type MethodCall, type StreamReply } from "./session-rpc-mock";
 
 // Representative entries from the backend registry, including its actual default.
@@ -27,7 +27,7 @@ export const modelOptions = (
       isDefault: false,
     },
   ] as const
-).map<LlmOptionResponse>((model) => ({
+).map<LLMOptionResponse>((model) => ({
   ...model,
   capabilities: { temperature: false, reasoningEffort: ["low", "medium", "high"] },
   defaults: { reasoningEffort: "medium" },
@@ -112,8 +112,11 @@ export async function mockApi(
           },
         ]);
       }
-      messages.push(params.content as string);
-      modelIds.push(params.modelId as string | undefined);
+      if (stream === "session.send_message") {
+        const message = params.message as { content: string; modelId?: string };
+        messages.push(message.content);
+        modelIds.push(message.modelId);
+      }
       current = { ...structuredClone(initialSession), id: current.id };
       return now([
         { type: "session.title_generated", title: current.title },
