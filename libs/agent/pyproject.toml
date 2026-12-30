@@ -14,6 +14,7 @@ dependencies = [
     "tokenary>=0.1.1",
     "harnessed[openai]==0.42.0",
     "pydantic-ai-slim[openai]>=2.71.0",
+    "structlog>=25.5,<27",
 ]
 
 [project.scripts]

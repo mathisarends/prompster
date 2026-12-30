@@ -1,9 +1,9 @@
 import asyncio
-import logging
 from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable
 from contextlib import aclosing
 from typing import cast
 
+import structlog
 from spotifyify import (
     Artist as ApiArtist,
     Image,
@@ -27,7 +27,7 @@ from backend.features.spotify.infrastructure.cache import (
     SpotifySearchCache,
 )
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 type _SearchTaskResult = list[Track] | list[Playlist] | list[Artist]
 
@@ -112,7 +112,9 @@ class SpotifyifySearch(SpotifySearchGateway):
             with self._spotify.retry_hook(_log_spotifyify_retry):
                 track = await self._spotify.tracks.get(normalized_track_id)
         except ValueError:
-            logger.info("Ignoring malformed track ID %r", normalized_track_id)
+            logger.info(
+                "spotify.malformed_track_id_ignored", track_id=normalized_track_id
+            )
             return None
         except SpotifyAPIError as error:
             if error.status_code == 404:
@@ -258,14 +260,13 @@ async def _collect_search_results[T](
 
 def _log_spotifyify_retry(event: RetryEvent) -> None:
     logger.warning(
-        "Retrying Spotifyify request: method=%s path=%s status_code=%d "
-        "retry_in_seconds=%s retry=%d/%d",
-        event.method.value,
-        event.path,
-        event.status_code,
-        event.retry_in_seconds,
-        event.retry_number,
-        event.max_retries,
+        "spotify.request_retried",
+        method=event.method.value,
+        path=event.path,
+        status_code=event.status_code,
+        retry_in_seconds=event.retry_in_seconds,
+        retry=event.retry_number,
+        max_retries=event.max_retries,
     )
 
 

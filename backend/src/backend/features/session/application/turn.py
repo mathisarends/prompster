@@ -1,11 +1,11 @@
 import asyncio
-import logging
 from collections.abc import AsyncGenerator, Callable
 from contextlib import aclosing
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from uuid import UUID
 
+import structlog
 from fastapi_canon import Scoped
 
 from backend.features.session.application.events import (
@@ -68,7 +68,7 @@ from backend.features.session.domain import (
     UserMessage,
 )
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 _FALLBACK_TITLE = "New Session"
 _MAX_TITLE_LENGTH = 120
@@ -212,7 +212,9 @@ class Turn:
         except asyncio.CancelledError:
             return ()
         except Exception:
-            logger.exception("Session title generation failed, using the fallback")
+            logger.exception(
+                "session.title_generation_failed", fallback=_FALLBACK_TITLE
+            )
             raw_title = _FALLBACK_TITLE
 
         return self._apply_title(session=session, raw_title=raw_title)
@@ -233,7 +235,9 @@ class Turn:
         except asyncio.CancelledError:
             return _FALLBACK_TITLE
         except Exception:
-            logger.exception("Session title generation failed, using the fallback")
+            logger.exception(
+                "session.title_generation_failed", fallback=_FALLBACK_TITLE
+            )
             return _FALLBACK_TITLE
 
     def _mark_title_error_as_handled(self, title_task: asyncio.Task[str]) -> None:
@@ -290,9 +294,9 @@ class Turn:
             async for event in events:
                 if not isinstance(event, RunnerAssistantMessageChunk):
                     logger.debug(
-                        "Runner event received for session %s: %s",
-                        session.id,
-                        type(event).__name__,
+                        "session.runner_event_received",
+                        session_id=session.id,
+                        event_type=type(event).__name__,
                     )
                 session_events = self._handle_runner_event(
                     event=event,
@@ -306,9 +310,9 @@ class Turn:
                 for session_event in session_events:
                     if not isinstance(session_event, AssistantMessageChunk):
                         logger.debug(
-                            "Session event emitted for session %s: %s",
-                            session.id,
-                            type(session_event).__name__,
+                            "session.event_emitted",
+                            session_id=session.id,
+                            event_type=type(session_event).__name__,
                         )
                     yield session_event
 

@@ -1,12 +1,11 @@
-import logging
-
+import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.features.health.application import ReadinessCheck
 from backend.features.health.domain import ServiceNotReadyError
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 
 class DatabaseReadinessCheck(ReadinessCheck):
@@ -17,5 +16,5 @@ class DatabaseReadinessCheck(ReadinessCheck):
         try:
             await self._session.execute(text("SELECT 1"))
         except Exception as error:
-            logger.warning("Readiness check failed", exc_info=True)
+            logger.warning("readiness.check_failed", exc_info=True)
             raise ServiceNotReadyError from error

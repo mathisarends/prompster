@@ -1,5 +1,4 @@
-import logging
-
+import structlog
 from spotifyify import RetryEvent, SpotifyClient
 
 from backend.features.spotify.application import (
@@ -8,7 +7,7 @@ from backend.features.spotify.application import (
     report_retry,
 )
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 
 class SpotifyifyPlaylistCreator(SpotifyPlaylistCreator):
@@ -71,14 +70,13 @@ class SpotifyifyPlaylistCreator(SpotifyPlaylistCreator):
 
 def _forward_retry(event: RetryEvent) -> None:
     logger.warning(
-        "Retrying Spotifyify request: method=%s path=%s status_code=%d "
-        "retry_in_seconds=%s retry=%d/%d",
-        event.method.value,
-        event.path,
-        event.status_code,
-        event.retry_in_seconds,
-        event.retry_number,
-        event.max_retries,
+        "spotify.request_retried",
+        method=event.method.value,
+        path=event.path,
+        status_code=event.status_code,
+        retry_in_seconds=event.retry_in_seconds,
+        retry=event.retry_number,
+        max_retries=event.max_retries,
     )
     report_retry(
         SpotifyRetry(

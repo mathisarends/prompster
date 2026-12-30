@@ -8,7 +8,7 @@ architecture:
     covers: [deck_pdf.cover.art]
     rendering: [deck_pdf.renderer]
   third_party:
-    covers: [PIL, httpx]
+    covers: [PIL, httpx, structlog]
     rendering: [qrcode, typst]
     # Image decoding stays with the cover modules.
     deck_pdf.cover.palette: [PIL]

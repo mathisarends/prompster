@@ -1,8 +1,8 @@
 import asyncio
-import logging
 from collections.abc import AsyncGenerator
 from contextlib import aclosing, asynccontextmanager
 
+import structlog
 from fastapi_canon import Scoped
 from pydantic_ai.models import Model
 from spotifyify import SpotifyClient
@@ -31,7 +31,7 @@ from backend.features.session.infrastructure.agent_io.input import BuildAgentInp
 from backend.features.session.infrastructure.checkpoints import AgentCheckpoints
 from backend.features.session.infrastructure.workspaces import AgentWorkspaces
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 
 class AgentRunner(Runner):
@@ -122,9 +122,7 @@ async def _steered_by(run: ActiveRun, agent: Agent) -> AsyncGenerator[None]:
         commands_in_progress.discard(task)
         if not task.cancelled() and (error := task.exception()) is not None:
             logger.warning(
-                "Could not apply a command to the run of session %s",
-                run.session_id,
-                exc_info=error,
+                "run.command_failed", session_id=run.session_id, exc_info=error
             )
 
     async def apply_without_queueing() -> None:

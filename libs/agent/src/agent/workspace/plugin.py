@@ -1,10 +1,10 @@
 import json
-import logging
 import re
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import asdict, dataclass
 from pathlib import PurePosixPath
 
+import structlog
 from harnessed import Plugin, PluginScope, hook, needs
 from harnessed.backends import Filesystem, Shell
 from harnessed.workspace import Blob, Directory, Mount, Text
@@ -24,7 +24,7 @@ from agent.research import (
     TracksFoundEvent,
 )
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 type ArchiveSink = Callable[[bytes | None], Awaitable[None]]
 
@@ -113,7 +113,7 @@ class WorkspaceFiles(Plugin):
         )
         await self.files.delete(_RESTORED_ARCHIVE)
         if unpacked.returncode:
-            logger.warning("Could not restore the workspace: %s", unpacked.stderr)
+            logger.warning("workspace.restore_failed", stderr=unpacked.stderr)
 
     async def teardown(self, _scope: PluginScope) -> None:
         if self._on_archive is None:
@@ -121,7 +121,7 @@ class WorkspaceFiles(Plugin):
         try:
             archive = await self._pack()
         except Exception:
-            logger.exception("Could not pack the workspace; its files are not kept")
+            logger.exception("workspace.pack_failed", files_kept=False)
             return
         await self._on_archive(archive)
 

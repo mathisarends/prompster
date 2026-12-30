@@ -11,6 +11,7 @@ dependencies = [
     "httpx>=0.28.1",
     "pillow>=12.2.0",
     "qrcode[pil]>=8.2",
+    "structlog>=25.5,<27",
     "typst>=0.14.9",
 ]
 

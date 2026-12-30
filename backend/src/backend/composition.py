@@ -61,20 +61,15 @@ def create_composition(env: EnvSettings) -> Composition:
             name="prompster", version=version("backend"), environment=env.env.value
         ),
         logging=Logging(
-            include_extra=("requested", "added", "track_count", "concerns"),
             redaction=Redaction(
+                keys=("prompt",),
                 query_params=("code", "state", "q", "query"),
             ),
             jobs=JobLogging(exclude_success=routine_jobs, slow_ms=_SLOW_JOB_MS),
             level=level,
             format="json" if env.is_prod else "console",
             exclusive=env.is_prod,
-            overrides={
-                "backend": level,
-                "agent": level,
-                "deck_pdf": level,
-                "uvicorn": "INFO",
-            },
+            overrides={"uvicorn": "INFO"},
         ),
         middleware=(cors,),
         workers=(run_worker,),
