@@ -60,8 +60,9 @@ class ExecuteRun:
             failure = RunFailure.of(RunInterruptedError(_WORKER_STOPPED))
             raise
         except Exception as error:
-            logger.exception("Run %s of session %s failed", run.id, run.session_id)
             failure = RunFailure.of(error)
+            error.add_note(f"Run {run.id} of session {run.session_id} failed")
+            raise
         finally:
             lease.cancel()
             await asyncio.shield(self._finish(run, failure))

@@ -1,8 +1,8 @@
 from importlib.metadata import version
 
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi_canon import Composition, ErrorOptions, Feature, Inject, Service, Worker
-from fastapi_canon.integrations import Logging, Redaction
+from fastapi_canon import Composition, ErrorOptions, Feature, Service
+from fastapi_canon.integrations import JobLogging, Logging, Redaction
 from starlette.middleware import Middleware
 
 from backend.env import EnvSettings, LoggingLevelSettings
@@ -12,10 +12,10 @@ from backend.features.llm.feature import feature as llm_feature
 from backend.features.oauth_connections.feature import (
     feature as oauth_connections_feature,
 )
-from backend.features.session.application import RunWorkerOptions
 from backend.features.session.feature import (
     feature as session_feature,
-    run_worker_jobs,
+    routine_jobs,
+    run_worker,
 )
 from backend.features.spotify.feature import feature as spotify_feature
 from backend.features.user.feature import feature as user_feature
@@ -33,6 +33,8 @@ _FEATURES = (
     session_feature,
     user_feature,
 )
+
+_SLOW_JOB_MS = 5 * 60 * 1000
 
 _PLATFORM_FEATURE = Feature(
     name="platform",
@@ -63,6 +65,7 @@ def create_composition(env: EnvSettings) -> Composition:
             redaction=Redaction(
                 query_params=("code", "state", "q", "query"),
             ),
+            jobs=JobLogging(exclude_success=routine_jobs, slow_ms=_SLOW_JOB_MS),
             level=level,
             format="json" if env.is_prod else "console",
             exclusive=env.is_prod,
@@ -74,15 +77,5 @@ def create_composition(env: EnvSettings) -> Composition:
             },
         ),
         middleware=(cors,),
-        workers=(
-            Worker(
-                "runner",
-                background=run_worker_jobs,
-                grace_seconds=_grace_for_running_turns,
-            ),
-        ),
+        workers=(run_worker,),
     )
-
-
-def _grace_for_running_turns(options: Inject[RunWorkerOptions]) -> float:
-    return options.grace_seconds

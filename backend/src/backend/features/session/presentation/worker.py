@@ -13,7 +13,7 @@ from backend.features.session.presentation.streams.stream import encode_session_
 
 _LOOK_FOR_ABANDONED_RUNS_EVERY_SECONDS = 30.0
 
-run_jobs = Background()
+run_jobs = Background(settings=RunWorkerOptions)
 
 
 async def _claim(
@@ -23,11 +23,7 @@ async def _claim(
         return await runs.claim(lease_seconds=options.lease_seconds)
 
 
-def _concurrency(options: Inject[RunWorkerOptions]) -> int:
-    return options.concurrency
-
-
-@run_jobs.consume(_claim, concurrency=_concurrency, wakeup=RunQueued)
+@run_jobs.consume(_claim, concurrency=run_jobs.settings.concurrency, wakeup=RunQueued)
 async def execute_run(run: Run, execute: Inject[ExecuteRun]) -> None:
     await execute(run, encode=encode_session_event)
 

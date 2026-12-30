@@ -1,17 +1,20 @@
 import asyncio
+import json
 from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import Mock
 from uuid import UUID
 
+import pytest
 from dishka import Provider, Scope, provide
-from doubles.runs import InMemoryRunQueue, RunnerWaitingForStop
+from doubles.runs import InMemoryRunQueue, RunnerWaitingForStop, ScriptedRunner
 from doubles.sessions import FakeMessageAttachmentStore, FakeSessionRepository
 from doubles.streams import InMemoryStreams
 from fastapi import FastAPI
 from fastapi_canon import Composition, Feature, Worker
 from fastapi_canon.testing import WebSocketTestClient, running
 
+from backend.composition import create_composition
 from backend.env import EnvSettings
 from backend.features.auth.presentation import AuthCookieSettings
 from backend.features.session.application import (
@@ -19,9 +22,11 @@ from backend.features.session.application import (
     Conversation,
     ExecuteRun,
     MessageAttachmentStore,
+    Run,
     RunCommand,
     RunFeed,
     RunInbox,
+    RunKind,
     Runner,
     RunQueue,
     RunQueued,
@@ -229,3 +234,55 @@ def test_the_turn_survives_its_socket_and_can_be_watched_and_stopped() -> None:
     ]
     assert deployment.runner.received == [RunCommand.STOP]
     assert deployment.queue.claimed == []
+
+
+def test_a_failed_turn_is_one_failed_job_and_a_routine_cleanup_stays_quiet(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("ENV", "prod")
+    monkeypatch.setenv("LOG_LEVEL", "INFO")
+    session = Session.create(title="Deck", owner_id=_USER_ID)
+    failing = Run(id=UUID(int=40), session_id=session.id, kind=RunKind.MESSAGE)
+    abandoned = Run(id=UUID(int=41), session_id=UUID(int=5), kind=RunKind.MESSAGE)
+    queue = InMemoryRunQueue(failing)
+    queue.expired = [abandoned]
+    composition = Composition(
+        service="prompster",
+        logging=create_composition(EnvSettings()).logging,
+        features=[
+            Feature(
+                name="session",
+                providers=[
+                    _Dependencies(
+                        sessions=FakeSessionRepository(session),
+                        queue=queue,
+                        streams=InMemoryStreams(),
+                        runner=ScriptedRunner(
+                            error=ConnectionError("model unavailable")
+                        ),
+                    )
+                ],
+            )
+        ],
+        workers=[Worker("runner", background=[run_jobs])],
+    )
+
+    async def run() -> None:
+        async with asyncio.timeout(10), running(composition.worker("runner")):
+            while queue.queued or queue.claimed or queue.expired:
+                await asyncio.sleep(0.01)
+
+    asyncio.run(run())
+
+    records = [json.loads(line) for line in capsys.readouterr().err.splitlines()]
+    [failed] = [item for item in records if item.get("job_name") == "execute_run"]
+    assert failed["event"] == "job.failed"
+    assert failed["level"] == "error"
+    assert "ConnectionError: model unavailable" in failed["exception"]
+    assert f"Run {failing.id} of session {session.id} failed" in failed["exception"]
+    [cleanup] = [
+        item for item in records if item.get("job_name") == "close_abandoned_runs"
+    ]
+    assert cleanup["event"] == (
+        f"Run {abandoned.id} of session {abandoned.session_id} was abandoned"
+    )

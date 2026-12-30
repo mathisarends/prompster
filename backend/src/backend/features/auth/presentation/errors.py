@@ -1,11 +1,5 @@
-from fastapi import status
-from fastapi_canon import Error
+from fastapi_canon.error import Unauthenticated
 
 from backend.shared.authentication import SessionInvalidError
 
-SESSION_INVALID_ERROR = Error(
-    error=SessionInvalidError,
-    status=status.HTTP_401_UNAUTHORIZED,
-    code="session_invalid",
-    title="Invalid session",
-)
+SESSION_INVALID_ERROR = Unauthenticated(SessionInvalidError, title="Invalid session")
