@@ -18,17 +18,20 @@ from backend.features.auth.presentation.state_cookies import (
     GoogleOAuthStateCookies,
     SpotifyLoginOAuthStateCookies,
 )
+from backend.presentation import api_v1
 from backend.presentation.authentication import (
     SESSION_INVALID_ERROR,
     Authentication,
     RefreshingUser,
 )
 
+_auth = api_v1.prefix("/auth")
+_google = _auth.prefix("/google")
+_spotify = _auth.prefix("/spotify")
+
 
 class Auth(Feature, requires=public):
-    @http.get(
-        "/api/v1/auth/google/login", status_code=status.HTTP_307_TEMPORARY_REDIRECT
-    )
+    @_google.get("/login", status_code=status.HTTP_307_TEMPORARY_REDIRECT)
     @contract(raises=[INVALID_OAUTH_STATE_ERROR])
     async def google_login(
         self,
@@ -47,7 +50,7 @@ class Auth(Feature, requires=public):
         )
         return redirect_response
 
-    @http.get("/api/v1/auth/google/callback")
+    @_google.get("/callback")
     async def google_callback(
         self,
         state: Annotated[str, Query(min_length=1, max_length=4096)],
@@ -81,9 +84,7 @@ class Auth(Feature, requires=public):
         google_oauth_state_cookies.clear(response)
         return response
 
-    @http.get(
-        "/api/v1/auth/spotify/login", status_code=status.HTTP_307_TEMPORARY_REDIRECT
-    )
+    @_spotify.get("/login", status_code=status.HTTP_307_TEMPORARY_REDIRECT)
     @contract(raises=[INVALID_OAUTH_STATE_ERROR])
     async def spotify_login(
         self,
@@ -102,7 +103,7 @@ class Auth(Feature, requires=public):
         )
         return redirect_response
 
-    @http.get("/api/v1/auth/spotify/callback")
+    @_spotify.get("/callback")
     async def spotify_login_callback(
         self,
         state: Annotated[str, Query(min_length=1, max_length=4096)],
@@ -139,13 +140,13 @@ class Auth(Feature, requires=public):
         spotify_login_state_cookies.clear(response)
         return response
 
-    @http.post("/api/v1/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
+    @_auth.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
     async def logout(
         self, response: http.Response = inject(), auth_cookies: AuthCookies = inject()
     ) -> None:
         auth_cookies.delete(response)
 
-    @http.post("/api/v1/auth/refresh", status_code=status.HTTP_204_NO_CONTENT)
+    @_auth.post("/refresh", status_code=status.HTTP_204_NO_CONTENT)
     @contract(
         requires=Authentication.refreshing_session, raises=[SESSION_INVALID_ERROR]
     )

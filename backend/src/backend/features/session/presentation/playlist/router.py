@@ -1,7 +1,6 @@
 from typing import Annotated
 
 from canon import Feature, contract, inject
-from canon.integrations import http
 from fastapi import Query, Response, status
 
 from backend.features.session.application import (
@@ -29,6 +28,7 @@ from backend.features.session.presentation.playlist.schema import (
     PlaylistTrackId,
     PlaylistTrackResponse,
 )
+from backend.features.session.presentation.routes import session_api
 from backend.presentation.authentication import Authentication
 from backend.shared.authentication import AuthenticatedUser
 
@@ -41,9 +41,7 @@ class Playlist(
 ):
     current_user = inject(AuthenticatedUser)
 
-    @http.post(
-        "/api/v1/sessions/{session_id}/tracks", status_code=status.HTTP_201_CREATED
-    )
+    @session_api.post("/tracks", status_code=status.HTTP_201_CREATED)
     @contract(raises=[PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR])
     async def add_track(
         self,
@@ -63,10 +61,7 @@ class Playlist(
         )
         return to_playlist_track_response(track)
 
-    @http.post(
-        "/api/v1/sessions/{session_id}/tracks/spotify",
-        status_code=status.HTTP_201_CREATED,
-    )
+    @session_api.post("/tracks/spotify", status_code=status.HTTP_201_CREATED)
     @contract(
         raises=[
             PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
@@ -89,10 +84,7 @@ class Playlist(
         )
         return to_playlist_track_response(track)
 
-    @http.delete(
-        "/api/v1/sessions/{session_id}/tracks/{track_id}",
-        status_code=status.HTTP_204_NO_CONTENT,
-    )
+    @session_api.delete("/tracks/{track_id}", status_code=status.HTTP_204_NO_CONTENT)
     @contract(raises=[PLAYLIST_TRACK_NOT_FOUND_ERROR])
     async def remove_track(
         self,
@@ -107,7 +99,7 @@ class Playlist(
             track_id=track_id,
         )
 
-    @http.get("/api/v1/sessions/{session_id}/playlist/pdf")
+    @session_api.get("/playlist/pdf")
     @contract(raises=[SESSION_PLAYLIST_EMPTY_ERROR])
     async def export_pdf(
         self,

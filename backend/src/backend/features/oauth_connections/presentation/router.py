@@ -18,16 +18,17 @@ from backend.features.oauth_connections.presentation.schema import (
 from backend.features.oauth_connections.presentation.state_cookies import (
     SpotifyOAuthStateCookies,
 )
+from backend.presentation import api_v1
 from backend.presentation.authentication import Authentication
 from backend.shared.authentication import AuthenticatedUser
+
+_spotify = api_v1.prefix("/auth/spotify")
 
 
 class SpotifyAccount(Feature, name="spotify", requires=Authentication.signed_in):
     current_user = inject(AuthenticatedUser)
 
-    @http.get(
-        "/api/v1/auth/spotify/connect", status_code=status.HTTP_307_TEMPORARY_REDIRECT
-    )
+    @_spotify.get("/connect", status_code=status.HTTP_307_TEMPORARY_REDIRECT)
     @contract(raises=[INVALID_OAUTH_STATE_ERROR])
     async def connect(
         self,
@@ -45,13 +46,13 @@ class SpotifyAccount(Feature, name="spotify", requires=Authentication.signed_in)
         )
         return response
 
-    @http.delete("/api/v1/auth/spotify", status_code=status.HTTP_204_NO_CONTENT)
+    @_spotify.delete(status_code=status.HTTP_204_NO_CONTENT)
     async def disconnect(
         self, service: SpotifyOAuthConnectionService = inject()
     ) -> None:
         await service.disconnect(user_id=self.current_user.id)
 
-    @http.get("/api/v1/auth/spotify/token")
+    @_spotify.get("/token")
     @contract(raises=[SPOTIFY_CONNECTION_NOT_FOUND_ERROR, SPOTIFY_TOKEN_REVOKED_ERROR])
     async def get_access_token(
         self,

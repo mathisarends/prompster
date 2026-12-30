@@ -1,7 +1,6 @@
 from typing import Annotated
 
 from canon import Feature, contract, inject
-from canon.integrations import http
 from fastapi import Query, status
 
 from backend.features.session.application import (
@@ -20,6 +19,7 @@ from backend.features.session.presentation.errors import (
 )
 from backend.features.session.presentation.identifiers import SessionId
 from backend.features.session.presentation.playlist import UserCurationEventId
+from backend.features.session.presentation.routes import session_api, sessions_api
 from backend.features.session.presentation.schema import (
     EntryKindSchema,
     SessionResponse,
@@ -39,7 +39,7 @@ from backend.shared.authentication import AuthenticatedUser
 
 
 class SessionCollection(Feature, name="session", requires=Authentication.signed_in):
-    @http.get("/api/v1/sessions")
+    @sessions_api.get()
     @contract(name="list")
     async def list_sessions(
         self,
@@ -59,7 +59,7 @@ class SessionCollection(Feature, name="session", requires=Authentication.signed_
 
         return to_session_summary_list_response(items)
 
-    @http.post("/api/v1/sessions", status_code=status.HTTP_201_CREATED)
+    @sessions_api.post(status_code=status.HTTP_201_CREATED)
     async def create(
         self,
         *,
@@ -72,7 +72,7 @@ class SessionCollection(Feature, name="session", requires=Authentication.signed_
         )
         return await present_session(session, resolve_image_urls)
 
-    @http.get("/api/v1/sessions/entries/kind/schema")
+    @sessions_api.get("/entries/kind/schema")
     async def get_entry_kind_schema(self) -> EntryKindSchema:
         return EntryKindSchema("user_message")
 
@@ -85,7 +85,7 @@ class SessionDetails(
 ):
     current_user = inject(AuthenticatedUser)
 
-    @http.get("/api/v1/sessions/{session_id}")
+    @session_api.get()
     async def get(
         self,
         session_id: SessionId,
@@ -99,7 +99,7 @@ class SessionDetails(
         )
         return await present_session(session, resolve_image_urls)
 
-    @http.get("/api/v1/sessions/{session_id}/run")
+    @session_api.get("/run")
     async def get_active_run(
         self, session_id: SessionId, *, service: Conversation = inject()
     ) -> ActiveRunResponse:
@@ -108,7 +108,7 @@ class SessionDetails(
         )
         return ActiveRunResponse(run_id=run.id if run is not None else None)
 
-    @http.post("/api/v1/sessions/{session_id}/onboarding-answer")
+    @session_api.post("/onboarding-answer")
     async def submit_onboarding_answer(
         self,
         session_id: SessionId,
@@ -126,7 +126,7 @@ class SessionDetails(
         )
         return await present_session(session, resolve_image_urls)
 
-    @http.patch("/api/v1/sessions/{session_id}")
+    @session_api.patch()
     async def update(
         self,
         session_id: SessionId,
@@ -142,7 +142,7 @@ class SessionDetails(
         )
         return await present_session(session, resolve_image_urls)
 
-    @http.post("/api/v1/sessions/{session_id}/star")
+    @session_api.post("/star")
     async def star(
         self,
         session_id: SessionId,
@@ -156,7 +156,7 @@ class SessionDetails(
         )
         return await present_session(session, resolve_image_urls)
 
-    @http.post("/api/v1/sessions/{session_id}/unstar")
+    @session_api.post("/unstar")
     async def unstar(
         self,
         session_id: SessionId,
@@ -170,15 +170,13 @@ class SessionDetails(
         )
         return await present_session(session, resolve_image_urls)
 
-    @http.delete(
-        "/api/v1/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT
-    )
+    @session_api.delete(status_code=status.HTTP_204_NO_CONTENT)
     async def delete(
         self, session_id: SessionId, *, service: Sessions = inject()
     ) -> None:
         await service.delete(session_id=session_id, user_id=self.current_user.id)
 
-    @http.post("/api/v1/sessions/{session_id}/curation-events/{event_id}/restore")
+    @session_api.post("/curation-events/{event_id}/restore")
     @contract(
         raises=[
             PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,

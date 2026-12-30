@@ -1,7 +1,7 @@
 # Canon in Prompster
 
 **Ergebnis des Experiments** auf `experimental/canon` mit
-[Canon 87e3f0f](https://github.com/mathisarends/canon/tree/87e3f0f8ee975ff2e929c7ba6485df496a0e6bb7)
+[Canon 799f0da](https://github.com/mathisarends/canon/tree/799f0da9c3497f1810e48563b791f76cb48cf902)
 und Prompster ab `a00120a6`. Die Trennung von API und Worker trägt. Für
 einen produktiven Wechsel würde ich zuerst das neue Socket-Protokoll
 gestaffelt ausrollen und die Erneuerung der Cookies beobachten.
@@ -57,6 +57,9 @@ Beim Spotify-Export prüft die API vor `$/open` die Kontoverknüpfung und
 die Playlist. Über `Scoped[PlaylistMetadataGenerator]` lädt sie das Modell
 erst danach. So erhält ein Nutzer ohne Spotify-Verbindung auch bei
 fehlendem Modellschlüssel den vorgesehenen Fehler 409.
+
+HTTP-Routen leiten Pfade mit `http.prefix()` von
+[`api_v1`](../backend/src/backend/presentation/routes.py) ab.
 
 Der PDF-Download nutzt `streamExportPdf`. Der Browser zeigt den Fortschritt
 bei bekannter, unkomprimierter Übertragungslänge. Dafür macht die API

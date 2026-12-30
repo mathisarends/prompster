@@ -18,6 +18,7 @@ from backend.features.session.presentation.attachments.schema import (
 from backend.features.session.presentation.errors import (
     INVALID_IMAGE_ATTACHMENT_ERROR,
 )
+from backend.presentation import api_v1
 from backend.presentation.authentication import Authentication
 from backend.shared.authentication import AuthenticatedUser
 
@@ -25,7 +26,7 @@ from backend.shared.authentication import AuthenticatedUser
 class ImageAttachments(Feature, requires=Authentication.signed_in):
     current_user = inject(AuthenticatedUser)
 
-    @http.post("/api/v1/image-attachments", status_code=status.HTTP_201_CREATED)
+    @api_v1.post("/image-attachments", status_code=status.HTTP_201_CREATED)
     @contract(raises=[INVALID_IMAGE_ATTACHMENT_ERROR])
     async def upload(
         self,

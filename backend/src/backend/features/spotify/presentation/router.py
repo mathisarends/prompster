@@ -1,7 +1,6 @@
 from typing import Annotated
 
 from canon import Feature, inject
-from canon.integrations import http
 from fastapi import Query
 
 from backend.features.spotify.application import SpotifySearch
@@ -12,6 +11,7 @@ from backend.features.spotify.presentation.mapper import (
 from backend.features.spotify.presentation.schema import (
     SpotifyUnifiedSearchResponse,
 )
+from backend.presentation import api_v1
 from backend.presentation.authentication import Authentication
 from backend.shared.authentication import AuthenticatedUser
 
@@ -21,7 +21,7 @@ _DEFAULT_SEARCH_TYPES = tuple(SpotifySearchType)
 class Spotify(Feature, requires=Authentication.signed_in):
     current_user = inject(AuthenticatedUser)
 
-    @http.get("/api/v1/spotify/search")
+    @api_v1.get("/spotify/search")
     async def search(
         self,
         query: Annotated[
