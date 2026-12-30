@@ -13,7 +13,6 @@ architecture:
     - backend.main
     - backend.runner
     - backend.app
-    - backend.contracts
     - backend.tables
     - backend.composition
     - backend.logging_setup

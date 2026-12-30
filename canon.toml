@@ -6,3 +6,8 @@ runner = "backend.runner:runner"
 app = "api"
 language = "typescript"
 output = "frontend/src/api/client"
+
+[generate.contracts]
+app = "api"
+formats = ["canon", "openapi", "openrpc"]
+output = "schema"

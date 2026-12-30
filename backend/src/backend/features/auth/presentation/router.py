@@ -50,7 +50,7 @@ class Auth(Feature, requires=public):
         )
         return redirect_response
 
-    @_google.get("/callback")
+    @_google.get("/callback", include_in_schema=False)
     async def google_callback(
         self,
         state: Annotated[str, Query(min_length=1, max_length=4096)],
@@ -103,7 +103,7 @@ class Auth(Feature, requires=public):
         )
         return redirect_response
 
-    @_spotify.get("/callback")
+    @_spotify.get("/callback", include_in_schema=False)
     async def spotify_login_callback(
         self,
         state: Annotated[str, Query(min_length=1, max_length=4096)],

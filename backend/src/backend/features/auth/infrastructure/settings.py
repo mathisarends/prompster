@@ -3,7 +3,11 @@ from enum import StrEnum
 from pydantic import AliasChoices, Field, SecretStr, field_validator
 
 from backend.env import AppSettings
-from backend.shared.authentication import SameSitePolicy
+from backend.shared.authentication import (
+    DEFAULT_ACCESS_COOKIE,
+    DEFAULT_REFRESH_COOKIE,
+    SameSitePolicy,
+)
 
 
 class _JwtAlgorithm(StrEnum):
@@ -12,8 +16,8 @@ class _JwtAlgorithm(StrEnum):
 
 
 class AuthSettings(AppSettings):
-    access_token_cookie_name: str = "access_token"
-    jwt_refresh_token_cookie_name: str = "refresh_token"
+    access_token_cookie_name: str = DEFAULT_ACCESS_COOKIE
+    jwt_refresh_token_cookie_name: str = DEFAULT_REFRESH_COOKIE
 
     cookie_samesite_dev: SameSitePolicy = "lax"
     cookie_samesite_prod: SameSitePolicy = "strict"

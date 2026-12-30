@@ -16,7 +16,13 @@ from backend.presentation.authentication.errors import (
     AuthenticationRequiredError,
     ForbiddenOriginError,
 )
-from backend.shared.authentication import AuthenticatedUser, TokenIssuer, TokenType
+from backend.shared.authentication import (
+    DEFAULT_ACCESS_COOKIE,
+    DEFAULT_REFRESH_COOKIE,
+    AuthenticatedUser,
+    TokenIssuer,
+    TokenType,
+)
 
 
 class CookieIdentity:
@@ -48,13 +54,19 @@ class CookieIdentity:
 
 
 class Authentication(Feature):
-    @authenticated(raises=[AUTHENTICATION_REQUIRED_ERROR])
+    @authenticated(
+        cookie=http.Cookie(TokenType.ACCESS, DEFAULT_ACCESS_COOKIE),
+        raises=[AUTHENTICATION_REQUIRED_ERROR],
+    )
     def signed_in(
         self, request: http.Request = inject(), identity: CookieIdentity = inject()
     ) -> AuthenticatedUser:
         return identity.access(request.cookies)
 
-    @authenticated(raises=[AUTHENTICATION_REQUIRED_ERROR])
+    @authenticated(
+        cookie=http.Cookie(TokenType.REFRESH, DEFAULT_REFRESH_COOKIE),
+        raises=[AUTHENTICATION_REQUIRED_ERROR],
+    )
     def refreshing_session(
         self, request: http.Request = inject(), identity: CookieIdentity = inject()
     ) -> RefreshingUser:

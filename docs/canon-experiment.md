@@ -1,7 +1,7 @@
 # Canon in Prompster
 
 **Ergebnis des Experiments** auf `experimental/canon` mit
-[Canon 799f0da](https://github.com/mathisarends/canon/tree/799f0da9c3497f1810e48563b791f76cb48cf902)
+[Canon a3e9236](https://github.com/mathisarends/canon/tree/a3e92364f3e8fa95983a954da85eb9334839fa62)
 und Prompster ab `a00120a6`. Die Trennung von API und Worker trägt. Für
 einen produktiven Wechsel würde ich zuerst das neue Socket-Protokoll
 gestaffelt ausrollen und die Erneuerung der Cookies beobachten.
@@ -61,6 +61,11 @@ fehlendem Modellschlüssel den vorgesehenen Fehler 409.
 HTTP-Routen leiten Pfade mit `http.prefix()` von
 [`api_v1`](../backend/src/backend/presentation/routes.py) ab.
 
+Über [canon.toml](../canon.toml) erzeugt Canon den Client, das Manifest,
+OpenAPI und OpenRPC gemeinsam. Die Routen beschreiben den PDF-Download
+und schließen die OAuth-Callbacks aus OpenAPI aus. Die Gates liefern die
+Cookie-Anforderungen und die Fehler beim WebSocket-Handshake.
+
 Der PDF-Download nutzt `streamExportPdf`. Der Browser zeigt den Fortschritt
 bei bekannter, unkomprimierter Übertragungslänge. Dafür macht die API
 `Content-Encoding` auch bei getrennten Origins lesbar. Für den Download-Link
@@ -72,8 +77,7 @@ direkt eine Seite.
 | Beobachtung | Lösung im Branch | Sinnvolle Erweiterung in Canon |
 | --- | --- | --- |
 | Der Browser teilt den Grund eines fehlgeschlagenen Handshakes nicht mit. | Ein gemeinsamer Refresh für parallele HTTP- und Socket-Anfragen. Bei Netzfehlern kann er überflüssig sein. | Eine gemeinsame Cookie-Strategie für beide Transporte. |
-| Binärdaten, Redirects und OAuth-Popups haben unterschiedliche HTTP-Verträge. | Die Upload-Annotation erzeugt `Blob` und Multipart. Der [OpenAPI-Adapter](../backend/src/backend/presentation/openapi.py) ergänzt PDF, Header, Cookie-Anforderungen und Problem-Medientypen. OAuth läuft über Navigation. | Ausdrückliche Transportmetadaten für MIME-Typ, Header und ausgeschlossene Callback-Seiten. |
-| FastAPI validiert Parameter vor dem Canon-Gate. Der Adapter setzt bei 401 einen Bearer-Challenge. | [HTTP-Adapter](../backend/src/backend/presentation/http.py) priorisiert fehlende Cookies bei ungültigen Eingaben und vereinheitlicht Fehlerantworten. | Authentisierung vor Eingabevalidierung und konfigurierbare Challenges. |
+| FastAPI validiert Parameter vor dem Canon-Gate. | Der [HTTP-Adapter](../backend/src/backend/presentation/http.py) prüft bei ungültigen Eingaben zuerst das erforderliche Cookie. | Authentisierung vor der Eingabevalidierung. |
 | Die Datenbankintegration reicht die vorhandenen Pool-Optionen nicht durch. | Ein [Dishka-Provider](../backend/src/backend/platform/database/di.py) teilt den Engine-Aufbau mit Alembic. `backend.tables` prüft die Tabellenzuständigkeit. | Eine injizierbare Engine-Factory oder zusätzliche Engine-Optionen. |
 | Der Generator bildet Python-`NewType` als `string` ab. | Die UI prüft Sitzungs-UUIDs am Eingang. Track- und Event-IDs bleiben im SDK strukturell austauschbar. | Generierte nominale ID-Typen. |
 

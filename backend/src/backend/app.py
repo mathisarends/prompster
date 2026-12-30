@@ -2,7 +2,6 @@ from canon import Application
 from canon.integrations.fastapi import create_app as asgi_app
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic.json_schema import JsonSchemaValue
 from starlette.routing import Route
 
 from backend.env import EnvSettings
@@ -13,7 +12,16 @@ from backend.shared.authentication import TokenType
 
 def create_app(api: Application) -> FastAPI:
     env = EnvSettings()
-    app = _http_app(api, AuthSettings())
+    auth = AuthSettings()
+    app = asgi_app(
+        api,
+        workers=False,
+        cookie_names={
+            TokenType.ACCESS: auth.access_token_cookie_name,
+            TokenType.REFRESH: auth.jwt_refresh_token_cookie_name,
+        },
+    )
+    configure_http(app, api)
     if env.is_prod:
         _disable_docs(app)
     app.add_middleware(
@@ -23,23 +31,6 @@ def create_app(api: Application) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
         expose_headers=["X-Request-ID", "Content-Encoding", "Content-Disposition"],
-    )
-    return app
-
-
-def default_openapi(api: Application) -> JsonSchemaValue:
-    return _http_app(api, AuthSettings.model_construct()).openapi()
-
-
-def _http_app(api: Application, auth: AuthSettings) -> FastAPI:
-    app = asgi_app(api, workers=False)
-    configure_http(
-        app,
-        api,
-        cookies={
-            TokenType.ACCESS: auth.access_token_cookie_name,
-            TokenType.REFRESH: auth.jwt_refresh_token_cookie_name,
-        },
     )
     return app
 

@@ -16,11 +16,9 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from backend.presentation.authentication import (
     AUTHENTICATION_REQUIRED_ERROR,
-    Authentication,
     AuthenticationRequiredError,
     CookieIdentity,
 )
-from backend.presentation.openapi import configure_openapi
 from backend.shared.authentication import TokenType
 
 logger = logging.getLogger(__name__)
@@ -29,17 +27,12 @@ _PROBLEM = "application/problem+json"
 _REQUEST_ID = "X-Request-ID"
 
 
-def configure_http(
-    app: FastAPI, api: Application, *, cookies: dict[TokenType, str]
-) -> None:
+def configure_http(app: FastAPI, api: Application) -> None:
     required: dict[str, TokenType] = {}
     for method in api.plan.methods:
         for check in method.checks:
-            if check.gate is Authentication.signed_in:
-                required[method.name] = TokenType.ACCESS
-            elif check.gate is Authentication.refreshing_session:
-                required[method.name] = TokenType.REFRESH
-    configure_openapi(app, required=required, cookies=cookies)
+            if check.gate.cookie is not None:
+                required[method.name] = TokenType(check.gate.cookie.scheme)
 
     async def invalid_request(request: Request, _error: Exception) -> JSONResponse:
         problem = invalid_input()
@@ -83,13 +76,6 @@ class _RequestContext:
             if message["type"] == "http.response.start":
                 outgoing = MutableHeaders(scope=message)
                 outgoing[_REQUEST_ID] = request_id
-                if message["status"] >= 400 and isinstance(
-                    scope.get("route"), APIRoute
-                ):
-                    if outgoing.get("content-type") == "application/json":
-                        outgoing["Content-Type"] = _PROBLEM
-                    if outgoing.get("www-authenticate") == "Bearer":
-                        del outgoing["www-authenticate"]
             await send(message)
 
         runtime = scope["app"].state.canon

@@ -99,7 +99,9 @@ class Playlist(
             track_id=track_id,
         )
 
-    @session_api.get("/playlist/pdf")
+    @session_api.get(
+        "/playlist/pdf", media_type="application/pdf", headers=("Content-Disposition",)
+    )
     @contract(raises=[SESSION_PLAYLIST_EMPTY_ERROR])
     async def export_pdf(
         self,

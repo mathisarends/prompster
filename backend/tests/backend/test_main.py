@@ -2,16 +2,16 @@ import json
 from uuid import UUID
 
 import pytest
-from canon.contracts import export
+from canon.contracts import export, project
+from canon.integrations.fastapi import create_app as asgi_app
 from fastapi.testclient import TestClient
 
-from backend.app import create_app, default_openapi
+from backend.app import create_app
 from backend.composition import create_api
 from backend.env import EnvSettings
 from backend.features.auth.infrastructure import JwtSettings
 from backend.features.auth.infrastructure.jwt import JwtTokenIssuer
 from backend.main import api, app
-from backend.presentation.openrpc import openrpc
 
 pytestmark = pytest.mark.usefixtures("runtime_env")
 
@@ -123,7 +123,7 @@ def test_request_ids_are_bounded_and_round_trip() -> None:
 
 
 def test_session_streams_are_served_over_one_websocket() -> None:
-    document = openrpc(export(api))
+    document = json.loads(project(export(api), "openrpc"))
     streams = document["x-canon-streams"]
     methods = {method["name"]: method for method in document["methods"]}
     send = methods["session.send_message"]
@@ -177,7 +177,7 @@ def test_openapi_uses_the_same_cookie_requirements_as_canon(
                 assert operation["security"] == [{"refresh": []}]
             else:
                 assert operation["security"] == [{"access": []}]
-    defaults = default_openapi(application)["components"]["securitySchemes"]
+    defaults = asgi_app(application).openapi()["components"]["securitySchemes"]
     assert defaults["access"]["name"] == "access_token"
     assert defaults["refresh"]["name"] == "refresh_token"
 

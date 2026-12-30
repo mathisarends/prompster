@@ -171,7 +171,7 @@ requires-dist = [
     { name = "agent", editable = "libs/agent" },
     { name = "alembic", specifier = ">=1.18.4" },
     { name = "asyncpg", specifier = ">=0.30.0" },
-    { name = "canon-app", extras = ["database", "fastapi"], git = "https://github.com/mathisarends/canon.git?rev=799f0da9c3497f1810e48563b791f76cb48cf902" },
+    { name = "canon-app", extras = ["database", "fastapi"], git = "https://github.com/mathisarends/canon.git?rev=a3e92364f3e8fa95983a954da85eb9334839fa62" },
     { name = "cryptography", specifier = ">=45.0.7" },
     { name = "deck-pdf", editable = "libs/deck_pdf" },
     { name = "dishka", specifier = ">=1.10.1" },
@@ -204,7 +204,7 @@ dev = [
 [[package]]
 name = "canon-app"
 version = "1.0.0.dev0"
-source = { git = "https://github.com/mathisarends/canon.git?rev=799f0da9c3497f1810e48563b791f76cb48cf902#799f0da9c3497f1810e48563b791f76cb48cf902" }
+source = { git = "https://github.com/mathisarends/canon.git?rev=a3e92364f3e8fa95983a954da85eb9334839fa62#a3e92364f3e8fa95983a954da85eb9334839fa62" }
 dependencies = [
     { name = "dishka" },
     { name = "pydantic" },

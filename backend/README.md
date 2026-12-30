@@ -17,8 +17,8 @@ uv run --package backend canon run runner
 
 Compose runs both processes from one image. The API reloads on source changes
 unless `RELOAD=false`. Restart the worker after changing the agent or backend.
-Use the ASGI entry point above for HTTP. It adds CORS, error media types
-and production documentation policy to Canon's FastAPI adapter.
+Use the ASGI entry point above for HTTP. It adds CORS, request IDs, cookie
+checks for malformed requests and the production documentation policy.
 
 ## Where a change belongs
 
@@ -138,15 +138,15 @@ avoid putting user content into log messages.
 
 ## Contracts and checks
 
-[canon.toml](../canon.toml) names the applications and TypeScript target.
-The generation commands update the Canon manifest, OpenAPI and OpenRPC
-under `schema/` and the SDK under `frontend/src/api/client/`. Commit them
-together. The project export adds HTTP headers, media types and socket
-admission details that are specific to Prompster.
+[canon.toml](../canon.toml) defines the TypeScript and contract targets.
+`canon generate` writes the manifest, OpenAPI and OpenRPC to `schema/` and
+the SDK to `frontend/src/api/client/`. Commit both directories including
+their `.canon-files.json` indexes. `canon check` checks both for drift.
 
 OpenAPI derives cookie requirements from each operation's gates. The committed
 export uses default cookie names. The development server displays the
-configured names.
+configured names. HTTP bindings declare PDF downloads and exclude OAuth
+callbacks. The session gate supplies the handshake errors in OpenRPC.
 
 ```sh
 npm --prefix frontend run api:generate

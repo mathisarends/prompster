@@ -62,9 +62,9 @@ Der bestehende fachliche Chat-Reducer bleibt unabhängig von Lit. Imports nutzen
 
 ## API-Client
 
-`canon generate` erzeugt den TypeScript-Client aus der Anwendung `api` in
-[canon.toml](../canon.toml). Der Backend-Export schreibt Manifest, OpenAPI
-und OpenRPC nach `schema/`. Die npm-Skripte führen beide Schritte über uv aus.
+`canon generate` erzeugt aus der Anwendung `api` in [canon.toml](../canon.toml)
+den TypeScript-Client sowie Manifest, OpenAPI und OpenRPC unter `schema/`.
+`api:check` prüft alle vier Ausgaben, ohne Dateien zu ändern.
 Änderungen an den generierten Dateien gehen bei der nächsten Ausführung verloren.
 
 ```sh

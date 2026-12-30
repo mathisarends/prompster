@@ -134,8 +134,5 @@ jobs:
       - name: Run deck-pdf tests
         run: uv run --package deck-pdf pytest libs/deck_pdf/tests/ -v
 
-      - name: Check Canon applications, declared errors and client
+      - name: Check Canon applications, declared errors, contracts and client
         run: uv run --package backend canon check --require-complete
-
-      - name: Check exported API contracts
-        run: uv run --package backend python -m backend.contracts --check
