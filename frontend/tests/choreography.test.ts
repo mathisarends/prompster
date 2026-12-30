@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { SessionStreamEvent } from "../src/api/client/src/session/index.ts";
+import type { SessionStreamEvent } from "../src/api/client/index.ts";
 import { CueScript, type StageTrack } from "../src/features/deck/choreography/cues.ts";
 import { PlaylistChoreography } from "../src/features/deck/choreography/playlist-choreography.ts";
 import type { Stage } from "../src/features/deck/choreography/stage.ts";

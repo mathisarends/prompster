@@ -1,20 +1,16 @@
-from fastapi_canon import Inject, Router
+from canon import Feature, inject, public
 
 from backend.features.llm.domain import LLMRegistry
 from backend.features.llm.presentation.mapper import to_llm_options_response
 from backend.features.llm.presentation.schema import (
     LLMOptionsResponse,
 )
-
-router = Router(
-    namespace="llm",
-    prefix="/llm-options",
-    tags=["llm-options"],
-)
+from backend.presentation import api_v1
 
 
-@router.get("")
-async def list_options(
-    registry: Inject[LLMRegistry],
-) -> LLMOptionsResponse:
-    return to_llm_options_response(registry)
+class LLMOptions(Feature, name="llm", requires=public):
+    @api_v1.get("/llm-options")
+    async def list_options(
+        self, registry: LLMRegistry = inject()
+    ) -> LLMOptionsResponse:
+        return to_llm_options_response(registry)

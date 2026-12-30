@@ -9,10 +9,8 @@ import type {
   SessionStreamEvent,
   ToolCallResponse,
   ToolCallSequenceEntryResponse,
-  UserCurationEventResponse,
   UserMessageEntryResponse,
-} from "@api/client/src/session";
-import type { ChatAttachment } from "@/features/chat/components/attachments/attachment-types";
+} from "@api/client";
 import type { ToolCallItem, ToolCallRetry, ToolCallStatus } from "@/features/chat/types";
 
 type SessionLike =
@@ -28,6 +26,11 @@ export type ChatPlaylist = {
   uiRevision: number;
   uiEvent?: "set" | "track_added" | "track_removed" | "track_replaced";
 };
+
+type PendingMessage = Pick<
+  UserMessageEntryResponse,
+  "content" | "attachments" | "imageAttachments" | "userCurationEvents"
+>;
 
 export type ChatUserEntry = Omit<UserMessageEntryResponse, "kind"> & {
   kind: "user_message";
@@ -124,9 +127,7 @@ export type ChatAction =
   | { type: typeof ChatActionType.SESSION_RESET }
   | {
       type: typeof ChatActionType.STREAM_STARTED;
-      userMessageText?: string;
-      attachments?: ChatAttachment[];
-      userCurationEvents?: UserCurationEventResponse[];
+      userMessage?: PendingMessage;
     }
   | { type: typeof ChatActionType.STREAM_FINISHED }
   | { type: typeof ChatActionType.STREAM_STOPPED }
@@ -160,15 +161,8 @@ export const chatReducer = (state: ChatState, action: ChatAction): ChatState => 
     case ChatActionType.STREAM_STARTED:
       return {
         ...state,
-        entries: action.userMessageText
-          ? [
-              ...state.entries,
-              createOptimisticUserEntry(
-                action.userMessageText,
-                action.attachments,
-                action.userCurationEvents,
-              ),
-            ]
+        entries: action.userMessage
+          ? [...state.entries, createOptimisticUserEntry(action.userMessage)]
           : state.entries,
         isStreaming: true,
         runStatus: "running",
@@ -612,28 +606,13 @@ const reduceSessionStreamEvent = (state: ChatState, event: SessionStreamEvent): 
   }
 };
 
-const createOptimisticUserEntry = (
-  text: string,
-  attachments: ChatAttachment[] = [],
-  userCurationEvents: UserCurationEventResponse[] = [],
-): ChatUserEntry => ({
+const createOptimisticUserEntry = (message: PendingMessage): ChatUserEntry => ({
+  ...message,
   kind: "user_message",
   id: `user-${crypto.randomUUID()}`,
-  content: text,
-  imageAttachments: attachments
-    .map(toOptimisticImageAttachment)
-    .filter((attachment): attachment is string => attachment !== null),
-  userCurationEvents,
   createdAt: new Date().toISOString(),
   isOptimistic: true,
 });
-
-const toOptimisticImageAttachment = (attachment: ChatAttachment): string | null => {
-  if (attachment.kind !== "image") {
-    return null;
-  }
-  return attachment.imageUrl ?? null;
-};
 
 const createAssistantEntry = (
   id: string,

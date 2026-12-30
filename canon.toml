@@ -1,0 +1,13 @@
+[applications]
+api = "backend.main:api"
+runner = "backend.runner:runner"
+
+[generate.frontend]
+app = "api"
+language = "typescript"
+output = "frontend/src/api/client"
+
+[generate.contracts]
+app = "api"
+formats = ["canon", "openapi", "openrpc"]
+output = "schema"

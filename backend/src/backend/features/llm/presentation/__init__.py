@@ -1,3 +1,3 @@
-from backend.features.llm.presentation.router import router
+from backend.features.llm.presentation.router import LLMOptions
 
-__all__ = ["router"]
+__all__ = ["LLMOptions"]

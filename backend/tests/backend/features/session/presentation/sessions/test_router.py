@@ -18,15 +18,12 @@ from backend.features.session.domain import (
     UserCurationEvent,
     UserCurationEventType,
 )
+from backend.features.session.presentation import (
+    SessionCollection,
+    SessionDetails,
+)
 from backend.features.session.presentation.playlist.schema import (
     UserCurationEventTypeResponse,
-)
-from backend.features.session.presentation.sessions.router import (
-    create,
-    get,
-    get_active_run,
-    restore_curation_event,
-    submit_onboarding_answer,
 )
 from backend.features.session.presentation.sessions.schema import (
     SubmitOnboardingAnswerRequest,
@@ -40,6 +37,12 @@ def _signed_in(user_id: UUID) -> AuthenticatedUser:
     return AuthenticatedUser(
         id=user_id, access_expires_at=datetime(2100, 1, 1, tzinfo=UTC)
     )
+
+
+def _session(user_id: UUID) -> SessionDetails:
+    details = SessionDetails()
+    details.current_user = _signed_in(user_id)
+    return details
 
 
 class _SessionServiceStub:
@@ -113,9 +116,8 @@ class TestGetActiveRunRoute:
         service = _SessionConversationServiceStub(running)
 
         response = asyncio.run(
-            get_active_run(
+            _session(UUID(int=1)).get_active_run(
                 session_id=session_id,
-                current_user=_signed_in(UUID(int=1)),
                 service=cast(Conversation, service),
             )
         )
@@ -126,9 +128,8 @@ class TestGetActiveRunRoute:
 
     def test_names_no_turn_for_an_idle_session(self) -> None:
         response = asyncio.run(
-            get_active_run(
+            _session(UUID(int=1)).get_active_run(
                 session_id=UUID(int=2),
-                current_user=_signed_in(UUID(int=1)),
                 service=cast(Conversation, _SessionConversationServiceStub()),
             )
         )
@@ -170,9 +171,8 @@ class TestGetSessionByIdRoute:
         service = _SessionServiceStub(session=session)
 
         response = asyncio.run(
-            get(
+            _session(user_id).get(
                 session_id=session_id,
-                current_user=_signed_in(user_id),
                 service=cast(Sessions, service),
                 resolve_image_urls=ResolveImageUrls(FakeMessageAttachmentStore()),
             )
@@ -213,9 +213,8 @@ class TestGetSessionByIdRoute:
         attachment_store = FakeMessageAttachmentStore()
 
         response = asyncio.run(
-            get(
+            _session(user_id).get(
                 session_id=session_id,
-                current_user=_signed_in(user_id),
                 service=cast(Sessions, service),
                 resolve_image_urls=ResolveImageUrls(attachment_store),
             )
@@ -237,7 +236,7 @@ class TestCreateSessionRoute:
         service = _SessionServiceStub(session=session)
 
         response = asyncio.run(
-            create(
+            SessionCollection().create(
                 current_user=_signed_in(user_id),
                 service=cast(Sessions, service),
                 resolve_image_urls=ResolveImageUrls(FakeMessageAttachmentStore()),
@@ -257,9 +256,8 @@ class TestSubmitOnboardingAnswerRoute:
         service = _SessionConversationServiceStub()
 
         response = asyncio.run(
-            submit_onboarding_answer(
+            _session(user_id).submit_onboarding_answer(
                 session_id=session_id,
-                current_user=_signed_in(user_id),
                 body=SubmitOnboardingAnswerRequest(
                     question_id=question_id,
                     answer="Freunde",
@@ -297,10 +295,9 @@ class TestRestoreUserCurationEventRoute:
         service = _SessionServiceStub(session=session)
 
         response = asyncio.run(
-            restore_curation_event(
+            _session(user_id).restore_curation_event(
                 session_id=session_id,
                 event_id=event.id,
-                current_user=_signed_in(user_id),
                 service=cast(Sessions, service),
                 resolve_image_urls=ResolveImageUrls(FakeMessageAttachmentStore()),
             )

@@ -1,9 +1,7 @@
 from smelt.rules import calls, require
 
 require(
-    "project/feature-registration",
-    calls.to("fastapi_canon.Feature").only_in_modules(
-        "backend.features.*.feature", "backend.composition"
-    ),
-    hint="Register the routers and providers in the feature.py of the feature.",
+    "project/application-registration",
+    calls.to("canon.Application").only_in_modules("backend.composition"),
+    hint="Assemble applications in backend.composition.",
 )

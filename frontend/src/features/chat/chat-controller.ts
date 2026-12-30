@@ -1,18 +1,19 @@
 import { msg } from "@lit/localize";
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { queryClient } from "@api/query-client";
-import { api } from "@api/api";
+import { api, subscribe, type StartStream, type Subscription } from "@api/api";
+import { parseSessionId, type SessionId } from "@api/identifiers";
 import type {
-  SessionId,
+  SessionMessageAttachmentResponse,
   SessionResponse,
   SessionStreamEvent,
   SubmitOnboardingAnswerRequest,
-} from "@api/client/src/session";
+} from "@api/client";
 import { sessionQuery } from "@api/queries";
 import { emit, errorMessage } from "@shared/events";
 import { Feed } from "@shared/feed";
 import { chatReducer, createInitialChatState, type ChatAction } from "./state/chat-reducer";
-import { streamCompleteOnboarding, streamSendMessage, streamWatchRun } from "./api/session-stream";
+import { streamFailure } from "@shared/api/stream-failure";
 import type { ChatAttachment } from "./components/attachments/attachment-types";
 
 type Host = ReactiveControllerHost & HTMLElement;
@@ -32,6 +33,7 @@ export class ChatController implements ReactiveController {
   private revision = 0;
   private abort?: AbortController;
   private stopTimer?: number;
+  private active?: Promise<Subscription<SessionStreamEvent>>;
   constructor(private host: Host) {
     host.addController(this);
   }
@@ -45,6 +47,7 @@ export class ChatController implements ReactiveController {
   private cancel(): void {
     this.revision++;
     this.abort?.abort();
+    this.active = undefined;
     window.clearTimeout(this.stopTimer);
     this.busy = false;
     this.stopping = false;
@@ -96,12 +99,7 @@ export class ChatController implements ReactiveController {
     }
     await this.run(async (signal) => {
       this.dispatch({ type: "stream/started" });
-      await this.turn(signal, () =>
-        streamWatchRun(sessionId, runId, {
-          signal,
-          onEvent: (event) => this.receive(event, signal),
-        }),
-      );
+      await this.turn(signal, (socket) => socket.watchRun({ sessionId, runId }, { signal }));
     });
   }
   private accept(session: SessionResponse): void {
@@ -129,9 +127,13 @@ export class ChatController implements ReactiveController {
       if (!sessionId) {
         const session = await api.session.create({ signal });
         signal.throwIfAborted();
-        sessionId = this.id = session.id;
+        const created = parseSessionId(session.id);
+        if (!created) {
+          throw new TypeError("Invalid session ID");
+        }
+        sessionId = this.id = created;
         this.accept(session);
-        emit(this.host, "session-created", session.id);
+        emit(this.host, "session-created", created);
       }
       const images = await Promise.all(
         attachments
@@ -151,10 +153,7 @@ export class ChatController implements ReactiveController {
                 msg("Die Bilddatei ist nicht mehr verfügbar. Bitte erneut hinzufügen."),
               );
             }
-            const image = await api.imageAttachments.upload(
-              { body: { file: item.file } },
-              { signal },
-            );
+            const image = await api.imageAttachments.upload({ file: item.file }, { signal });
             return {
               id: image.id,
               storageKey: image.storageKey,
@@ -165,32 +164,43 @@ export class ChatController implements ReactiveController {
           }),
       );
       signal.throwIfAborted();
-      const references = attachments
-        .filter((item) => item.kind === "spotify-playlist" || item.kind === "spotify-artist")
-        .map((item) => ({
-          kind: item.kind as "spotify-playlist" | "spotify-artist",
-          externalId: item.spotifyId ?? item.id,
-          spotifyId: item.spotifyId ?? item.id,
-          title: item.title,
-          subtitle: item.subtitle,
-          imageUrl: item.imageUrl,
-        }));
+      const references = attachments.flatMap<SessionMessageAttachmentResponse>((item) => {
+        if (item.kind !== "spotify-playlist" && item.kind !== "spotify-artist") {
+          return [];
+        }
+        return [
+          {
+            kind: item.kind,
+            externalId: item.spotifyId ?? item.id,
+            spotifyId: item.spotifyId ?? item.id,
+            title: item.title,
+            subtitle: item.subtitle ?? null,
+            imageUrl: item.imageUrl ?? null,
+          },
+        ];
+      });
       const content = text.trim() || msg("Analysiere die angehängten Bilder.");
       this.dispatch({
         type: "stream/started",
-        userMessageText: content,
-        attachments,
-        userCurationEvents: this.session?.unconsumedUserCurationEvents,
+        userMessage: {
+          content,
+          attachments: references,
+          imageAttachments: attachments.flatMap((item) =>
+            item.kind === "image" && item.imageUrl ? [item.imageUrl] : [],
+          ),
+          userCurationEvents: this.session?.unconsumedUserCurationEvents ?? [],
+        },
       });
-      await this.turn(signal, () =>
-        streamSendMessage(
-          sessionId,
-          { content, attachments: references, imageAttachments: images },
+      await this.turn(signal, (socket) =>
+        socket.sendMessage(
           {
-            signal,
+            sessionId,
+            content,
+            attachments: references,
+            imageAttachments: images,
             modelId: this.modelId,
-            onEvent: (event) => this.receive(event, signal),
           },
+          { signal },
         ),
       );
     });
@@ -202,29 +212,37 @@ export class ChatController implements ReactiveController {
     }
     await this.run(async (signal) => {
       for (const answer of answers) {
-        await api.session.submitOnboardingAnswer({ sessionId, body: answer }, { signal });
+        await api.session.submitOnboardingAnswer({ sessionId, ...answer }, { signal });
       }
       if (complete) {
         this.dispatch({ type: "stream/started" });
-        await this.turn(signal, () =>
-          streamCompleteOnboarding(sessionId, {
-            signal,
-            modelId: this.modelId,
-            onEvent: (event) => this.receive(event, signal),
-          }),
+        await this.turn(signal, (socket) =>
+          socket.completeOnboarding({ sessionId, modelId: this.modelId }, { signal }),
         );
       }
     });
   }
-  /** Shows a failed turn in the transcript before `run` reports its error. */
-  private async turn(signal: AbortSignal, stream: () => Promise<void>): Promise<void> {
+  /** One authenticated socket carries the stream and its controls until this turn ends. */
+  private async turn(signal: AbortSignal, start: StartStream<SessionStreamEvent>): Promise<void> {
+    const opening = subscribe(signal, start);
+    this.active = opening;
+    let stream: Subscription<SessionStreamEvent> | undefined;
     try {
-      await stream();
-    } catch (error) {
-      if (!signal.aborted) {
-        this.dispatch({ type: "stream/failed", message: errorMessage(error) });
+      stream = await opening;
+      for await (const event of stream.events) {
+        this.receive(event, signal);
       }
-      throw error;
+    } catch (error) {
+      const failure = streamFailure(error, msg("Die Antwort konnte nicht geladen werden."));
+      if (!signal.aborted) {
+        this.dispatch({ type: "stream/failed", message: errorMessage(failure) });
+      }
+      throw failure;
+    } finally {
+      if (this.active === opening) {
+        this.active = undefined;
+      }
+      await stream?.socket.close();
     }
   }
   private receive(event: SessionStreamEvent, signal: AbortSignal): void {
@@ -267,17 +285,22 @@ export class ChatController implements ReactiveController {
    * The stream reports the new run status once the agent applied it.
    */
   async togglePause(): Promise<void> {
-    if (!this.busy || this.stopping || !this.id || !this.state.isStreaming) {
+    const opening = this.active;
+    if (!opening || this.stopping || !this.id) {
       return;
     }
+    const run = { sessionId: this.id };
+    const options = { signal: this.abort?.signal };
     try {
-      const run = { sessionId: this.id };
+      const { socket } = await opening;
       await (this.state.runStatus === "paused"
-        ? api.session.resumeRun(run)
-        : api.session.pauseRun(run));
+        ? socket.resumeRun(run, options)
+        : socket.pauseRun(run, options));
     } catch (error) {
-      this.error = errorMessage(error);
-      this.host.requestUpdate();
+      if (opening === this.active) {
+        this.error = errorMessage(error);
+        this.host.requestUpdate();
+      }
     }
   }
   async stop(): Promise<void> {
@@ -287,15 +310,24 @@ export class ChatController implements ReactiveController {
     this.stopping = true;
     this.host.requestUpdate();
     const abort = this.abort;
-    try {
-      if (this.id && this.state.isStreaming) {
-        await api.session.stopRun({ sessionId: this.id });
-      }
-      this.stopTimer = window.setTimeout(() => abort?.abort(), 1500);
-    } catch (error) {
-      this.error = errorMessage(error);
+    const opening = this.active;
+    if (!opening || !this.id) {
       abort?.abort();
+      return;
     }
-    this.host.requestUpdate();
+    const sessionId = this.id;
+    try {
+      const { socket } = await opening;
+      await socket.stopRun({ sessionId }, { signal: abort?.signal });
+      if (opening === this.active) {
+        this.stopTimer = window.setTimeout(() => abort?.abort(), 1500);
+      }
+    } catch (error) {
+      if (opening === this.active) {
+        this.error = errorMessage(error);
+        abort?.abort();
+        this.host.requestUpdate();
+      }
+    }
   }
 }

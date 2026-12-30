@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { SessionStreamEvent } from "../../src/api/client/src/session";
+import type { SessionStreamEvent } from "../../src/api/client";
 import { session, song } from "./fixtures";
 import { mockSessionRpc } from "./session-rpc-mock";
 
@@ -312,7 +312,7 @@ export async function mockAgentRun(page: Page, run: AgentRun, speed = 1): Promis
     if (stream !== "session.send_message") {
       return [];
     }
-    message = String(params.content);
+    message = (params.message as { content: string }).content;
     return {
       payloads: run.timeline.map(({ at, event }) => ({ at: at / speed, payload: event })),
       endAt: run.endsAt / speed,

@@ -1,16 +1,17 @@
 import { msg, localized, str } from "@lit/localize";
+import { getLocale } from "@shared/i18n";
 import { retryLabel } from "@shared/i18n/messages";
 import { shortcutKeys, shortcutTitle } from "@shared/shortcuts";
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import type {
-  SessionId,
   SessionStreamEvent,
+  SpotifyTrackResponse,
   UserCurationEventResponse,
-} from "@api/client/src/session";
-import type { SpotifyTrackResponse } from "@api/client/src/spotify";
-import type { UserMeResponse } from "@api/client/src/users";
+  UserMeResponse,
+} from "@api/client";
+import type { SessionId } from "@api/identifiers";
 import type { ChatPlaylist } from "@features/chat/state/chat-reducer";
 import type { Feed } from "@shared/feed";
 import { pageStyles } from "@shared/styles/page";
@@ -106,6 +107,18 @@ export class DeckPanel extends LitElement {
   /** The deck on screen: what the agent's choreography presents, else the deck itself. */
   private get tracks() {
     return this.choreography.stage?.tracks ?? this.playlist?.tracks ?? [];
+  }
+  private pdfLabel(): string {
+    if (this.deck.pending !== "pdf") {
+      return msg("PDF herunterladen");
+    }
+    if (this.deck.pdfProgress === undefined) {
+      return msg("PDF wird erstellt …");
+    }
+    const progress = new Intl.NumberFormat(getLocale(), { style: "percent" }).format(
+      this.deck.pdfProgress / 100,
+    );
+    return msg("PDF herunterladen") + " · " + progress;
   }
   private get disabled(): boolean {
     return this.busy || !!this.deck.pending || !this.sessionId || !!this.choreography.stage;
@@ -788,7 +801,7 @@ export class DeckPanel extends LitElement {
                 title=${msg("Song entfernen")}
                 aria-label=${msg(str`${track.title} entfernen`)}
                 ?disabled=${disabled}
-                @click=${() => this.deck.remove(track.id)}
+                @click=${() => this.deck.remove(track)}
               >
                 ${icon("close", 16)}
               </button>
@@ -796,7 +809,7 @@ export class DeckPanel extends LitElement {
           },
         )}
       </div>
-      ${this.curationEvents.filter((event) => event.eventType === "track_removed").map((event) => html`<p class="undo">${msg(str`„${event.trackTitle}“ entfernt.`)} <button class="text-button" ?disabled=${disabled} @click=${() => this.deck.restore(event.id)}>${msg("Rückgängig")}</button></p>`)}`;
+      ${this.curationEvents.filter((event) => event.eventType === "track_removed").map((event) => html`<p class="undo">${msg(str`„${event.trackTitle}“ entfernt.`)} <button class="text-button" ?disabled=${disabled} @click=${() => this.deck.restore(event)}>${msg("Rückgängig")}</button></p>`)}`;
   }
   render() {
     const tracks = this.tracks;
@@ -898,8 +911,7 @@ export class DeckPanel extends LitElement {
                       ?disabled=${disabled || !tracks.length}
                       @click=${() => this.deck.pdf(false)}
                     >
-                      ${icon("download", 15)}
-                      ${this.deck.pending === "pdf" ? msg("PDF wird erstellt …") : msg("PDF herunterladen")}</button
+                      ${icon("download", 15)} ${this.pdfLabel()}</button
                     ><button
                       class="button"
                       ?disabled=${disabled || !tracks.length}

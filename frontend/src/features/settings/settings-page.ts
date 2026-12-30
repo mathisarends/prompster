@@ -4,7 +4,7 @@ import { deleteAccountDescription } from "@shared/i18n/messages";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { api } from "@api/api";
-import type { UserMeResponse } from "@api/client/src/users";
+import type { UserMeResponse } from "@api/client";
 import { pageStyles } from "@shared/styles/page";
 import { emit, errorMessage } from "@shared/events";
 import { OAuthController } from "@features/auth/oauth-controller";

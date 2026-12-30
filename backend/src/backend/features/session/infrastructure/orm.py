@@ -190,7 +190,6 @@ class ImageAttachmentRow(EntityRow, table=True):
         sa_column=Column(
             ForeignKey("session_user_messages.id", ondelete="CASCADE"),
             nullable=False,
-            index=True,
         )
     )
     storage_key: str = Field(sa_type=Text())

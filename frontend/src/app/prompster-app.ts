@@ -3,7 +3,7 @@ import { css, html, LitElement, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { queryClient } from "@api/query-client";
 import { api, isSignedOut } from "@api/api";
-import type { UserMeResponse } from "@api/client/src/users";
+import type { UserMeResponse } from "@api/client";
 import { meQuery } from "@api/queries";
 import { pageStyles } from "@shared/styles/page";
 import "@features/auth/login-page";

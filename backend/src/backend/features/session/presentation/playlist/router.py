@@ -1,5 +1,7 @@
+from typing import Annotated
+
+from canon import Feature, contract, inject
 from fastapi import Query, Response, status
-from fastapi_canon import CanonResponse, Inject, Router
 
 from backend.features.session.application import (
     AddSpotifyTrack,
@@ -10,6 +12,8 @@ from backend.features.session.presentation.errors import (
     INVALID_SPOTIFY_TRACK_URI_ERROR,
     PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
     PLAYLIST_TRACK_NOT_FOUND_ERROR,
+    SESSION_ACCESS_DENIED_ERROR,
+    SESSION_NOT_FOUND_ERROR,
     SESSION_PLAYLIST_EMPTY_ERROR,
     SPOTIFY_TRACK_NOT_FOUND_ERROR,
     SPOTIFY_TRACK_YEAR_MISSING_ERROR,
@@ -24,102 +28,96 @@ from backend.features.session.presentation.playlist.schema import (
     PlaylistTrackId,
     PlaylistTrackResponse,
 )
+from backend.features.session.presentation.routes import session_api
+from backend.presentation.authentication import Authentication
 from backend.shared.authentication import AuthenticatedUser
 
-router = Router(namespace="session")
 
+class Playlist(
+    Feature,
+    name="session",
+    requires=Authentication.signed_in,
+    raises=[SESSION_NOT_FOUND_ERROR, SESSION_ACCESS_DENIED_ERROR],
+):
+    current_user = inject(AuthenticatedUser)
 
-@router.post(
-    "/tracks",
-    status_code=status.HTTP_201_CREATED,
-    raises=[PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR],
-)
-async def add_track(
-    session_id: SessionId,
-    current_user: Inject[AuthenticatedUser],
-    body: AddPlaylistTrackRequest,
-    *,
-    service: Inject[Sessions],
-) -> PlaylistTrackResponse:
-    track = await service.add_track(
-        session_id=session_id,
-        user_id=current_user.id,
-        title=body.title,
-        artist=body.artist,
-        year=body.year,
-        spotify_uri=body.spotify_uri,
-        cover_url=body.cover_url,
+    @session_api.post("/tracks", status_code=status.HTTP_201_CREATED)
+    @contract(raises=[PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR])
+    async def add_track(
+        self,
+        session_id: SessionId,
+        body: AddPlaylistTrackRequest,
+        *,
+        service: Sessions = inject(),
+    ) -> PlaylistTrackResponse:
+        track = await service.add_track(
+            session_id=session_id,
+            user_id=self.current_user.id,
+            title=body.title,
+            artist=body.artist,
+            year=body.year,
+            spotify_uri=body.spotify_uri,
+            cover_url=body.cover_url,
+        )
+        return to_playlist_track_response(track)
+
+    @session_api.post("/tracks/spotify", status_code=status.HTTP_201_CREATED)
+    @contract(
+        raises=[
+            PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
+            INVALID_SPOTIFY_TRACK_URI_ERROR,
+            SPOTIFY_TRACK_NOT_FOUND_ERROR,
+            SPOTIFY_TRACK_YEAR_MISSING_ERROR,
+        ]
     )
-    return to_playlist_track_response(track)
+    async def add_spotify_track(
+        self,
+        session_id: SessionId,
+        body: AddSpotifyPlaylistTrackRequest,
+        *,
+        add_spotify_track: AddSpotifyTrack = inject(),
+    ) -> PlaylistTrackResponse:
+        track = await add_spotify_track(
+            session_id=session_id,
+            user_id=self.current_user.id,
+            spotify_uri=body.spotify_uri,
+        )
+        return to_playlist_track_response(track)
 
+    @session_api.delete("/tracks/{track_id}", status_code=status.HTTP_204_NO_CONTENT)
+    @contract(raises=[PLAYLIST_TRACK_NOT_FOUND_ERROR])
+    async def remove_track(
+        self,
+        session_id: SessionId,
+        track_id: PlaylistTrackId,
+        *,
+        service: Sessions = inject(),
+    ) -> None:
+        await service.remove_track(
+            session_id=session_id,
+            user_id=self.current_user.id,
+            track_id=track_id,
+        )
 
-@router.post(
-    "/tracks/spotify",
-    status_code=status.HTTP_201_CREATED,
-    raises=[
-        PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
-        INVALID_SPOTIFY_TRACK_URI_ERROR,
-        SPOTIFY_TRACK_NOT_FOUND_ERROR,
-        SPOTIFY_TRACK_YEAR_MISSING_ERROR,
-    ],
-)
-async def add_spotify_track(
-    session_id: SessionId,
-    current_user: Inject[AuthenticatedUser],
-    body: AddSpotifyPlaylistTrackRequest,
-    *,
-    add_spotify_track: Inject[AddSpotifyTrack],
-) -> PlaylistTrackResponse:
-    track = await add_spotify_track(
-        session_id=session_id, user_id=current_user.id, spotify_uri=body.spotify_uri
+    @session_api.get(
+        "/playlist/pdf", media_type="application/pdf", headers=("Content-Disposition",)
     )
-    return to_playlist_track_response(track)
-
-
-@router.delete(
-    "/tracks/{track_id}",
-    raises=[PLAYLIST_TRACK_NOT_FOUND_ERROR],
-    response=CanonResponse.empty(),
-)
-async def remove_track(
-    session_id: SessionId,
-    track_id: PlaylistTrackId,
-    current_user: Inject[AuthenticatedUser],
-    *,
-    service: Inject[Sessions],
-) -> None:
-    await service.remove_track(
-        session_id=session_id,
-        user_id=current_user.id,
-        track_id=track_id,
-    )
-
-
-@router.get(
-    "/playlist/pdf",
-    raises=[SESSION_PLAYLIST_EMPTY_ERROR],
-    response=CanonResponse.binary(
-        "application/pdf",
-        description="Playlist deck PDF.",
-        headers=("Content-Disposition",),
-    ),
-)
-async def export_pdf(
-    session_id: SessionId,
-    current_user: Inject[AuthenticatedUser],
-    export_playlist_pdf: Inject[ExportPlaylistPdf],
-    *,
-    pages: int | None = Query(default=None, ge=1, le=100),
-) -> Response:
-    pdf = await export_playlist_pdf(
-        session_id=session_id,
-        user_id=current_user.id,
-        page_limit=pages,
-    )
-    return Response(
-        content=pdf,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="session-{session_id}.pdf"'
-        },
-    )
+    @contract(raises=[SESSION_PLAYLIST_EMPTY_ERROR])
+    async def export_pdf(
+        self,
+        session_id: SessionId,
+        pages: Annotated[int | None, Query(ge=1, le=100)] = None,
+        *,
+        export_playlist_pdf: ExportPlaylistPdf = inject(),
+    ) -> Response:
+        pdf = await export_playlist_pdf(
+            session_id=session_id,
+            user_id=self.current_user.id,
+            page_limit=pages,
+        )
+        filename = f"session-{session_id}.pdf"
+        return Response(
+            content=pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )

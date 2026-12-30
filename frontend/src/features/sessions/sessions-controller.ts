@@ -1,7 +1,7 @@
 import { createMutationController, createQueryController } from "@tanstack/lit-query";
 import type { ReactiveControllerHost } from "lit";
 import { api } from "@api/api";
-import type { SessionId } from "@api/client/src/session";
+import type { SessionId } from "@api/identifiers";
 import { sessionListKey, sessionListQuery } from "@api/queries";
 import { queryClient } from "@api/query-client";
 
@@ -25,7 +25,7 @@ export class SessionsController {
     });
     this.rename = createMutationController(host, {
       mutationFn: ({ sessionId, title }: { sessionId: SessionId; title: string }) =>
-        api.session.update({ sessionId, body: { title } }),
+        api.session.update({ sessionId, title }),
     });
   }
   get busy(): boolean {

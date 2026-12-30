@@ -10,10 +10,10 @@ from backend.features.auth.application.oauth import (
     GoogleOAuthFlow,
 )
 from backend.features.auth.presentation import (
+    Auth,
     AuthCookies,
     GoogleOAuthStateCookies,
 )
-from backend.features.auth.presentation.router import google_callback
 
 
 class _GoogleOAuthFlowStub:
@@ -76,7 +76,7 @@ class TestGoogleCallback:
         state_cookies = _GoogleOAuthStateCookiesStub()
 
         response = asyncio.run(
-            google_callback(
+            Auth().google_callback(
                 request=_build_request(),
                 google_auth_flow=cast(GoogleOAuthFlow, handler),
                 auth_cookies=cast(AuthCookies, auth_cookies),
@@ -105,7 +105,7 @@ class TestGoogleCallback:
         state_cookies = _GoogleOAuthStateCookiesStub()
 
         response = asyncio.run(
-            google_callback(
+            Auth().google_callback(
                 request=_build_request(),
                 google_auth_flow=cast(GoogleOAuthFlow, handler),
                 auth_cookies=cast(AuthCookies, auth_cookies),

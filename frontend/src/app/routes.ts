@@ -1,4 +1,4 @@
-import { SessionId } from "@api/client/src/session";
+import { parseSessionId, type SessionId } from "@api/identifiers";
 
 export const routes = {
   landing: "/",
@@ -9,9 +9,5 @@ export const routes = {
 export const chatPath = (id: string) => `/chat/${id}`;
 export function sessionIdFromPath(path: string): SessionId | null {
   const id = /^\/chat\/([^/]+)\/?$/.exec(path)?.[1];
-  try {
-    return SessionId.parse(id);
-  } catch {
-    return null;
-  }
+  return parseSessionId(id);
 }

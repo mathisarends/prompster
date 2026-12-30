@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 import pytest
+from canon import Scoped
 from dishka import Provider, Scope, make_async_container, provide
 from doubles.runs import InMemoryRunInbox, InMemoryRunQueue
 from doubles.scopes import scoped
@@ -13,7 +14,6 @@ from doubles.sessions import (
     FakeSessionRepository,
     FakeSessionSummaryQuery,
 )
-from fastapi_canon import Scoped
 
 from backend.features.session.application import (
     ActiveRun,

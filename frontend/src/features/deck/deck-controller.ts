@@ -1,12 +1,13 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { api } from "@api/api";
+import type { SessionId } from "@api/identifiers";
 import type {
-  PlaylistTrackId,
-  SessionId,
+  PlaylistTrackResponse,
   SpotifyPlaylistExportResponse,
-  UserCurationEventId,
-} from "@api/client/src/session";
-import type { SpotifyTrackResponse } from "@api/client/src/spotify";
+  SpotifyTrackResponse,
+  UserCurationEventResponse,
+} from "@api/client";
+import { downloadPdf } from "./api/pdf-download";
 import { streamSpotifyExport } from "./api/spotify-export-stream";
 import { emit, errorMessage } from "@shared/events";
 
@@ -17,6 +18,7 @@ export class DeckController implements ReactiveController {
   error = "";
   retry: { attempt: number; maxAttempts: number } | null = null;
   pdfUrl = "";
+  pdfProgress?: number;
   exported?: SpotifyPlaylistExportResponse;
   private abort = new AbortController();
   private revision = 0;
@@ -34,6 +36,7 @@ export class DeckController implements ReactiveController {
       URL.revokeObjectURL(this.pdfUrl);
     }
     this.pdfUrl = "";
+    this.pdfProgress = undefined;
     this.exported = undefined;
     this.pending = "";
     this.error = "";
@@ -60,6 +63,7 @@ export class DeckController implements ReactiveController {
     } finally {
       if (revision === this.revision) {
         this.pending = "";
+        this.pdfProgress = undefined;
         this.host.requestUpdate();
       }
     }
@@ -69,13 +73,11 @@ export class DeckController implements ReactiveController {
       await api.session.addTrack(
         {
           sessionId,
-          body: {
-            title: track.title,
-            artist: track.artist,
-            year: track.year,
-            spotifyUri: `spotify:track:${track.id}`,
-            coverUrl: track.coverUrl,
-          },
+          title: track.title,
+          artist: track.artist,
+          year: track.year,
+          spotifyUri: `spotify:track:${track.id}`,
+          coverUrl: track.coverUrl,
         },
         { signal },
       );
@@ -83,14 +85,14 @@ export class DeckController implements ReactiveController {
       emit(this.host, "deck-changed");
     });
   }
-  remove(trackId: PlaylistTrackId): Promise<void> {
+  remove({ id: trackId }: PlaylistTrackResponse): Promise<void> {
     return this.run(trackId, async (sessionId, signal) => {
       await api.session.removeTrack({ sessionId, trackId }, { signal });
       signal.throwIfAborted();
       emit(this.host, "deck-changed");
     });
   }
-  restore(eventId: UserCurationEventId): Promise<void> {
+  restore({ id: eventId }: UserCurationEventResponse): Promise<void> {
     return this.run(eventId, async (sessionId, signal) => {
       await api.session.restoreCurationEvent({ sessionId, eventId }, { signal });
       signal.throwIfAborted();
@@ -99,10 +101,14 @@ export class DeckController implements ReactiveController {
   }
   pdf(preview: boolean): Promise<void> {
     return this.run("pdf", async (sessionId, signal) => {
-      const blob = await api.session.exportPdf(
-        { sessionId, pages: preview ? 1 : undefined },
-        { signal },
-      );
+      const blob = preview
+        ? await api.session.exportPdf({ sessionId, pages: 1 }, { signal })
+        : await downloadPdf(sessionId, signal, (percent) => {
+            if (!signal.aborted) {
+              this.pdfProgress = percent;
+              this.host.requestUpdate();
+            }
+          });
       signal.throwIfAborted();
       const url = URL.createObjectURL(blob);
       if (preview) {

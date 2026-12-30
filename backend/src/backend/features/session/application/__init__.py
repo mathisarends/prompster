@@ -45,6 +45,7 @@ from backend.features.session.application.export_pdf import (
 from backend.features.session.application.export_spotify import (
     ExportedSpotifyPlaylist,
     SpotifyExport,
+    SpotifyExportPlan,
 )
 from backend.features.session.application.ports import (
     MessageAttachmentStore,
@@ -162,6 +163,7 @@ __all__ = [
     "Sessions",
     "Snapshot",
     "SpotifyExport",
+    "SpotifyExportPlan",
     "StashImage",
     "StashedImage",
     "StoredAttachment",

@@ -1,0 +1,12 @@
+{
+  "client.ts": "2d2337c765c57ff4a19a7c9d9a41e3336277c9718798d938cd4265ea177008f4",
+  "codec.ts": "1518ee9c53fc408241b49a9c25eb2f69803ba20670188436defba821e8cadade",
+  "errors.ts": "a6259d8138fae65c6691c6c41ac84d118df57637cfde3a6fe4a086e25244bf5e",
+  "index.ts": "8cbd6dc1b8255d032db8847e515be9775d7ff8e3e43f452ed21a1562620d2ace",
+  "models.ts": "ea84b1bf272147cdcbc5467bfcd37d78c81eac604f9e073c39566ffca4e2bb36",
+  "transport/auth.ts": "34e321bfe1cebdd45e28273d0318b1d5e2944f7bc801f0eb8c5a9238d1fdc70d",
+  "transport/http.ts": "353ce5ab7dcc43f438d569156e8a97a1f8b921f1ff769d4b90057ecf755c5473",
+  "transport/session.ts": "cd45db6eddb9abb901dfbb087176002ab0d417f13183381f81c85e21f1574d6e",
+  "transport/sockets.ts": "67bef5123bd98103fd4dc7f8e7fa7a21522e03f28bae1936839c89580dbe000f",
+  "transport/values.ts": "fffd1af12659b9453191def117e998fe7172de2d7aaebe08bf68263b57e9f7aa"
+}

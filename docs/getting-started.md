@@ -2,11 +2,11 @@
 
 [Back to the README](../README.md)
 
-The default setup runs the backend, the agent worker, PostgreSQL, Redis, and SeaweedFS (S3-compatible object storage) in Docker. Vite runs separately on the host. Commands below are run from the repository root; on Windows, use Git Bash for the Bash scripts and `cp` examples, or `Copy-Item .env.example .env` in PowerShell.
+Docker runs the API, worker, PostgreSQL, Redis and SeaweedFS. Vite runs on the host. Run commands from the repository root. On Windows, use Git Bash for scripts and `Copy-Item .env.example .env` in PowerShell.
 
 ## Configure the environment
 
-Copy `.env.example` to `.env`. Replace the placeholder values for services you use, and leave optional Google credentials empty if you only use Spotify sign-in.
+Copy `.env.example` to `.env`. Canon validates Spotify client credentials and the redirect URL at API startup. Leave Google credentials empty for Spotify-only sign-in.
 
 | Variable | Value for local development |
 | --- | --- |
@@ -62,7 +62,7 @@ docker compose down
 
 ## Agent sandbox
 
-Set `AGENT_SANDBOX_IMAGE` (for example `python:3.14-slim`, pulled beforehand) to give the agent an isolated workspace with shell and file tools. The worker starts one container per turn, so it needs the Docker CLI and engine: run it on the host with `uv run --package backend fastapi-canon worker runner`. The Compose worker has no Docker access.
+Set `AGENT_SANDBOX_IMAGE` (for example `python:3.14-slim`, pulled beforehand) to give the agent an isolated workspace with shell and file tools. The worker starts one container per turn, so it needs the Docker CLI and engine: run it on the host with `uv run --package backend canon run runner`. The Compose worker has no Docker access.
 
 ## Codex authentication
 

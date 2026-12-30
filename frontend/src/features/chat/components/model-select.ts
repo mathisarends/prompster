@@ -1,7 +1,7 @@
 import { localized, msg } from "@lit/localize";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import type { LlmOptionResponse } from "@api/client/src/llm";
+import type { LLMOptionResponse } from "@api/client";
 import { emit } from "@shared/events";
 import { modelProvider, providerIcon } from "@shared/ui/chat/model-provider";
 
@@ -15,7 +15,7 @@ const modelName = (label: string) => label.replace(/\s*\([^)]*\)\s*$/, "");
 @customElement("model-select")
 @localized()
 export class ModelSelect extends LitElement {
-  @property({ attribute: false }) options: LlmOptionResponse[] = [];
+  @property({ attribute: false }) options: LLMOptionResponse[] = [];
   @property() value = "";
   @property({ type: Boolean }) disabled = false;
 

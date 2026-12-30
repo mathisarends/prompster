@@ -3,14 +3,14 @@ import os
 from uuid import UUID
 
 import pytest
-from fastapi_canon import Composition, Feature, Scoped
-from fastapi_canon.integrations import Database
+from canon import Scoped
+from dishka import Provider, Scope
+from doubles.database import database
 from sqlalchemy import Column, MetaData, Table, Uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from agent import AgentCheckpoint, AgentCommit
 from backend.features.session.infrastructure.checkpoints import AgentCheckpoints
-from backend.features.session.infrastructure.di import CheckpointProvider
 from backend.features.session.infrastructure.orm import AgentCheckpointRow
 
 
@@ -20,22 +20,17 @@ async def test_checkpoint_survives_stream_rollback_and_execution_only_updates() 
     if not url:
         pytest.skip("Set TEST_POSTGRES_URI to exercise PostgreSQL checkpoint storage")
     sessions = Table("sessions", MetaData(), Column("id", Uuid, primary_key=True))
-    feature = Feature(
-        name="session",
-        providers=[CheckpointProvider],
-        tables=[sessions, AgentCheckpointRow],
-    )
-    composition = Composition(
-        features=[feature],
-        database=Database.for_test(url=url),
-    )
+    provider = Provider(scope=Scope.REQUEST)
+    provider.provide(AgentCheckpoints)
     session_id = UUID(int=1)
-    async with composition.container() as container:
+    async with database(
+        sessions, AgentCheckpointRow.__table__, url=url, providers=(provider,)
+    ) as container:
         async with container() as request:
             db = await request.get(AsyncSession)
             await db.execute(sessions.insert().values(id=session_id))
 
-        scoped = await container.get(Scoped[AgentCheckpoints])
+        scoped = Scoped(container, AgentCheckpoints)
         async with scoped.open() as checkpoints:
             assert await checkpoints.load(session_id) is None
 

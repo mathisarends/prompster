@@ -5,11 +5,7 @@ from uuid import UUID
 
 from backend.features.user.application import UserDeleteInformation, UserService
 from backend.features.user.domain import SpotifyAccount, User
-from backend.features.user.presentation.router import (
-    delete_me,
-    get_delete_information,
-    get_me,
-)
+from backend.features.user.presentation import Users
 from backend.shared.authentication import AuthenticatedUser
 
 
@@ -44,17 +40,19 @@ class _UserServiceStub:
         return UserDeleteInformation(session_count=self.session_count)
 
 
+def _users(service: _UserServiceStub, user_id: UUID) -> Users:
+    users = Users()
+    users.current_user = _signed_in(user_id)
+    users.service = cast(UserService, service)
+    return users
+
+
 class TestGetMeRoute:
     def test_get_me_returns_user(self) -> None:
         user_service = _UserServiceStub()
         authenticated_user_id = UUID(int=2)
 
-        response = asyncio.run(
-            get_me(
-                current_user=_signed_in(authenticated_user_id),
-                service=cast(UserService, user_service),
-            )
-        )
+        response = asyncio.run(_users(user_service, authenticated_user_id).get_me())
 
         assert response.id == user_service.user.id
         assert response.name == "Mathis"
@@ -68,12 +66,7 @@ class TestDeleteMeRoute:
         service = _UserServiceStub()
         authenticated_user_id = UUID(int=3)
 
-        asyncio.run(
-            delete_me(
-                current_user=_signed_in(authenticated_user_id),
-                service=cast(UserService, service),
-            )
-        )
+        asyncio.run(_users(service, authenticated_user_id).delete_me())
 
         assert service.received_delete_user_id == authenticated_user_id
 
@@ -85,10 +78,7 @@ class TestGetDeleteInformationRoute:
         authenticated_user_id = UUID(int=4)
 
         response = asyncio.run(
-            get_delete_information(
-                current_user=_signed_in(authenticated_user_id),
-                service=cast(UserService, service),
-            )
+            _users(service, authenticated_user_id).get_delete_information()
         )
 
         assert response.session_count == 5

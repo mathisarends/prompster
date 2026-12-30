@@ -1,4 +1,5 @@
-from fastapi_canon import Inject, Router
+from canon import Feature, contract, inject, public
+from canon.integrations import http
 
 from backend.features.health.application import ReadinessCheck
 from backend.features.health.presentation.errors import (
@@ -9,20 +10,16 @@ from backend.features.health.presentation.schema import (
     ReadinessResponse,
 )
 
-router = Router(
-    namespace="system",
-    tags=["system"],
-)
 
+class System(Feature, requires=public):
+    @http.get("/health")
+    async def health_check(self) -> HealthResponse:
+        return HealthResponse()
 
-@router.get("/health")
-async def health_check() -> HealthResponse:
-    return HealthResponse()
-
-
-@router.get("/readiness", raises=[SERVICE_NOT_READY_ERROR])
-async def readiness_check(
-    readiness: Inject[ReadinessCheck],
-) -> ReadinessResponse:
-    await readiness.check()
-    return ReadinessResponse()
+    @http.get("/readiness")
+    @contract(raises=[SERVICE_NOT_READY_ERROR])
+    async def readiness_check(
+        self, readiness: ReadinessCheck = inject()
+    ) -> ReadinessResponse:
+        await readiness()
+        return ReadinessResponse()

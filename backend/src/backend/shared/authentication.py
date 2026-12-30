@@ -9,6 +9,9 @@ from pydantic import BaseModel
 
 type SameSitePolicy = Literal["lax", "strict", "none"]
 
+DEFAULT_ACCESS_COOKIE = "access_token"
+DEFAULT_REFRESH_COOKIE = "refresh_token"
+
 
 class SessionExpiredError(Exception):
     pass

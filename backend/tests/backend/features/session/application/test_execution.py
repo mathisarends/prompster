@@ -4,9 +4,9 @@ from unittest.mock import Mock
 from uuid import UUID
 
 import pytest
+from canon import Scoped
 from doubles.runs import InMemoryRunFeed, InMemoryRunQueue
 from doubles.scopes import scoped, scoped_from
-from fastapi_canon import Scoped
 
 from backend.features.session.application import (
     AbandonedRuns,

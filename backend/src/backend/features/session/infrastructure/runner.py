@@ -3,7 +3,7 @@ import logging
 from collections.abc import AsyncGenerator
 from contextlib import aclosing, asynccontextmanager
 
-from fastapi_canon import Scoped
+from canon import Scoped
 from pydantic_ai.models import Model
 from spotifyify import SpotifyClient
 

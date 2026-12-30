@@ -6,13 +6,11 @@ from alembic import context
 from alembic.autogenerate.api import AutogenContext
 from alembic.operations.ops import MigrationScript
 from sqlalchemy import Connection
-from sqlmodel import SQLModel
 
-# Importing the composition registers the tables of every feature.
-import backend.composition  # noqa: F401
-from backend.platform.database.di import create_database
+from backend.platform.database import create_engine
 from backend.platform.database.drops import reject_unapproved_drops
 from backend.platform.database.settings import DatabaseSettings
+from backend.tables import metadata
 
 if context.config.config_file_name is not None:
     fileConfig(context.config.config_file_name, disable_existing_loggers=False)
@@ -36,7 +34,7 @@ def _review_drops(
 def _run_migrations(connection: Connection) -> None:
     context.configure(
         connection=connection,
-        target_metadata=SQLModel.metadata,
+        target_metadata=metadata(),
         process_revision_directives=_review_drops,
         render_item=_render_item,
     )
@@ -45,9 +43,12 @@ def _run_migrations(connection: Connection) -> None:
 
 
 async def _run_online() -> None:
-    database = create_database(DatabaseSettings())
-    async with database.open_engine() as engine, engine.connect() as connection:
-        await connection.run_sync(_run_migrations)
+    engine = create_engine(DatabaseSettings())
+    try:
+        async with engine.connect() as connection:
+            await connection.run_sync(_run_migrations)
+    finally:
+        await engine.dispose()
 
 
 asyncio.run(_run_online())

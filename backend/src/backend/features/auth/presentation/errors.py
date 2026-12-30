@@ -1,11 +1,10 @@
-from fastapi import status
-from fastapi_canon import Error
+from canon.errors import Error
 
-from backend.shared.authentication import SessionInvalidError
 
-SESSION_INVALID_ERROR = Error(
-    error=SessionInvalidError,
-    status=status.HTTP_401_UNAUTHORIZED,
-    code="session_invalid",
-    title="Invalid session",
+class InvalidOAuthStateError(ValueError):
+    pass
+
+
+INVALID_OAUTH_STATE_ERROR = Error(
+    InvalidOAuthStateError, title="Could not start sign-in"
 )

@@ -1,88 +1,86 @@
 from importlib.metadata import version
 
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi_canon import Composition, ErrorOptions, Feature, Inject, Service, Worker
-from fastapi_canon.integrations import Logging, Redaction
-from starlette.middleware import Middleware
+from canon import Application
+from dishka import Provider
 
-from backend.env import EnvSettings, LoggingLevelSettings
-from backend.features.auth.feature import feature as auth_feature
-from backend.features.health.feature import feature as health_feature
-from backend.features.llm.feature import feature as llm_feature
-from backend.features.oauth_connections.feature import (
-    feature as oauth_connections_feature,
+from backend.features.auth.infrastructure.di import AuthProvider
+from backend.features.auth.presentation import Auth
+from backend.features.health.infrastructure import HealthProvider
+from backend.features.health.presentation import System
+from backend.features.llm.infrastructure import LLMFeatureProvider
+from backend.features.llm.presentation import LLMOptions
+from backend.features.oauth_connections.infrastructure import OAuthConnectionsProvider
+from backend.features.oauth_connections.presentation import SpotifyAccount
+from backend.features.session.infrastructure.di import (
+    SessionApiProvider,
+    SessionProvider,
+    TurnProvider,
 )
-from backend.features.session.application import RunWorkerOptions
-from backend.features.session.feature import (
-    feature as session_feature,
-    run_worker_jobs,
+from backend.features.session.presentation import (
+    ImageAttachments,
+    Playlist,
+    SessionCollection,
+    SessionDetails,
+    SessionStreams,
+    TurnWorker,
 )
-from backend.features.spotify.feature import feature as spotify_feature
-from backend.features.user.feature import feature as user_feature
-from backend.platform.database.di import create_database
-from backend.platform.database.settings import DatabaseSettings
+from backend.features.spotify.infrastructure.di import (
+    SpotifyClientProvider,
+    SpotifyProvider,
+)
+from backend.features.spotify.presentation import Spotify
+from backend.features.user.infrastructure.di import UserProvider
+from backend.features.user.presentation import Users
+from backend.logging_setup import application_logging, server_logging
+from backend.platform.database.di import DatabaseProvider
 from backend.platform.redis.di import StreamsProvider
 from backend.platform.storage.di import ObjectStorageProvider
 
-_FEATURES = (
-    auth_feature,
-    health_feature,
-    llm_feature,
-    oauth_connections_feature,
-    spotify_feature,
-    session_feature,
-    user_feature,
-)
 
-_PLATFORM_FEATURE = Feature(
-    name="platform",
-    providers=(ObjectStorageProvider, StreamsProvider),
-)
-
-
-def create_composition(env: EnvSettings) -> Composition:
-    level = LoggingLevelSettings().effective_log_level
-    cors = Middleware(
-        CORSMiddleware,
-        allow_origins=env.allowed_origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-        expose_headers=["X-Request-ID"],
-    )
-    return Composition(
-        features=(_PLATFORM_FEATURE, *_FEATURES),
-        database=create_database(DatabaseSettings()),
-        errors=ErrorOptions(type_base="https://api.prompster.dev/problems"),
-        prefix="/api/v1",
-        service=Service(
-            name="prompster", version=version("backend"), environment=env.env.value
-        ),
-        logging=Logging(
-            include_extra=("requested", "added", "track_count", "concerns"),
-            redaction=Redaction(
-                query_params=("code", "state", "q", "query"),
-            ),
-            level=level,
-            format="json" if env.is_prod else "console",
-            exclusive=env.is_prod,
-            overrides={
-                "backend": level,
-                "agent": level,
-                "deck_pdf": level,
-                "uvicorn": "INFO",
-            },
-        ),
-        middleware=(cors,),
-        workers=(
-            Worker(
-                "runner",
-                background=run_worker_jobs,
-                grace_seconds=_grace_for_running_turns,
-            ),
-        ),
+def create_api() -> Application:
+    return Application(
+        *application_logging(),
+        *_shared(),
+        server_logging,
+        HealthProvider(),
+        System,
+        AuthProvider(),
+        Auth,
+        UserProvider(),
+        Users,
+        OAuthConnectionsProvider(),
+        SpotifyAccount,
+        SpotifyProvider(),
+        Spotify,
+        LLMOptions,
+        SessionApiProvider(),
+        SessionCollection,
+        SessionDetails,
+        ImageAttachments,
+        Playlist,
+        SessionStreams,
+        name="prompster",
+        version=version("backend"),
     )
 
 
-def _grace_for_running_turns(options: Inject[RunWorkerOptions]) -> float:
-    return options.grace_seconds
+def create_runner() -> Application:
+    return Application(
+        *application_logging(),
+        *_shared(),
+        TurnProvider(),
+        TurnWorker,
+        name="prompster-runner",
+        version=version("backend"),
+    )
+
+
+def _shared() -> tuple[Provider, ...]:
+    return (
+        DatabaseProvider(),
+        ObjectStorageProvider(),
+        StreamsProvider(),
+        LLMFeatureProvider(),
+        SpotifyClientProvider(),
+        SessionProvider(),
+    )

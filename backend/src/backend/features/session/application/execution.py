@@ -3,8 +3,9 @@ import logging
 from collections.abc import Callable
 from contextlib import aclosing
 from dataclasses import dataclass
+from datetime import timedelta
 
-from fastapi_canon import Scoped
+from canon import Scoped
 
 from backend.features.session.application.events import Event
 from backend.features.session.application.runs import (
@@ -29,7 +30,7 @@ class RunQueued(asyncio.Event):
 @dataclass(frozen=True, slots=True)
 class RunWorkerOptions:
     concurrency: int = 8
-    grace_seconds: float = 30.0
+    grace: timedelta = timedelta(seconds=30)
     lease_seconds: float = 60.0
 
 

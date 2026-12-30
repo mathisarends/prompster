@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from fastapi_canon import Scoped
+from canon import Scoped
 
 from backend.features.oauth_connections.application import (
     GetSpotifyAccessToken,
@@ -53,7 +53,7 @@ class SpotifyExport:
         self,
         sessions: Scoped[SessionRepository],
         users: Scoped[UserRepository],
-        metadata_generator: PlaylistMetadataGenerator,
+        metadata_generator: Scoped[PlaylistMetadataGenerator],
         spotify_playlist_creator: SpotifyPlaylistCreator,
         get_spotify_access_token: Scoped[GetSpotifyAccessToken],
     ) -> None:
@@ -94,7 +94,8 @@ class SpotifyExport:
         access_token = await self._require_spotify_access_token(user_id=user_id)
 
         metadata_tracks = [self._to_metadata_track(track) for track in playlist.tracks]
-        metadata = await self._metadata_generator.generate(metadata_tracks)
+        async with self._metadata_generator.open() as generator:
+            metadata = await generator.generate(metadata_tracks)
 
         return SpotifyExportPlan(
             session_id=session.id,

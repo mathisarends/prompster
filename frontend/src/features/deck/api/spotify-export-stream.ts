@@ -1,10 +1,11 @@
 import { msg } from "@lit/localize";
-import { api } from "@api/api";
+import { subscribe, type Subscription } from "@api/api";
+import type { SessionId } from "@api/identifiers";
 import type {
-  SessionId,
+  SpotifyExportEvent,
   SpotifyExportRetryEvent,
   SpotifyPlaylistExportResponse,
-} from "@api/client/src/session";
+} from "@api/client";
 import { streamFailure } from "@shared/api/stream-failure";
 
 type StreamSpotifyExportOptions = {
@@ -17,9 +18,10 @@ export const streamSpotifyExport = async (
   { signal, onRetry }: StreamSpotifyExportOptions = {},
 ): Promise<SpotifyPlaylistExportResponse> => {
   let result: SpotifyPlaylistExportResponse | undefined;
+  let stream: Subscription<SpotifyExportEvent> | undefined;
   try {
-    await using events = await api.session.exportSpotify({ sessionId }, { signal });
-    for await (const event of events) {
+    stream = await subscribe(signal, (socket) => socket.exportSpotify({ sessionId }, { signal }));
+    for await (const event of stream.events) {
       switch (event.type) {
         case "spotify_export.retry":
           onRetry?.(event);
@@ -31,6 +33,8 @@ export const streamSpotifyExport = async (
     }
   } catch (error) {
     throw streamFailure(error, msg("Die Playlist konnte nicht zu Spotify exportiert werden."));
+  } finally {
+    await stream?.socket.close();
   }
   if (!result) {
     throw new Error(msg("Der Spotify-Export wurde ohne Ergebnis beendet."));

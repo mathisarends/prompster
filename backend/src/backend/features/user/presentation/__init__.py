@@ -1,3 +1,3 @@
-from backend.features.user.presentation.router import router
+from backend.features.user.presentation.router import Users
 
-__all__ = ["router"]
+__all__ = ["Users"]

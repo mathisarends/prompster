@@ -7,6 +7,7 @@ from urllib.parse import urlparse
 from fastapi import Request, Response
 
 from backend.env import EnvSettings
+from backend.features.auth.presentation.errors import InvalidOAuthStateError
 
 
 class OAuthStateCookies:
@@ -28,7 +29,7 @@ class OAuthStateCookies:
     def set(self, *, response: Response, state: str) -> None:
         normalized_state = state.strip()
         if not normalized_state:
-            raise ValueError("OAuth state must not be empty")
+            raise InvalidOAuthStateError("OAuth state must not be empty")
 
         signed_state = self._encode(state=normalized_state)
         self._delete_legacy_domain_cookie(response=response)
