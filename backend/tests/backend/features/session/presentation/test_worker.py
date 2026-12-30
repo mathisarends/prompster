@@ -283,6 +283,6 @@ def test_a_failed_turn_is_one_failed_job_and_a_routine_cleanup_stays_quiet(
     [cleanup] = [
         item for item in records if item.get("job_name") == "close_abandoned_runs"
     ]
-    assert cleanup["event"] == (
-        f"Run {abandoned.id} of session {abandoned.session_id} was abandoned"
-    )
+    assert cleanup["event"] == "run.abandoned"
+    assert cleanup["run_id"] == str(abandoned.id)
+    assert cleanup["session_id"] == str(abandoned.session_id)

@@ -1,9 +1,9 @@
 import asyncio
-import logging
 from collections.abc import Callable
 from contextlib import aclosing
 from dataclasses import dataclass
 
+import structlog
 from fastapi_canon import Scoped
 
 from backend.features.session.application.events import Event
@@ -16,7 +16,7 @@ from backend.features.session.application.runs import (
 )
 from backend.features.session.application.turn import Turn
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 _RENEWALS_PER_LEASE = 3
 _WORKER_STOPPED = "The worker stopped before the turn ended."
@@ -74,7 +74,7 @@ class ExecuteRun:
                 async with self._runs.open() as runs:
                     await runs.renew(run.id, lease_seconds=self._lease_seconds)
             except Exception:
-                logger.exception("Could not renew the lease of run %s", run.id)
+                logger.exception("run.lease_renewal_failed", run_id=run.id)
 
     async def _finish(self, run: Run, failure: RunFailure | None) -> None:
         async with self._runs.open() as runs:
@@ -91,6 +91,6 @@ class AbandonedRuns:
         abandoned = await self._runs.remove_expired()
         failure = RunFailure.of(RunInterruptedError(_WORKER_STOPPED))
         for run in abandoned:
-            logger.warning("Run %s of session %s was abandoned", run.id, run.session_id)
+            logger.warning("run.abandoned", run_id=run.id, session_id=run.session_id)
             await self._feed.close(run.key, failure=failure)
         return len(abandoned)

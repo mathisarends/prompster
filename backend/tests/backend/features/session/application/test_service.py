@@ -14,6 +14,8 @@ from doubles.sessions import (
     FakeSessionSummaryQuery,
 )
 from fastapi_canon import Scoped
+from structlog.processors import format_exc_info
+from structlog.testing import capture_logs
 
 from backend.features.session.application import (
     ActiveRun,
@@ -698,9 +700,7 @@ class TestSessionsSendMessage:
         assert session.title == "Rihanna Deck"
         assert generator.call_count == 0
 
-    def test_title_generator_error_falls_back_without_breaking_stream(
-        self, caplog: pytest.LogCaptureFixture
-    ) -> None:
+    def test_title_generator_error_falls_back_without_breaking_stream(self) -> None:
         owner_id = UUID(int=32)
         session = Session.create(title="", owner_id=owner_id)
         generator = _SessionTitleGeneratorStub(error=RuntimeError("title failed"))
@@ -709,19 +709,22 @@ class TestSessionsSendMessage:
             title_generator=generator,
         )
 
-        events = asyncio.run(
-            _collect_events(
-                service.send_message(
-                    session_id=session.id,
-                    user_id=owner_id,
-                    content="spiele rihanna hits",
+        with capture_logs(processors=[format_exc_info]) as logs:
+            events = asyncio.run(
+                _collect_events(
+                    service.send_message(
+                        session_id=session.id,
+                        user_id=owner_id,
+                        content="spiele rihanna hits",
+                    )
                 )
             )
-        )
 
         assert TitleGenerated(title="New Session") in events
         assert session.title == "New Session"
-        assert "title failed" in caplog.text
+        [failure] = [log for log in logs if log["log_level"] == "error"]
+        assert failure["event"] == "session.title_generation_failed"
+        assert "RuntimeError: title failed" in failure["exception"]
         assert any(isinstance(event, AssistantMessageCompleted) for event in events)
 
     def test_batches_consecutive_tool_calls_into_one_sequence(self) -> None:

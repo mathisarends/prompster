@@ -1,15 +1,14 @@
 import asyncio
-import logging
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import contextmanager
 from types import SimpleNamespace
 from typing import Any, cast
 
 import httpx2
-import pytest
 from doubles.spotify import FakeAppTokenProvider, make_retry_event
 from spotifyify import RetryEvent, SpotifyClient
 from spotifyify.http.retry_policy import HttpMethod
+from structlog.testing import capture_logs
 
 from backend.features.spotify.domain import SpotifySearchType, Track
 from backend.features.spotify.infrastructure.cache import (
@@ -338,26 +337,32 @@ class TestSpotifyifySearch:
         assert len(second_result.tracks) == 1
         assert spotify.tracks.call_count == 1
 
-    def test_search_logs_client_retries(self, caplog: pytest.LogCaptureFixture) -> None:
+    def test_search_logs_client_retries(self) -> None:
         spotify = _SpotifyStub(
             track_items=[_make_track()],
             retry=make_retry_event(method=HttpMethod.GET, path="/search"),
         )
         service = _make_search(cast(Any, spotify))
 
-        with caplog.at_level(
-            logging.WARNING,
-            logger="backend.features.spotify.infrastructure.search",
-        ):
+        with capture_logs() as logs:
             result = asyncio.run(
                 service.search(query="muse", types={SpotifySearchType.TRACK})
             )
 
         assert len(result.tracks) == 1
         assert spotify.retry_hook_callback is None
-        assert "Retrying Spotifyify request" in caplog.text
-        assert "path=/search" in caplog.text
-        assert "status_code=429" in caplog.text
+        assert logs == [
+            {
+                "event": "spotify.request_retried",
+                "log_level": "warning",
+                "method": "GET",
+                "path": "/search",
+                "status_code": 429,
+                "retry_in_seconds": 2.0,
+                "retry": 1,
+                "max_retries": 3,
+            }
+        ]
 
 
 class TestSpotifyClientContract:

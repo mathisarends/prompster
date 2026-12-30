@@ -1,6 +1,5 @@
 import asyncio
 import io
-import logging
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -8,11 +7,12 @@ from typing import Self
 from urllib.parse import urlsplit
 
 import httpx
+import structlog
 from PIL import Image, UnidentifiedImageError
 
 from deck_pdf.cover.palette import CoverPalette
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 SPOTIFY_COVER_HOSTS = ("scdn.co", "spotifycdn.com")
 
@@ -34,7 +34,7 @@ class CoverArt:
             with Image.open(io.BytesIO(data)) as source:
                 image = source.convert("RGB")
         except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
-            logger.warning("Cover could not be decoded: %s", error)
+            logger.warning("cover.decoding_failed", error=str(error))
             return None
         image.thumbnail((_PRINT_EDGE_PIXELS, _PRINT_EDGE_PIXELS))
         buffer = io.BytesIO()
@@ -91,9 +91,9 @@ async def _download(
             response = await client.get(url)
         response.raise_for_status()
     except httpx.HTTPError as error:
-        logger.warning("Cover download failed for %s: %s", url, error)
+        logger.warning("cover.download_failed", url=url, error=str(error))
         return None
     if len(response.content) > _MAX_COVER_BYTES:
-        logger.warning("Cover at %s exceeds the size limit", url)
+        logger.warning("cover.too_large", url=url)
         return None
     return await asyncio.to_thread(CoverArt.from_image_bytes, response.content)

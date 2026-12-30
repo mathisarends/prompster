@@ -1,9 +1,9 @@
-import logging
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+import structlog
 from harnessed import Agent, Limits
 from harnessed.models import Model
 from pydantic import BaseModel, Field
@@ -12,7 +12,7 @@ from agent.conversation import WithoutSkillTools
 from agent.deck import Deck, DeckTrack
 from agent.prompts import read_prompt
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 _MIN_TRACKS_FOR_REVIEW = 6
 _SORTS_AFTER_EVERY_YEAR = 10_000
@@ -88,8 +88,9 @@ class DeckCritic:
         metrics = _metrics(deck.tracks, self._target_size)
         concerns = _concentration_concerns(metrics)
         logger.info(
-            "Deck review computed",
-            extra={"track_count": metrics.track_count, "concerns": len(concerns)},
+            "deck.review_computed",
+            track_count=metrics.track_count,
+            concerns=len(concerns),
         )
         if not concerns:
             return DeckReview(

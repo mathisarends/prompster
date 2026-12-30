@@ -5,6 +5,7 @@ from importlib.metadata import version
 from io import StringIO
 
 import pytest
+import structlog
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from fastapi_canon import Service, inspect_app
@@ -65,16 +66,21 @@ def test_production_logs_identify_the_service_and_protect_callback_urls(
     )
 
     with TestClient(production_api):
-        logging.getLogger("agent.deck.store").info(
-            "Callback /login?code=private-code&state=private-state",
+        structlog.get_logger("agent.deck.store").info(
+            "deck.tracks_added",
+            requested=5,
+            added=3,
+            callback="/login?code=private-code&state=private-state",
+            prompt="private-prompt",
             exc_info=ValueError("Search /search?query=private-search&q=private-term"),
-            extra={"requested": 5, "added": 3, "prompt": "private-prompt"},
         )
 
     output = _log_output(capsys)
     assert "private-" not in output
     records = [json.loads(line) for line in output.splitlines()]
     [record] = [item for item in records if item["logger"] == "agent.deck.store"]
+    assert record["event"] == "deck.tracks_added"
+    assert record["level"] == "info"
     assert record["schema_version"] == 1
     assert record["service"] == "prompster"
     assert record["service_version"] == service.version
@@ -83,6 +89,7 @@ def test_production_logs_identify_the_service_and_protect_callback_urls(
     assert "ValueError" in record["exception"]
     assert record["requested"] == 5
     assert record["added"] == 3
+    assert record["prompt"] == "[REDACTED]"
 
 
 @pytest.mark.parametrize(
@@ -115,16 +122,16 @@ def test_production_logs_mask_loaded_secrets_in_plain_text(
     load()
 
     with TestClient(production_api):
-        logging.getLogger("backend.provider").warning(
-            "Provider rejected configured/%s+1",
-            unique,
+        structlog.get_logger("backend.provider").warning(
+            "provider.rejected",
+            reason=f"rejected configured/{unique}+1",
             exc_info=RuntimeError(f"body: configured%2F{unique}%2B1"),
         )
 
     output = _log_output(capsys)
     records = [json.loads(line) for line in output.splitlines()]
     [record] = [item for item in records if item["logger"] == "backend.provider"]
-    assert record["event"] == "Provider rejected [REDACTED]"
+    assert record["reason"] == "rejected [REDACTED]"
     assert "body: [REDACTED]" in record["exception"]
 
 

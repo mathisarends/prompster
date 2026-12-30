@@ -15,7 +15,7 @@ architecture:
       - agent.workspace
     runtime: [agent.agent, agent.events]
   third_party:
-    capabilities: [pydantic]
+    capabilities: [pydantic, structlog]
     # The backend translates agent events once and stays independent of the runtime.
     agent: [harnessed]
     # Use cases and routes never handle model SDK types.

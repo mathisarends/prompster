@@ -76,10 +76,11 @@ at DEBUG in development. Override with `LOG_LEVEL`. Dependencies default to WARN
 Match `X-Request-ID` to `request_id` in logs. WebSocket RPCs share a `connection_id`.
 
 Production records identify the service as `prompster` and include the installed
-backend version, `ENV` and a per-process `service_instance_id`. Canon keeps the
-agent's `requested`, `added`, `track_count` and `concerns` counters. It masks
-OAuth callback parameters (`code`, `state`) and search terms (`q`, `query`) in
-URLs, including those in exception messages.
+backend version, `ENV` and a per-process `service_instance_id`. Canon masks OAuth
+callback parameters (`code`, `state`) and search terms (`q`, `query`) in URLs,
+even in exceptions.
+
+Log `structlog` fields. Canon masks `prompt`; never log other private data.
 
 Settings classes inherit `AppSettings` in `env.py`. Canon then masks every loaded
 `SecretStr` anywhere in its log output, also when URL-encoded. `SpotifyCredentials`

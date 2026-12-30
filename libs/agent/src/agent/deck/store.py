@@ -1,7 +1,8 @@
-import logging
 from collections.abc import Sequence
 from dataclasses import replace
 from uuid import uuid4
+
+import structlog
 
 from agent.deck.events import (
     DeckChangedEvent,
@@ -12,7 +13,7 @@ from agent.deck.events import (
 )
 from agent.deck.views import Deck, DeckTrack, TrackReplacement
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 
 class DeckStore:
@@ -43,10 +44,7 @@ class DeckStore:
             fresh.append(track)
         remaining_capacity = max(0, self.max_tracks - len(current))
         added = tuple(fresh[:remaining_capacity])
-        logger.info(
-            "Adding tracks to deck",
-            extra={"requested": len(tracks), "added": len(added)},
-        )
+        logger.info("deck.tracks_added", requested=len(tracks), added=len(added))
         if self._deck is None:
             self._deck = Deck(id=str(uuid4()), name="Deck", tracks=added)
             return DeckCreatedEvent(deck=self._deck)

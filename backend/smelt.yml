@@ -26,7 +26,7 @@ architecture:
   third_party:
     everywhere: [pydantic]
     env: [fastapi_canon, pydantic_settings]
-    application: [fastapi_canon]
+    application: [fastapi_canon, structlog]
     presentation: [fastapi, fastapi_canon, starlette]
     infrastructure:
       - alembic
@@ -40,6 +40,7 @@ architecture:
       - spotifyify
       - sqlalchemy
       - sqlmodel
+      - structlog
       - yaml
     # Only these modules, not their whole layer.
     backend.features.auth.infrastructure.jwt: [jwt]

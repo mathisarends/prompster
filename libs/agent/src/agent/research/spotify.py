@@ -1,10 +1,10 @@
 import asyncio
-import logging
 from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterator
 from contextlib import aclosing, contextmanager
 from dataclasses import dataclass
 from typing import Self, cast
 
+import structlog
 from spotifyify import (
     Image,
     OnRetryHook,
@@ -21,7 +21,7 @@ from spotifyify.validation import spotify_id
 from agent.markup import release_label, self_closing_tag
 from agent.research.events import FoundPlaylist, FoundTrack
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 _PLAYLIST_TRACKS_PER_TOOL_RESULT = 50
 _DEVELOPMENT_MODE_MAX_SEARCH_PAGE_SIZE = 10
@@ -62,7 +62,7 @@ class Spotify:
         tracks = await _collect_search_results(
             self._client.tracks.iter_search, query, limit
         )
-        logger.info("Spotify track search %r found %d", query, len(tracks))
+        logger.info("spotify.tracks_searched", query=query, found=len(tracks))
         if not tracks:
             return TrackResults(text_for_model="No tracks found.", tracks=())
         return _track_results(tracks)
@@ -72,7 +72,7 @@ class Spotify:
         playlists = await _collect_search_results(
             self._client.playlists.iter_search, query, limit
         )
-        logger.info("Spotify playlist search %r found %d", query, len(playlists))
+        logger.info("spotify.playlists_searched", query=query, found=len(playlists))
         if not playlists:
             return PlaylistResults(text_for_model="No playlists found.", playlists=())
         return PlaylistResults(
@@ -91,10 +91,10 @@ class Spotify:
         )
         tracks = _playlist_items(page.items)
         logger.info(
-            "Spotify playlist %s page at %d has %d tracks",
-            playlist_id,
-            offset,
-            len(tracks),
+            "spotify.playlist_page_loaded",
+            playlist_id=playlist_id,
+            offset=offset,
+            track_count=len(tracks),
         )
         if not tracks:
             content = "Playlist is empty." if offset == 0 else "No more tracks."

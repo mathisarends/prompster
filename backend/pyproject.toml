@@ -30,6 +30,7 @@ dependencies = [
     "fastapi-canon[postgres,server,settings]==0.53.0",
     "pyyaml>=6.0.3",
     "redis>=6",
+    "structlog>=25.5,<27",
 ]
 
 [build-system]
