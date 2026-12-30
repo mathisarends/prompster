@@ -13,7 +13,7 @@ members = [
 ]
 
 [tool.uv]
-# fastapi-canon[codegen] 0.52.0 pins ruff==0.17.4 to format Python SDKs. This project
+# fastapi-canon[codegen] 0.53.0 pins ruff==0.17.4 to format Python SDKs. This project
 # generates only TypeScript, so the workspace keeps the Ruff version of its own checks.
 override-dependencies = ["ruff==0.17.8"]
 

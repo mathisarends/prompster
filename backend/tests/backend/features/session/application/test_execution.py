@@ -96,8 +96,12 @@ async def test_a_failing_turn_closes_the_feed_with_its_error_and_frees_the_sessi
 
     deployment = _Deployment(_turn_yielding(events))
 
-    await deployment.claim_and_execute()
+    with pytest.raises(ConnectionError, match="model unavailable") as failed:
+        await deployment.claim_and_execute()
 
+    assert failed.value.__notes__ == [
+        f"Run {_RUN.id} of session {_RUN.session_id} failed"
+    ]
     assert deployment.updates() == [
         RunUpdate(cursor="1", payload="Moment"),
         RunUpdate(
@@ -115,7 +119,8 @@ async def test_a_turn_the_worker_cannot_build_fails_at_once_and_frees_the_sessio
 ):
     deployment = _Deployment(scoped_from(Turn, _no_turn_without_model_credentials))
 
-    await deployment.claim_and_execute()
+    with pytest.raises(ValueError, match="OPENAI_API_KEY is required"):
+        await deployment.claim_and_execute()
 
     assert deployment.updates() == [
         RunUpdate(

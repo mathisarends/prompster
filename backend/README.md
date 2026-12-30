@@ -4,11 +4,9 @@ FastAPI application that exposes the Prompster API, wires all features together 
 
 Encapsulates:
 
-- HTTP API under `/api/v1` with `dishka` DI container
-- Google OAuth 2.0 authentication + JWT session management
+- HTTP API under `/api/v1`
 - Persistent chat sessions with tool-call history (PostgreSQL via SQLModel / asyncpg)
 - File storage for generated assets (S3 via obstore)
-- Spotify integration (OAuth token management, playlist creation)
 - PDF playlist deck generation (Typst + QR codes)
 - Streaming agent runs over typed Canon WebSocket RPC
 
@@ -90,8 +88,10 @@ comes from a library, so its provider calls `register_secrets`.
 `fastapi-canon serve` masks secrets during startup and disables duplicate access logs.
 Uvicorn stays at INFO because its WebSocket debug logs can expose cookies and messages.
 
-Logs go to stderr. Filter `fastapi_canon.access` for requests and `service.*` events
-for startup and shutdown.
+Logs go to stderr. Filter `fastapi_canon.access` for requests, `service.*` for startup
+and shutdown and `fastapi_canon.operations.jobs` for the worker. A failed turn is one
+`job.failed` record with traceback. Jobs over five minutes log a warning. Quick
+cleanups stay silent.
 
 ### architecture checks
 
