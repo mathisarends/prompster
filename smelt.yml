@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.40.0/docs/schema/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.41.0/docs/schema/smelt.schema.json
 # Shared policy for the uv workspace. Member architectures live in
 # backend/smelt.yml, libs/agent/smelt.yml and libs/deck_pdf/smelt.yml.
 #
@@ -6,7 +6,11 @@
 # project knows and where it deviates. `smelt policy sync` updates it.
 version: 5
 extends: [.smelt/base.yml]
-extensions: [.smelt/rules/*.py]
+extensions:
+  - .smelt/rules/*.py
+  - package:smelt-cli/fastapi
+  - package:smelt-cli/fastapi-canon
+  - package:smelt-cli/dishka
 
 project:
   workspace: uv
@@ -18,54 +22,6 @@ architecture:
     cycles: {extend: [features, layers, siblings]}
   members:
     backend: {may_depend_on: [libs/agent, libs/deck_pdf]}
-  # Each SDK has an owner. Other modules use the port or type the owner offers.
-  importers:
-    cryptography:
-      only: [backend.features.oauth_connections.infrastructure.cipher]
-      reason: Stored OAuth tokens are encrypted and decrypted in one place.
-    harnessed:
-      only: [agent.**, backend.features.session.infrastructure.agent_io.events]
-      reason: The backend translates agent events once and stays independent of the runtime.
-    jwt:
-      only: [backend.features.auth.infrastructure.jwt]
-      reason: Tokens are signed and verified behind the TokenIssuer port.
-    obstore:
-      only: [backend.platform.storage.s3.**]
-      reason: Features store files through the ObjectStorage port.
-    pdf-rendering:
-      dependencies: [qrcode, typst]
-      only: [deck_pdf.renderer]
-      reason: The renderer owns the Typst template and its QR codes.
-    PIL:
-      only: [deck_pdf.cover.art, deck_pdf.cover.palette]
-      reason: Image decoding stays with the cover modules.
-    pydantic_ai:
-      only:
-        - agent.agent
-        - backend.features.llm.**
-        - backend.features.session.infrastructure.**
-      reason: Use cases and routes never handle model SDK types.
-    redis:
-      only: [backend.platform.redis.**]
-      reason: Features append to and read streams through the Streams port.
-    spotifyify:
-      only:
-        - agent.research.**
-        - backend.features.spotify.infrastructure.**
-        # The agent shares the Spotify client that the backend opens.
-        - backend.features.session.infrastructure.di
-        - backend.features.session.infrastructure.runner
-      reason: Other features use the ports and types of the spotify feature.
-    sqlmodel:
-      only:
-        - backend.features.oauth_connections.infrastructure.orm
-        - backend.features.session.infrastructure.orm
-        - backend.features.user.infrastructure.orm
-        - backend.platform.database.orm
-      reason: Tables are defined in orm modules; repositories query them with SQLAlchemy.
-    yaml:
-      only: [backend.features.llm.infrastructure.registry_loader]
-      reason: The model registry is the only YAML file the app reads.
 
 style:
   imports: {style: absolute}
@@ -110,3 +66,9 @@ rules:
   layout/forbidden-nested-class: on
   layout/misplaced-local-helper: on
   project/feature-registration: on
+  # Library checks that the shared policy leaves to each project.
+  dishka/redundant-provider: on
+  fastapi-canon/contract-in-router: on
+  fastapi-canon/prefer-empty-response: on
+  fastapi/missing-route-contract: on
+  fastapi/redundant-router-name: on

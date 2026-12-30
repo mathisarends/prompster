@@ -1,17 +1,17 @@
 architecture:
   layers:
-    model:
-      modules: [deck_pdf.card, deck_pdf.cover.palette]
-      may_depend_on: []
-      third_party: {allow: [PIL]}
-    covers:
-      modules: [deck_pdf.cover.art]
-      may_depend_on: [model]
-      third_party: {allow: [PIL, httpx]}
-    rendering:
-      modules: [deck_pdf.renderer]
-      may_depend_on: [model, covers]
-      third_party: {allow: [qrcode, typst]}
+    model: []
+    covers: [model]
+    rendering: [model, covers]
+  layer_modules:
+    model: [deck_pdf.card, deck_pdf.cover.palette]
+    covers: [deck_pdf.cover.art]
+    rendering: [deck_pdf.renderer]
+  third_party:
+    covers: [PIL, httpx]
+    rendering: [qrcode, typst]
+    # Image decoding stays with the cover modules.
+    deck_pdf.cover.palette: [PIL]
   packages:
     deck-pdf-api:
       match: deck_pdf

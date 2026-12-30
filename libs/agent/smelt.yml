@@ -1,23 +1,28 @@
 architecture:
   layers:
-    foundation:
-      modules: [agent.markup, agent.prompts]
-      may_depend_on: []
+    foundation: []
+    capabilities: [foundation]
+    runtime: [foundation, capabilities]
+  layer_modules:
+    foundation: [agent.markup, agent.prompts]
     capabilities:
-      modules:
-        - agent.activity
-        - agent.conversation
-        - agent.deck
-        - agent.onboarding
-        - agent.research
-        - agent.review
-        - agent.workspace
-      may_depend_on: [foundation]
-      third_party: {allow: [harnessed, pydantic, spotifyify]}
-    runtime:
-      modules: [agent.agent, agent.events]
-      may_depend_on: [foundation, capabilities]
-      third_party: {allow: [harnessed, pydantic_ai]}
+      - agent.activity
+      - agent.conversation
+      - agent.deck
+      - agent.onboarding
+      - agent.research
+      - agent.review
+      - agent.workspace
+    runtime: [agent.agent, agent.events]
+  third_party:
+    capabilities: [pydantic]
+    # The backend translates agent events once and stays independent of the runtime.
+    agent: [harnessed]
+    # Use cases and routes never handle model SDK types.
+    agent.agent: [pydantic_ai]
+    # The agent shares the Spotify client that the backend opens.
+    # Other features use the ports and types of the spotify feature.
+    agent.research: [spotifyify]
   packages:
     agent-api:
       match: agent
