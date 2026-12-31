@@ -1,3 +1,3 @@
-from backend.features.spotify.infrastructure.di import SpotifyProvider
+from backend.features.spotify.infrastructure.provider import SpotifyProvider
 
 __all__ = ["SpotifyProvider"]

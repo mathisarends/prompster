@@ -2,7 +2,6 @@ from backend.features.session.application.add_track import AddSpotifyTrack
 from backend.features.session.application.attachments import (
     ImageReference,
     ImageUpload,
-    InvalidImageAttachmentError,
     ResolveImageUrls,
     StashedImage,
     StashImage,
@@ -10,6 +9,12 @@ from backend.features.session.application.attachments import (
 from backend.features.session.application.conversation import (
     Conversation,
     MessageAttachment,
+)
+from backend.features.session.application.errors import (
+    InvalidImageAttachmentError,
+    RunFailedError,
+    RunInProgressError,
+    RunInterruptedError,
 )
 from backend.features.session.application.events import (
     AssistantMessageCancelled,
@@ -83,8 +88,6 @@ from backend.features.session.application.runs import (
     RunFailure,
     RunFeed,
     RunInbox,
-    RunInProgressError,
-    RunInterruptedError,
     RunKey,
     RunKind,
     RunQueue,
@@ -93,7 +96,7 @@ from backend.features.session.application.runs import (
 )
 from backend.features.session.application.service import Sessions
 from backend.features.session.application.turn import Turn
-from backend.features.session.application.turns import RunFailedError, Turns
+from backend.features.session.application.turns import Turns
 
 __all__ = [
     "AbandonedRuns",

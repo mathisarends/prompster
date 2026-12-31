@@ -12,7 +12,7 @@ from backend.features.session.application import (
     RunKind,
     RunQueue,
 )
-from backend.features.session.infrastructure.orm import RunRow
+from backend.features.session.infrastructure.models import RunRow
 
 
 class SqlRunQueue(RunQueue):

@@ -1,11 +1,7 @@
 from fastapi_canon import Feature
 from fastapi_canon.integrations.database import Tables
 
-from backend.features.session.infrastructure.di import (
-    CheckpointProvider,
-    SessionProvider,
-)
-from backend.features.session.infrastructure.orm import (
+from backend.features.session.infrastructure.models import (
     AgentCheckpointRow,
     ArtistReferenceRow,
     AssistantMessageRow,
@@ -21,6 +17,10 @@ from backend.features.session.infrastructure.orm import (
     ToolCallRow,
     ToolCallSequenceRow,
     UserMessageRow,
+)
+from backend.features.session.infrastructure.provider import (
+    CheckpointProvider,
+    SessionProvider,
 )
 from backend.features.session.presentation import (
     router,

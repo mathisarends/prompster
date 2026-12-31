@@ -1,5 +1,5 @@
 from backend.features.llm.domain import LLMRegistry
-from backend.features.llm.presentation.schema import (
+from backend.features.llm.presentation.schemas import (
     LLMCapabilitiesResponse,
     LLMDefaultsResponse,
     LLMOptionResponse,

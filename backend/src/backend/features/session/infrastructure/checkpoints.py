@@ -8,7 +8,7 @@ from sqlalchemy.dialects.postgresql import Insert, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from agent import AgentCheckpoint, AgentCommit
-from backend.features.session.infrastructure.orm import AgentCheckpointRow
+from backend.features.session.infrastructure.models import AgentCheckpointRow
 
 
 @dataclass(frozen=True, slots=True)

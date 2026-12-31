@@ -17,14 +17,6 @@ class RunKind(StrEnum):
     ONBOARDING = "onboarding"
 
 
-class RunInProgressError(Exception):
-    pass
-
-
-class RunInterruptedError(Exception):
-    pass
-
-
 @dataclass(frozen=True, slots=True)
 class RunKey:
     session_id: UUID

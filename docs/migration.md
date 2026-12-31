@@ -41,7 +41,7 @@ Oder alles zusammen starten (backend wartet auf erfolgreiche Migration):
 
 ## Neue Migration erstellen
 
-1. Modell in `infrastructure/orm.py` des Features ändern. Eine neue Tabelle in
+1. Modell in `infrastructure/models.py` des Features ändern. Eine neue Tabelle in
    `Tables(...)` des Features eintragen, dem sie gehört (`feature.py` des
    Features, z. B. `backend/src/backend/features/session/feature.py`).
 2. Revision erzeugen:

@@ -9,7 +9,7 @@ from backend.features.session.domain import (
     SessionNotFoundError,
     SessionRepository,
 )
-from backend.features.session.infrastructure.orm import (
+from backend.features.session.infrastructure.models import (
     PlaylistRow,
     SessionRow,
     ToolCallSequenceRow,

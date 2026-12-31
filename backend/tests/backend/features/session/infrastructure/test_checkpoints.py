@@ -10,8 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from agent import AgentCheckpoint, AgentCommit
 from backend.features.session.infrastructure.checkpoints import AgentCheckpoints
-from backend.features.session.infrastructure.di import CheckpointProvider
-from backend.features.session.infrastructure.orm import AgentCheckpointRow
+from backend.features.session.infrastructure.models import AgentCheckpointRow
+from backend.features.session.infrastructure.provider import CheckpointProvider
 
 
 @pytest.mark.asyncio

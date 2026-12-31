@@ -8,7 +8,7 @@ architecture:
   composition_root: [backend.main, backend.app, backend.composition, backend.runner]
   wiring:
     - backend.features.*.feature
-    - backend.features.*.infrastructure.di
+    - backend.features.*.infrastructure.provider
     - backend.platform.*.di
 
   layers:
@@ -76,7 +76,7 @@ overrides:
       bases:
         pydantic.BaseModel: backend.presentation.schema.Schema
   # Stream events are told apart by type, HTTP session entries by kind.
-  - match: backend.features.session.presentation.streams
+  - match: backend.features.session.presentation.schemas.streams
     style:
       discriminator_name: type
   - match: backend.features.*.domain
