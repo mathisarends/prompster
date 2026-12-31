@@ -8,7 +8,7 @@ from backend.features.session.application import (
     Summary,
     SummaryQuery,
 )
-from backend.features.session.infrastructure.orm import (
+from backend.features.session.infrastructure.models import (
     PlaylistRow,
     PlaylistTrackRow,
     SessionRow,

@@ -11,7 +11,7 @@ from backend.features.oauth_connections.presentation.errors import (
     SPOTIFY_CONNECTION_NOT_FOUND_ERROR,
     SPOTIFY_TOKEN_REVOKED_ERROR,
 )
-from backend.features.oauth_connections.presentation.schema import (
+from backend.features.oauth_connections.presentation.schemas import (
     SpotifyAccessTokenResponse,
 )
 from backend.features.oauth_connections.presentation.state_cookies import (

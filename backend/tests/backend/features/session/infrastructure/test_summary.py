@@ -8,7 +8,7 @@ from fastapi_canon import Application, Feature
 from fastapi_canon.integrations.database import Database, Tables
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.features.session.infrastructure.orm import (
+from backend.features.session.infrastructure.models import (
     PlaylistRow,
     PlaylistTrackRow,
     SessionRow,

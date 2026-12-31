@@ -12,7 +12,7 @@ from backend.features.user.domain import (
     User,
     UserRepository,
 )
-from backend.features.user.infrastructure.orm import (
+from backend.features.user.infrastructure.models import (
     AuthIdentityRow,
     UserRow,
 )

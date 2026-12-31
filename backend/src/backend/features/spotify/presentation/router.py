@@ -9,7 +9,7 @@ from backend.features.spotify.domain import SpotifySearchType
 from backend.features.spotify.presentation.mapper import (
     to_spotify_unified_search_response,
 )
-from backend.features.spotify.presentation.schema import (
+from backend.features.spotify.presentation.schemas import (
     SpotifyUnifiedSearchResponse,
 )
 from backend.shared.authentication import AuthenticatedUser

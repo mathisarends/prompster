@@ -29,19 +29,18 @@ Start with a flat `presentation/` package. Add modules as needed.
 | Module | Responsibility |
 |---|---|
 | `router.py` | Declare routes, inject dependencies, call the application and return mapped results |
-| `schema.py` | Define request and response models, including wire-level validation |
+| `schemas.py` | Define request and response models, including wire-level validation |
 | `mapper.py` | Convert between application or domain values and API models |
-| `gate.py` | Define reusable access requirements, such as the shared gate in `auth/presentation/authentication/` |
+| `gates.py` | Define reusable access requirements, such as the shared gates of `auth` |
 | `errors.py` | Map public exceptions to Canon Problem Details |
 
 Keep orchestration such as resolving a Spotify link before adding a track in
-`application/`. When a feature grows, group related routes and models under
-the same package. For example, `session/presentation/` contains `sessions/`,
-`playlist/`, `attachments/` and `streams/`.
+`application/`. When a feature grows, split a module into the package of its role:
+`session/presentation/` contains `routers/`, `schemas/` and `mappers/`, each with
+modules such as `session.py`, `playlist.py` and `attachments.py`.
 
-Its top-level router groups the
-HTTP endpoints. Shared entry models and mapping live one level above the
-groups so the session response and stream snapshots use the same wire format.
+`routers/http.py` groups the HTTP endpoints. The session response and stream
+snapshots share the models in `schemas/session.py`.
 Mirror these packages under `tests/backend/features/`.
 
 ### HTTP routes
@@ -186,12 +185,12 @@ surrounding turn.
 The checkpoint and Redis tests need `TEST_POSTGRES_URI` and `TEST_REDIS_URL`.
 Canon creates and removes a separate schema in that test database.
 
-The handlers live in `src/backend/features/session/presentation/streams/`:
+The handlers live in `src/backend/features/session/presentation/`:
 
-- `router.py` declares the stream and method handlers, the socket's path and its origin and sign-in checks.
-- `schema.py` defines method and stream parameters.
-- `events.py` defines the event payloads using `Schema` and camelCase wire names.
-- `stream.py`, `mapper.py`, and `spotify_export.py` adapt application events and export progress.
+- `routers/streams.py` declares the stream and method handlers, the socket's path and its origin and sign-in checks.
+- `schemas/streams/params.py` defines method and stream parameters.
+- `schemas/streams/events.py` defines the event payloads using `Schema` and camelCase wire names.
+- `event_stream.py`, `mappers/events.py` and `spotify_export.py` adapt application events and export progress.
 
 `SpotifyExport.validate_and_plan` runs before any Spotify write, so domain errors end
 the stream before it changes a playlist. The Spotify client reports retries through a

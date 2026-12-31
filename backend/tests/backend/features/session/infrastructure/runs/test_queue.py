@@ -10,7 +10,7 @@ from sqlalchemy import Column, MetaData, Table, Uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.features.session.application import Run, RunInProgressError, RunKind
-from backend.features.session.infrastructure.orm import RunRow
+from backend.features.session.infrastructure.models import RunRow
 from backend.features.session.infrastructure.runs.queue import SqlRunQueue
 
 _FIRST_SESSION = UUID(int=1)

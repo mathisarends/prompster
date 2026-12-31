@@ -1,4 +1,4 @@
-from backend.features.oauth_connections.infrastructure.di import (
+from backend.features.oauth_connections.infrastructure.provider import (
     OAuthConnectionsProvider,
 )
 
