@@ -128,4 +128,4 @@ Model definitions and defaults live in [`backend/src/backend/features/llm/models
 | Spotify playback is unavailable | In-browser playback requires a connected Spotify Premium account. |
 | Backend does not start after a schema change | Inspect the `migrate` service logs and follow the [migration guide](migration.md). |
 
-For the package boundaries, development checks, and code-generation commands, return to the [README](../README.md#development).
+For conventions, checks and code generation, see the [backend](../backend/README.md) and the [frontend](../frontend/README.md).
