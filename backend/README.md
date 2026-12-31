@@ -31,7 +31,7 @@ Start with a flat `presentation/` package. Add modules as needed.
 | `router.py` | Declare routes, inject dependencies, call the application and return mapped results |
 | `schemas.py` | Define request and response models, including wire-level validation |
 | `mapper.py` | Convert between application or domain values and API models |
-| `gates.py` | Define reusable access requirements, such as the shared gates of `auth` |
+| `gates.py` | Define reusable access requirements. The shared sign-in gates live in `backend.presentation` |
 | `errors.py` | Map public exceptions to Canon Problem Details |
 | `background.py` | Declare the jobs of the worker |
 

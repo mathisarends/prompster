@@ -19,7 +19,6 @@ from backend.features.auth.infrastructure.settings import (
 )
 from backend.features.auth.presentation import (
     AuthCookies,
-    AuthCookieSettings,
     GoogleOAuthStateCookies,
     SpotifyLoginOAuthStateCookies,
 )
@@ -28,7 +27,7 @@ from backend.features.oauth_connections.infrastructure.settings import (
 )
 from backend.features.user.domain import UserRepository
 from backend.features.user.infrastructure.repository import SqlUserRepository
-from backend.shared.authentication import TokenIssuer
+from backend.shared.authentication import AuthCookieSettings, TokenIssuer
 
 _SECONDS_PER_MINUTE: Final = 60
 _SECONDS_PER_DAY: Final = 60 * 60 * 24

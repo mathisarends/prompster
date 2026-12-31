@@ -6,14 +6,14 @@ from fastapi import WebSocket
 from fastapi_canon import CookieAuth, Inject, authenticated, gate, ref
 
 from backend.env import EnvSettings
-from backend.features.auth.application import AuthenticationRequiredError
-from backend.features.auth.presentation.cookies import AuthCookieSettings
-from backend.features.auth.presentation.errors import (
+from backend.presentation.errors import (
     AUTHENTICATION_REQUIRED_ERROR,
     FORBIDDEN_ORIGIN_ERROR,
 )
 from backend.shared.authentication import (
+    AuthCookieSettings,
     AuthenticatedUser,
+    AuthenticationRequiredError,
     SessionExpiredError,
     SessionInvalidError,
     TokenIssuer,

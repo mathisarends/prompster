@@ -16,7 +16,6 @@ from fastapi_canon.testing import WebSocketTestClient, running
 
 from backend.composition import runner_logging
 from backend.env import EnvSettings
-from backend.features.auth.presentation import AuthCookieSettings
 from backend.features.session.application import (
     AbandonedRuns,
     Conversation,
@@ -44,7 +43,7 @@ from backend.features.session.infrastructure.runs.streams import (
     StreamRunSignal,
 )
 from backend.features.session.presentation import background, streams_router
-from backend.shared.authentication import TokenIssuer, TokenPayload
+from backend.shared.authentication import AuthCookieSettings, TokenIssuer, TokenPayload
 from backend.shared.streams import Streams
 
 _USER_ID = UUID(int=3)
