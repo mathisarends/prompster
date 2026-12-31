@@ -10,7 +10,7 @@ from alembic.operations.ops import (
 from alembic.util import CommandError
 
 
-# smelt: ignore-next[visibility/prefer-private-symbol] -- migrations/env.py calls it
+# smelt: ignore[visibility/prefer-private-symbol] -- migrations/env.py calls it
 def reject_unapproved_drops(upgrade: UpgradeOps, *, approved: Collection[str]) -> None:
     unapproved = sorted(set(_dropped_names(upgrade)).difference(approved))
     if unapproved:
