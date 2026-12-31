@@ -169,7 +169,7 @@ released. Errors shared by all operations are declared once on the namespaced ro
 On the router that owns the socket, `raises=` would also promise them for the handshake.
 
 Nothing holds a database connection while the model or Spotify works. `Turn` and
-`SpotifyExport` load in one `Scoped[SessionRepository].open()` block and save in
+`SpotifyExport` load in one `UnitOfWork[SessionRepository].open()` block and save in
 another, each one transaction.
 
 A turn is stored once, at its end; only its message is stored when

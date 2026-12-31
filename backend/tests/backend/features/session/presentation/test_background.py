@@ -6,12 +6,12 @@ from unittest.mock import Mock
 from uuid import UUID
 
 import pytest
-from dishka import Provider, Scope, provide
+from dishka import Provider, Scope, alias, provide
 from doubles.runs import InMemoryRunQueue, RunnerWaitingForStop, ScriptedRunner
 from doubles.sessions import FakeMessageAttachmentStore, FakeSessionRepository
 from doubles.streams import InMemoryStreams
 from fastapi import FastAPI
-from fastapi_canon import Application, Feature, Worker
+from fastapi_canon import Application, Feature, Scoped, Worker
 from fastapi_canon.testing import WebSocketTestClient, running
 
 from backend.composition import runner_logging
@@ -44,6 +44,7 @@ from backend.features.session.infrastructure.runs.streams import (
 )
 from backend.features.session.presentation import background, streams_router
 from backend.shared.authentication import AuthCookieSettings, TokenIssuer, TokenPayload
+from backend.shared.scopes import UnitOfWork
 from backend.shared.streams import Streams
 
 _USER_ID = UUID(int=3)
@@ -61,6 +62,14 @@ class _Dependencies(Provider):
     run_feed = provide(StreamRunFeed, provides=RunFeed, scope=Scope.APP)
     run_inbox = provide(StreamRunInbox, provides=RunInbox, scope=Scope.APP)
     run_signal = provide(StreamRunSignal, provides=RunSignal, scope=Scope.APP)
+    conversations = alias(
+        source=Scoped[Conversation], provides=UnitOfWork[Conversation]
+    )
+    stored_sessions = alias(
+        source=Scoped[SessionRepository], provides=UnitOfWork[SessionRepository]
+    )
+    queues = alias(source=Scoped[RunQueue], provides=UnitOfWork[RunQueue])
+    turn_scopes = alias(source=Scoped[Turn], provides=UnitOfWork[Turn])
 
     def __init__(
         self,

@@ -30,7 +30,7 @@ architecture:
   third_party:
     everywhere: [pydantic]
     env: [fastapi_canon, pydantic_settings]
-    application: [fastapi_canon, structlog]
+    application: [structlog]
     presentation: [fastapi, fastapi_canon, starlette]
     infrastructure:
       - alembic

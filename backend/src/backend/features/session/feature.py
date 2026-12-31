@@ -21,6 +21,7 @@ from backend.features.session.infrastructure.models import (
 from backend.features.session.infrastructure.provider import (
     CheckpointProvider,
     SessionProvider,
+    UnitOfWorkProvider,
 )
 from backend.features.session.presentation import (
     router,
@@ -30,7 +31,7 @@ from backend.features.session.presentation import (
 feature = Feature(
     name="session",
     routers=[router, streams_router],
-    providers=[SessionProvider, CheckpointProvider],
+    providers=[SessionProvider, CheckpointProvider, UnitOfWorkProvider],
     integrations=[
         Tables(
             SessionRow,

@@ -4,12 +4,12 @@ from contextlib import aclosing
 from dataclasses import dataclass
 
 import structlog
-from fastapi_canon import Scoped
 
 from backend.features.session.application.errors import RunInterruptedError
 from backend.features.session.application.events import Event
 from backend.features.session.application.runs import Run, RunFailure, RunFeed, RunQueue
 from backend.features.session.application.turn import Turn
+from backend.shared.scopes import UnitOfWork
 
 logger = structlog.get_logger(__name__)
 
@@ -30,9 +30,9 @@ class RunWorkerOptions:
 class ExecuteRun:
     def __init__(
         self,
-        turn: Scoped[Turn],
+        turn: UnitOfWork[Turn],
         feed: RunFeed,
-        runs: Scoped[RunQueue],
+        runs: UnitOfWork[RunQueue],
     ) -> None:
         self._turn = turn
         self._feed = feed

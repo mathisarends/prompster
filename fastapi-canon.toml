@@ -15,8 +15,6 @@ require-complete = true
 roots = ["backend/src"]
 features = ["backend.features"]
 select = ["ALL"]
-# The next change of this stack fixes these findings and removes the entry.
-ignore = ["architecture"]
 fail-on = "warning"
 
 [[checks.structure.per-file-ignores]]

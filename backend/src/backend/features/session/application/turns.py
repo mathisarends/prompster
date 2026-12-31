@@ -1,8 +1,6 @@
 from collections.abc import AsyncGenerator, Sequence
 from uuid import UUID
 
-from fastapi_canon import Scoped
-
 from backend.features.session.application.attachments import ImageReference
 from backend.features.session.application.conversation import (
     Conversation,
@@ -28,6 +26,7 @@ from backend.features.session.domain import (
     ToolCallAlreadyResolvedError,
     ToolCallNotFoundError,
 )
+from backend.shared.scopes import UnitOfWork
 
 _WAIT_FOR_UPDATES_SECONDS = 15.0
 _TURN_FAILED = "The turn failed."
@@ -36,8 +35,8 @@ _TURN_FAILED = "The turn failed."
 class Turns:
     def __init__(
         self,
-        conversations: Scoped[Conversation],
-        runs: Scoped[RunQueue],
+        conversations: UnitOfWork[Conversation],
+        runs: UnitOfWork[RunQueue],
         feed: RunFeed,
         signal: RunSignal,
     ) -> None:
