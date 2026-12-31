@@ -8,10 +8,9 @@ from backend.features.auth.application import (
     RefreshSession,
     SpotifyOAuthFlow,
 )
-from backend.features.auth.presentation.authentication import RefreshingUser
 from backend.features.auth.presentation.cookies import AuthCookies
 from backend.features.auth.presentation.errors import SESSION_INVALID_ERROR
-from backend.features.auth.presentation.gates import refreshing_session
+from backend.features.auth.presentation.gates import RefreshingUser, refreshing_session
 from backend.features.auth.presentation.popup import OAuthPopupResponse
 from backend.features.auth.presentation.state_cookies import (
     GoogleOAuthStateCookies,

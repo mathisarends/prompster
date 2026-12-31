@@ -1,8 +1,7 @@
 from collections.abc import AsyncIterator
 
-from fastapi_canon import Inject, Router, WebSocket
+from fastapi_canon import Inject, Router
 
-from backend.features.auth.presentation import allowed_origin, signed_in
 from backend.features.session.application import (
     RunCommand,
     SpotifyExport,
@@ -42,10 +41,10 @@ from backend.features.session.presentation.schemas.streams.params import (
     SessionRunParams,
     WatchRunParams,
 )
-from backend.features.session.presentation.spotify_export import (
+from backend.features.session.presentation.schemas.streams.spotify_export import (
     SpotifyExportEvent,
-    spotify_export_events,
 )
+from backend.features.session.presentation.spotify_export import spotify_export_events
 from backend.shared.authentication import AuthenticatedUser
 
 _RUNNING_TURN_ERRORS = (
@@ -60,13 +59,13 @@ _RUNNING_TURN_ERRORS = (
 )
 _AGENT_RUN_ERRORS = (SESSION_RUN_IN_PROGRESS_ERROR, *_RUNNING_TURN_ERRORS)
 
-session = Router(
+router = Router(
     namespace="session",
     raises=[SESSION_NOT_FOUND_ERROR, SESSION_ACCESS_DENIED_ERROR],
 )
 
 
-@session.ws.stream(
+@router.ws.stream(
     summary="Send a message and stream the resulting session updates.",
     raises=(
         PENDING_TOOL_CALLS_ERROR,
@@ -93,7 +92,7 @@ async def send_message(
         yield event
 
 
-@session.ws.stream(
+@router.ws.stream(
     summary="Complete onboarding and stream the resulting session updates.",
     raises=(
         INVALID_SESSION_PHASE_TRANSITION_ERROR,
@@ -114,7 +113,7 @@ async def complete_onboarding(
         yield event
 
 
-@session.ws.stream(
+@router.ws.stream(
     summary="Stream a queued or running turn from its first update.",
     raises=_RUNNING_TURN_ERRORS,
 )
@@ -132,7 +131,7 @@ async def watch_run(
         yield event
 
 
-@session.ws.stream(
+@router.ws.stream(
     summary="Export the session playlist with retry updates and the final playlist.",
     raises=(
         SESSION_PLAYLIST_EMPTY_ERROR,
@@ -152,7 +151,7 @@ async def export_spotify(
         yield event
 
 
-@session.ws.method(
+@router.ws.method(
     summary="Stop the running turn now, cancelling its current step.",
     idempotent=True,
 )
@@ -168,7 +167,7 @@ async def stop_run(
     )
 
 
-@session.ws.method(summary="Pause the running turn once its current step ends.")
+@router.ws.method(summary="Pause the running turn once its current step ends.")
 async def pause_run(
     params: SessionRunParams,
     current_user: Inject[AuthenticatedUser],
@@ -181,7 +180,7 @@ async def pause_run(
     )
 
 
-@session.ws.method(summary="Resume a paused turn.")
+@router.ws.method(summary="Resume a paused turn.")
 async def resume_run(
     params: SessionRunParams,
     current_user: Inject[AuthenticatedUser],
@@ -192,14 +191,3 @@ async def resume_run(
         user_id=current_user.id,
         command=RunCommand.RESUME,
     )
-
-
-router = Router(
-    websocket=WebSocket(
-        "/sessions/rpc",
-        name="session_rpc",
-        summary="Session message streams.",
-        requires=allowed_origin & signed_in,
-    ),
-    include=[session],
-)

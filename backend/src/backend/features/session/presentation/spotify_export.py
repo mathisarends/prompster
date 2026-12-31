@@ -1,47 +1,17 @@
 import asyncio
 from collections.abc import AsyncGenerator
-from enum import StrEnum
-from typing import Annotated, Literal
 from uuid import UUID
-
-from pydantic import Field
 
 from backend.features.session.application import SpotifyExport
 from backend.features.session.presentation.mappers.playlist import (
     to_spotify_playlist_export_response,
 )
-from backend.features.session.presentation.schemas.playlist import (
-    SpotifyPlaylistExportResponse,
+from backend.features.session.presentation.schemas.streams.spotify_export import (
+    SpotifyExportCompletedEvent,
+    SpotifyExportEvent,
+    SpotifyExportRetryEvent,
 )
 from backend.features.spotify.application import SpotifyRetry, forward_retries_to
-from backend.presentation import Schema
-
-
-class SpotifyExportEventType(StrEnum):
-    RETRY = "spotify_export.retry"
-    COMPLETED = "spotify_export.completed"
-
-
-class _SpotifyExportEventSchema(Schema):
-    type: SpotifyExportEventType
-
-
-class SpotifyExportRetryEvent(_SpotifyExportEventSchema):
-    type: Literal[SpotifyExportEventType.RETRY] = SpotifyExportEventType.RETRY
-    attempt: int
-    max_attempts: int
-    retry_in_seconds: float | None = None
-
-
-class SpotifyExportCompletedEvent(_SpotifyExportEventSchema):
-    type: Literal[SpotifyExportEventType.COMPLETED] = SpotifyExportEventType.COMPLETED
-    playlist: SpotifyPlaylistExportResponse
-
-
-type SpotifyExportEvent = Annotated[
-    SpotifyExportRetryEvent | SpotifyExportCompletedEvent,
-    Field(discriminator="type"),
-]
 
 
 async def spotify_export_events(

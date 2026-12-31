@@ -1,5 +1,4 @@
-from backend.features.auth.presentation.authentication import AuthCookieSettings
-from backend.features.auth.presentation.cookies import AuthCookies
+from backend.features.auth.presentation.cookies import AuthCookies, AuthCookieSettings
 from backend.features.auth.presentation.errors import SESSION_INVALID_ERROR
 from backend.features.auth.presentation.gates import allowed_origin, signed_in
 from backend.features.auth.presentation.router import router

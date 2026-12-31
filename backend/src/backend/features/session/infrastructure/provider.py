@@ -94,6 +94,7 @@ class SessionProvider(Provider):
     run_queue = provide(SqlRunQueue, provides=RunQueue, scope=Scope.REQUEST)
     run_feed = provide(StreamRunFeed, provides=RunFeed, scope=Scope.APP)
     run_inbox = provide(StreamRunInbox, provides=RunInbox, scope=Scope.APP)
+    run_queued = provide(RunQueued, scope=Scope.APP)
     run_signal = provide(StreamRunSignal, provides=RunSignal, scope=Scope.APP)
     turns = provide(Turns, scope=Scope.APP)
     turn = provide(Turn, scope=Scope.APP)
@@ -104,10 +105,6 @@ class SessionProvider(Provider):
     def provide_agent_workspaces(self, storage: ObjectStorage) -> AgentWorkspaces:
         image = AgentWorkspaceSettings().agent_sandbox_image
         return AgentWorkspaces(storage, image or None)
-
-    @provide(scope=Scope.APP)
-    def provide_run_queued(self) -> RunQueued:
-        return RunQueued()
 
     @provide(scope=Scope.APP)
     def provide_run_worker_options(self) -> RunWorkerOptions:

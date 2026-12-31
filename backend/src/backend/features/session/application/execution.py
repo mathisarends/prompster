@@ -6,14 +6,9 @@ from dataclasses import dataclass
 import structlog
 from fastapi_canon import Scoped
 
+from backend.features.session.application.errors import RunInterruptedError
 from backend.features.session.application.events import Event
-from backend.features.session.application.runs import (
-    Run,
-    RunFailure,
-    RunFeed,
-    RunInterruptedError,
-    RunQueue,
-)
+from backend.features.session.application.runs import Run, RunFailure, RunFeed, RunQueue
 from backend.features.session.application.turn import Turn
 
 logger = structlog.get_logger(__name__)

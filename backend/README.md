@@ -33,13 +33,14 @@ Start with a flat `presentation/` package. Add modules as needed.
 | `mapper.py` | Convert between application or domain values and API models |
 | `gates.py` | Define reusable access requirements, such as the shared gates of `auth` |
 | `errors.py` | Map public exceptions to Canon Problem Details |
+| `background.py` | Declare the jobs of the worker |
 
 Keep orchestration such as resolving a Spotify link before adding a track in
 `application/`. When a feature grows, split a module into the package of its role:
 `session/presentation/` contains `routers/`, `schemas/` and `mappers/`, each with
 modules such as `session.py`, `playlist.py` and `attachments.py`.
 
-`routers/http.py` groups the HTTP endpoints. The session response and stream
+The session response and stream
 snapshots share the models in `schemas/session.py`.
 Mirror these packages under `tests/backend/features/`.
 
@@ -64,8 +65,7 @@ Protected HTTP routers and the session WebSocket use the same `signed_in` gate.
 It validates the access cookie once per request or connection. Canon supplies the
 result to handlers via `Inject[AuthenticatedUser]`.
 
-The session router lists its groups in `include=[...]`, so even the schema endpoint,
-which takes no user argument, requires authentication. Login stays public. Only the refresh endpoint uses
+`routers/http.py` applies it to every HTTP endpoint of `session`. Login stays public. Only the refresh endpoint uses
 `refreshing_session`, which accepts the refresh cookie independently of the access cookie.
 
 ### Access logs
@@ -104,11 +104,12 @@ uv run smelt policy check --active
 uv run ruff check --no-fix --no-fix-only
 uv run ruff format --check
 uv run smelt check
+uv run --package backend fastapi-canon check structure --require-complete
 uv run --package backend fastapi-canon check composition
 uv run --package backend fastapi-canon check errors
 ```
 
-[`fastapi-canon.toml`](../fastapi-canon.toml) checks both processes and feature registration.
+[`fastapi-canon.toml`](../fastapi-canon.toml) checks the feature structure, both processes and feature registration.
 
 Commit hooks and CI check the workspace.
 The matching agent skill lives in [`.agents/skills/smelt`](../.agents/skills/smelt).
@@ -187,9 +188,10 @@ Canon creates and removes a separate schema in that test database.
 
 The handlers live in `src/backend/features/session/presentation/`:
 
-- `routers/streams.py` declares the stream and method handlers, the socket's path and its origin and sign-in checks.
+- `routers/streams.py` declares the stream and method handlers.
+- `routers/socket.py` owns the socket's path and its origin and sign-in checks.
 - `schemas/streams/params.py` defines method and stream parameters.
-- `schemas/streams/events.py` defines the event payloads using `Schema` and camelCase wire names.
+- `schemas/streams/` also defines the event payloads using `Schema` and camelCase wire names.
 - `event_stream.py`, `mappers/events.py` and `spotify_export.py` adapt application events and export progress.
 
 `SpotifyExport.validate_and_plan` runs before any Spotify write, so domain errors end

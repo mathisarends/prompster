@@ -1,4 +1,3 @@
-from fastapi import Query, status
 from fastapi_canon import CanonResponse, Inject, Router
 
 from backend.features.session.application import (
@@ -18,61 +17,20 @@ from backend.features.session.presentation.errors import (
 from backend.features.session.presentation.identifiers import SessionId
 from backend.features.session.presentation.mappers.sessions import (
     present_session,
-    to_session_summary_list_response,
 )
 from backend.features.session.presentation.routers.playlist import router as playlist
 from backend.features.session.presentation.schemas.playlist import UserCurationEventId
 from backend.features.session.presentation.schemas.session import (
-    EntryKindSchema,
     SessionResponse,
 )
 from backend.features.session.presentation.schemas.sessions import (
     ActiveRunResponse,
-    SessionSummaryListResponse,
     SessionUpdateRequest,
     SubmitOnboardingAnswerRequest,
 )
 from backend.shared.authentication import AuthenticatedUser
 
-sessions_router = Router(
-    namespace="session",
-    prefix="/sessions",
-    tags=["sessions"],
-)
-
-
-@sessions_router.get("", name="list")
-async def list_sessions(
-    current_user: Inject[AuthenticatedUser],
-    service: Inject[Sessions],
-    q: str | None = Query(default=None, min_length=1, max_length=120),
-    *,
-    limit: int = Query(default=50, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
-) -> SessionSummaryListResponse:
-    items = await service.list(
-        owner_id=current_user.id,
-        query=q,
-        limit=limit,
-        offset=offset,
-    )
-
-    return to_session_summary_list_response(items)
-
-
-@sessions_router.post("", status_code=status.HTTP_201_CREATED)
-async def create(
-    current_user: Inject[AuthenticatedUser],
-    service: Inject[Sessions],
-    resolve_image_urls: Inject[ResolveImageUrls],
-) -> SessionResponse:
-    session = await service.create(
-        owner_id=current_user.id,
-    )
-    return await present_session(session, resolve_image_urls)
-
-
-session_router = Router(
+router = Router(
     namespace="session",
     prefix="/sessions/{session_id}",
     tags=["sessions"],
@@ -81,7 +39,7 @@ session_router = Router(
 )
 
 
-@session_router.get("")
+@router.get("")
 async def get(
     session_id: SessionId,
     current_user: Inject[AuthenticatedUser],
@@ -96,7 +54,7 @@ async def get(
     return await present_session(session, resolve_image_urls)
 
 
-@session_router.get("/run")
+@router.get("/run")
 async def get_active_run(
     session_id: SessionId,
     current_user: Inject[AuthenticatedUser],
@@ -106,7 +64,7 @@ async def get_active_run(
     return ActiveRunResponse(run_id=run.id if run is not None else None)
 
 
-@session_router.post("/onboarding-answer")
+@router.post("/onboarding-answer")
 async def submit_onboarding_answer(
     session_id: SessionId,
     current_user: Inject[AuthenticatedUser],
@@ -125,7 +83,7 @@ async def submit_onboarding_answer(
     return await present_session(session, resolve_image_urls)
 
 
-@session_router.patch("")
+@router.patch("")
 async def update(
     session_id: SessionId,
     current_user: Inject[AuthenticatedUser],
@@ -142,7 +100,7 @@ async def update(
     return await present_session(session, resolve_image_urls)
 
 
-@session_router.post("/star")
+@router.post("/star")
 async def star(
     session_id: SessionId,
     current_user: Inject[AuthenticatedUser],
@@ -157,7 +115,7 @@ async def star(
     return await present_session(session, resolve_image_urls)
 
 
-@session_router.post("/unstar")
+@router.post("/unstar")
 async def unstar(
     session_id: SessionId,
     current_user: Inject[AuthenticatedUser],
@@ -172,7 +130,7 @@ async def unstar(
     return await present_session(session, resolve_image_urls)
 
 
-@session_router.delete("", response=CanonResponse.empty())
+@router.delete("", response=CanonResponse.empty())
 async def delete(
     session_id: SessionId,
     current_user: Inject[AuthenticatedUser],
@@ -181,7 +139,7 @@ async def delete(
     await service.delete(session_id=session_id, user_id=current_user.id)
 
 
-@session_router.post(
+@router.post(
     "/curation-events/{event_id}/restore",
     raises=[
         PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
@@ -205,15 +163,3 @@ async def restore_curation_event(
         event_id=event_id,
     )
     return await present_session(session, resolve_image_urls)
-
-
-session_schema_router = Router(
-    namespace="session",
-    prefix="/sessions",
-    tags=["session_schemas"],
-)
-
-
-@session_schema_router.get("/entries/kind/schema")
-async def get_entry_kind_schema() -> EntryKindSchema:
-    return EntryKindSchema("user_message")

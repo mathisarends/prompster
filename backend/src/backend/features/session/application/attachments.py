@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from itertools import chain
 from uuid import UUID, uuid4
 
+from backend.features.session.application.errors import InvalidImageAttachmentError
 from backend.features.session.application.ports import MessageAttachmentStore
 from backend.features.session.domain import Session, UserMessage
 
@@ -12,10 +13,6 @@ MAX_IMAGE_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024
 MAX_IMAGE_ATTACHMENTS_PER_MESSAGE = 5
 _SIGNED_URL_TTL_SECONDS = 60 * 60 * 24
 _STASH_PREVIEW_TTL_SECONDS = 15 * 60
-
-
-class InvalidImageAttachmentError(Exception):
-    pass
 
 
 @dataclass(frozen=True, slots=True)

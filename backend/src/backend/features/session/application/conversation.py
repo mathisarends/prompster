@@ -9,15 +9,17 @@ from backend.features.session.application.attachments import (
     MAX_IMAGE_ATTACHMENT_SIZE_BYTES,
     MAX_IMAGE_ATTACHMENTS_PER_MESSAGE,
     ImageReference,
-    InvalidImageAttachmentError,
     normalize_content_type,
+)
+from backend.features.session.application.errors import (
+    InvalidImageAttachmentError,
+    RunInProgressError,
 )
 from backend.features.session.application.ports import MessageAttachmentStore
 from backend.features.session.application.runs import (
     Run,
     RunCommand,
     RunInbox,
-    RunInProgressError,
     RunKind,
     RunQueue,
 )

@@ -19,7 +19,6 @@ from backend.features.session.domain import (
     UserCurationEventType,
 )
 from backend.features.session.presentation.routers.session import (
-    create,
     get,
     get_active_run,
     restore_curation_event,
@@ -47,16 +46,11 @@ class _SessionServiceStub:
         self._session = session
         self.received_session_id: UUID | None = None
         self.received_user_id: UUID | None = None
-        self.received_owner_id: UUID | None = None
         self.received_restore_event_id: UUID | None = None
 
     async def get_by_id(self, *, session_id: UUID, user_id: UUID) -> Session:
         self.received_session_id = session_id
         self.received_user_id = user_id
-        return self._session
-
-    async def create(self, *, owner_id: UUID) -> Session:
-        self.received_owner_id = owner_id
         return self._session
 
     async def restore_user_curation_event(
@@ -225,28 +219,6 @@ class TestGetSessionByIdRoute:
         assert first_entry.kind == "user_message"
         assert first_entry.image_attachments == [f"https://example.com/{storage_key}"]
         assert attachment_store.signed_url_requests == [(storage_key, 86_400)]
-
-
-class TestCreateSessionRoute:
-    def test_creates_empty_session(self) -> None:
-        user_id = UUID(int=8)
-        session = Session.create(
-            title="",
-            owner_id=user_id,
-        )
-        service = _SessionServiceStub(session=session)
-
-        response = asyncio.run(
-            create(
-                current_user=_signed_in(user_id),
-                service=cast(Sessions, service),
-                resolve_image_urls=ResolveImageUrls(FakeMessageAttachmentStore()),
-            )
-        )
-
-        assert service.received_owner_id == user_id
-        assert response.id == session.id
-        assert response.title == ""
 
 
 class TestSubmitOnboardingAnswerRoute:

@@ -11,6 +11,35 @@ roots = ["backend/src"]
 fail-on = "note"
 require-complete = true
 
+[checks.structure]
+roots = ["backend/src"]
+features = ["backend.features"]
+select = ["ALL"]
+# The next change of this stack fixes these findings and removes the entry.
+ignore = ["architecture"]
+fail-on = "warning"
+
+[[checks.structure.per-file-ignores]]
+rules = ["layout/router-location"]
+paths = ["backend/src/backend/features/user/feature.py"]
+reason = "The router moves together with the shared sign-in gate it needs."
+
+[[checks.structure.per-file-ignores]]
+rules = ["composition/unregistered-router"]
+paths = ["backend/src/backend/features/health/presentation/router.py"]
+reason = "backend.app mounts the probes on the FastAPI app, outside the /api/v1 prefix."
+
+[[checks.structure.per-file-ignores]]
+rules = ["injection/prefer-static-provider"]
+paths = [
+    "backend/src/backend/features/auth/infrastructure/provider.py",
+    "backend/src/backend/features/llm/infrastructure/provider.py",
+    "backend/src/backend/features/spotify/infrastructure/provider.py",
+    "backend/src/backend/platform/redis/di.py",
+    "backend/src/backend/platform/storage/di.py",
+]
+reason = "Dishka would try to inject the constructor options that have defaults, such as those of Settings."
+
 [codegen]
 version = 2
 contracts = "schema"

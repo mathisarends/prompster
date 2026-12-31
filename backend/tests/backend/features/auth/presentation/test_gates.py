@@ -7,11 +7,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from fastapi_canon import Application, Feature, Inject, Router
 
-from backend.features.auth.presentation.authentication import (
-    AuthCookieSettings,
+from backend.features.auth.presentation import AuthCookieSettings
+from backend.features.auth.presentation.gates import (
     RefreshingUser,
+    refreshing_session,
+    signed_in,
 )
-from backend.features.auth.presentation.gates import refreshing_session, signed_in
 from backend.shared.authentication import (
     AuthenticatedUser,
     SessionExpiredError,

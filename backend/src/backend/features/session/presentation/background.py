@@ -13,7 +13,7 @@ from backend.features.session.presentation.event_stream import encode_session_ev
 
 _LOOK_FOR_ABANDONED_RUNS_EVERY_SECONDS = 30.0
 
-run_jobs = Background()
+background = Background()
 settings = ref(RunWorkerOptions)
 
 
@@ -31,7 +31,7 @@ async def _renew(
         return await runs.renew(run.id, lease_seconds=options.lease_seconds)
 
 
-@run_jobs.consume(
+@background.consume(
     _claim,
     concurrency=settings.concurrency,
     wakeup=RunQueued,
@@ -41,7 +41,7 @@ async def execute_run(run: Run, execute: Inject[ExecuteRun]) -> None:
     await execute(run, encode=encode_session_event)
 
 
-@run_jobs.listener()
+@background.listener()
 async def wake_for_queued_runs(
     signal: Inject[RunSignal], queued: Inject[RunQueued]
 ) -> None:
@@ -49,6 +49,6 @@ async def wake_for_queued_runs(
         queued.set()
 
 
-@run_jobs.every(seconds=_LOOK_FOR_ABANDONED_RUNS_EVERY_SECONDS)
+@background.every(seconds=_LOOK_FOR_ABANDONED_RUNS_EVERY_SECONDS)
 async def close_abandoned_runs(abandoned: Inject[AbandonedRuns]) -> None:
     await abandoned.close()

@@ -8,11 +8,14 @@ from backend.features.session.application.conversation import (
     Conversation,
     MessageAttachment,
 )
+from backend.features.session.application.errors import (
+    RunFailedError,
+    RunInterruptedError,
+)
 from backend.features.session.application.runs import (
     RunCommand,
     RunFailure,
     RunFeed,
-    RunInterruptedError,
     RunKey,
     RunQueue,
     RunSignal,
@@ -28,10 +31,6 @@ from backend.features.session.domain import (
 
 _WAIT_FOR_UPDATES_SECONDS = 15.0
 _TURN_FAILED = "The turn failed."
-
-
-class RunFailedError(Exception):
-    pass
 
 
 class Turns:

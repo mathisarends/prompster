@@ -43,7 +43,7 @@ from backend.features.session.infrastructure.runs.streams import (
     StreamRunInbox,
     StreamRunSignal,
 )
-from backend.features.session.presentation import run_jobs, streams_router
+from backend.features.session.presentation import background, streams_router
 from backend.shared.authentication import TokenIssuer, TokenPayload
 from backend.shared.streams import Streams
 
@@ -152,7 +152,7 @@ class _Deployment:
             providers=[dependencies],
         )
         self.api = Application(features=[feature], prefix="/api/v1").build(FastAPI())
-        self.worker = Worker("runner", features=[feature], background=[run_jobs])
+        self.worker = Worker("runner", features=[feature], background=[background])
 
     def message(self) -> dict[str, Any]:
         return {"sessionId": str(self.session.id), "content": "Hallo"}
@@ -277,7 +277,7 @@ def test_a_failed_turn_is_one_failed_job_and_a_routine_cleanup_stays_quiet(
                 ],
             )
         ],
-        background=[run_jobs],
+        background=[background],
     )
 
     async def run() -> None:
