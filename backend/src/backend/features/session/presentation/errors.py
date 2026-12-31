@@ -26,7 +26,7 @@ from backend.features.session.domain import (
     UserCurationEventMissingTrackYearError,
     UserCurationEventNotFoundError,
 )
-from backend.features.spotify.domain import (
+from backend.features.spotify import (
     InvalidTrackUriError,
     TrackNotFoundError,
     TrackYearMissingError,

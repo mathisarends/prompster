@@ -2,9 +2,11 @@ import time
 
 import pytest
 from fastapi import Request, Response
+from pydantic import SecretStr
 
 from backend.env import EnvSettings
 from backend.presentation import OAuthStateCookies
+from backend.shared.authentication import OAuthStatePolicy
 
 
 def _set_cookie_headers(response: Response) -> list[str]:
@@ -20,9 +22,9 @@ class TestOAuthStateCookies:
     def _cookies(*, ttl_seconds: int = 120) -> OAuthStateCookies:
         return OAuthStateCookies(
             cookie_name="oauth_state",
-            ttl_seconds=ttl_seconds,
-            signing_secret="secret-1",
-            frontend_base_url="http://127.0.0.1:5173",
+            policy=OAuthStatePolicy(
+                ttl_seconds=ttl_seconds, signing_secret=SecretStr("secret-1")
+            ),
             env_config=EnvSettings(frontend_base_url="http://127.0.0.1:5173"),
         )
 
@@ -64,9 +66,9 @@ class TestOAuthStateCookies:
         monkeypatch.setattr(time, "time", lambda: 1_000)
         cookies = OAuthStateCookies(
             cookie_name="oauth_state",
-            ttl_seconds=120,
-            signing_secret="secret-1",
-            frontend_base_url="https://app.example.com",
+            policy=OAuthStatePolicy(
+                ttl_seconds=120, signing_secret=SecretStr("secret-1")
+            ),
             env_config=EnvSettings(
                 env="prod", frontend_base_url="https://app.example.com"
             ),

@@ -19,8 +19,8 @@ Encapsulates:
 | `spotify` | Spotify account connection, playlist write-back |
 | `user` | User profile read / update |
 
-Each feature registers its routers and providers in `feature.py`.
-The app assembles these registrations without making subpackage imports load the HTTP layer.
+Each feature registers its routers and providers in `feature.py`. Other features import only
+the names its `__init__.py` exports, which never load the HTTP layer.
 
 ### Presentation layout
 

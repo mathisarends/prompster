@@ -11,7 +11,7 @@ from doubles.spotify import FakeSpotifyTrackLookup
 
 from backend.features.session.application import AddSpotifyTrack, Sessions
 from backend.features.session.domain import Session
-from backend.features.spotify.application import SpotifySearch
+from backend.features.spotify import SpotifySearch
 from backend.features.spotify.domain import Track, TrackYearMissingError
 
 

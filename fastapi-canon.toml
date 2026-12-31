@@ -20,11 +20,6 @@ ignore = ["architecture"]
 fail-on = "warning"
 
 [[checks.structure.per-file-ignores]]
-rules = ["layout/router-location"]
-paths = ["backend/src/backend/features/user/feature.py"]
-reason = "The router moves together with the shared sign-in gate it needs."
-
-[[checks.structure.per-file-ignores]]
 rules = ["composition/unregistered-router"]
 paths = ["backend/src/backend/features/health/presentation/router.py"]
 reason = "backend.app mounts the probes on the FastAPI app, outside the /api/v1 prefix."

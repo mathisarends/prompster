@@ -14,6 +14,7 @@ class _JwtAlgorithm(StrEnum):
 class AuthSettings(AppSettings):
     access_token_cookie_name: str = "access_token"
     jwt_refresh_token_cookie_name: str = "refresh_token"
+    spotify_login_state_cookie_name: str = "spotify_login_state"
 
     cookie_samesite_dev: SameSitePolicy = "lax"
     cookie_samesite_prod: SameSitePolicy = "strict"

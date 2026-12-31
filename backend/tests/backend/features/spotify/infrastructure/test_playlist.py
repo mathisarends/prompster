@@ -8,7 +8,7 @@ from doubles.spotify import FakeAppTokenProvider, make_retry_event
 from spotifyify import SpotifyClient
 from spotifyify.http.retry_policy import HttpMethod
 
-from backend.features.spotify.application import SpotifyRetry, forward_retries_to
+from backend.features.spotify import SpotifyRetry, forward_retries_to
 from backend.features.spotify.infrastructure.playlist import (
     SpotifyifyPlaylistCreator,
 )

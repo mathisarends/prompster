@@ -15,7 +15,11 @@ from fastapi_canon.integrations.logging import Logging
 
 from backend.composition import create_application
 from backend.env import EnvSettings
-from backend.features.auth.infrastructure import GoogleAuthSettings, JwtSettings
+from backend.features.auth.infrastructure import (
+    AuthSettings,
+    GoogleAuthSettings,
+    JwtSettings,
+)
 from backend.features.llm.infrastructure.settings import LLMCredentials
 from backend.features.oauth_connections.infrastructure.settings import (
     SpotifyAuthSettings,
@@ -163,3 +167,17 @@ def test_production_logs_mask_crashes_that_the_server_reports(
     assert "RuntimeError" in record["exception"]
     assert "private-" not in output
     assert server_output.getvalue() == ""
+
+
+def test_login_and_connection_flows_keep_their_state_in_separate_cookies(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SPOTIFY_LOGIN_STATE_COOKIE_NAME", "login")
+    connection = SpotifyAuthSettings(
+        client_id="client-id",
+        client_secret="client-secret",
+        redirect_uri="https://example.com/callback",
+    )
+
+    assert AuthSettings().spotify_login_state_cookie_name == "login"
+    assert connection.state_cookie_name == "spotify_oauth_state"

@@ -1,19 +1,12 @@
-from fastapi_canon import Feature, Router
+from fastapi_canon import Feature
 from fastapi_canon.integrations.database import Tables
 
-from backend.features.user import presentation
 from backend.features.user.infrastructure.models import (
     AuthIdentityRow,
     UserRow,
 )
 from backend.features.user.infrastructure.provider import UserProvider
-from backend.presentation import SESSION_INVALID_ERROR, signed_in
-
-router = Router(
-    requires=signed_in,
-    raises=[SESSION_INVALID_ERROR],
-    include=[presentation.router],
-)
+from backend.features.user.presentation import router
 
 feature = Feature(
     name="user",

@@ -1,6 +1,7 @@
 from backend.features.auth.application.oauth import (
     GoogleOAuthFlow,
     GoogleOAuthProvider,
+    SpotifyLogin,
     SpotifyLoginProvider,
     SpotifyOAuthFlow,
 )
@@ -10,6 +11,7 @@ __all__ = [
     "GoogleOAuthFlow",
     "GoogleOAuthProvider",
     "RefreshSession",
+    "SpotifyLogin",
     "SpotifyLoginProvider",
     "SpotifyOAuthFlow",
 ]

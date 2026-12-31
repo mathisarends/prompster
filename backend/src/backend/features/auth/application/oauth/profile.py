@@ -1,4 +1,4 @@
-from backend.features.user.domain import (
+from backend.features.user import (
     AuthIdentity,
     AuthProvider,
     User,

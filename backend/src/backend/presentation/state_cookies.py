@@ -7,22 +7,17 @@ from urllib.parse import urlparse
 from fastapi import Request, Response
 
 from backend.env import EnvSettings
+from backend.shared.authentication import OAuthStatePolicy
 
 
 class OAuthStateCookies:
     def __init__(
-        self,
-        *,
-        cookie_name: str,
-        ttl_seconds: int,
-        signing_secret: str,
-        frontend_base_url: str,
-        env_config: EnvSettings,
+        self, cookie_name: str, policy: OAuthStatePolicy, env_config: EnvSettings
     ) -> None:
         self._cookie_name = cookie_name
-        self._ttl_seconds = ttl_seconds
-        self._signing_key = signing_secret.encode("utf-8")
-        self._legacy_domain = urlparse(frontend_base_url).hostname
+        self._ttl_seconds = policy.ttl_seconds
+        self._signing_key = policy.signing_secret.get_secret_value().encode()
+        self._legacy_domain = urlparse(env_config.frontend_base_url).hostname
         self._env_config = env_config
 
     def set(self, *, response: Response, state: str) -> None:

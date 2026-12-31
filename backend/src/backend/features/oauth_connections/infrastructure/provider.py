@@ -1,8 +1,7 @@
 from dishka import Provider, Scope, provide
 
 from backend.env import EnvSettings
-from backend.features.auth.application import SpotifyLoginProvider
-from backend.features.auth.infrastructure import JwtSettings, OAuthStateSettings
+from backend.features.auth import SpotifyLoginProvider
 from backend.features.oauth_connections.application import (
     GetSpotifyAccessToken,
     SpotifyAccountLoginProvider,
@@ -22,9 +21,6 @@ from backend.features.oauth_connections.infrastructure.repository import (
 )
 from backend.features.oauth_connections.infrastructure.settings import (
     SpotifyAuthSettings,
-)
-from backend.features.oauth_connections.presentation.state_cookies import (
-    SpotifyOAuthStateCookies,
 )
 
 
@@ -61,21 +57,4 @@ class OAuthConnectionsProvider(Provider):
     ) -> OAuthTokenCipher:
         return FernetOAuthTokenCipher(
             encryption_key=spotify_auth_settings.token_encryption_key.get_secret_value(),
-        )
-
-    @provide(scope=Scope.REQUEST)
-    def provide_spotify_oauth_state_cookies(
-        self,
-        jwt_settings: JwtSettings,
-        spotify_auth_settings: SpotifyAuthSettings,
-        oauth_state_settings: OAuthStateSettings,
-        *,
-        env_config: EnvSettings,
-    ) -> SpotifyOAuthStateCookies:
-        return SpotifyOAuthStateCookies(
-            cookie_name=spotify_auth_settings.state_cookie_name,
-            ttl_seconds=oauth_state_settings.ttl_seconds,
-            signing_secret=jwt_settings.jwt_secret.get_secret_value(),
-            frontend_base_url=env_config.frontend_base_url,
-            env_config=env_config,
         )
