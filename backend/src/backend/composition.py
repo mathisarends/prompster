@@ -2,7 +2,7 @@ from importlib.metadata import version
 
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_canon import Application, ErrorOptions, Feature, Service
-from fastapi_canon.integrations import JobLogging, Logging, Redaction
+from fastapi_canon.integrations.logging import JobLogging, Logging, Redaction
 from starlette.middleware import Middleware
 
 from backend.env import EnvSettings, LoggingLevelSettings
@@ -46,11 +46,10 @@ def create_application(env: EnvSettings) -> Application:
     )
     return Application(
         features=FEATURES,
-        database=create_database(DatabaseSettings()),
         errors=ErrorOptions(type_base="https://api.prompster.dev/problems"),
         prefix="/api/v1",
         service=create_service("prompster", env),
-        logging=_create_logging(env),
+        integrations=(create_database(DatabaseSettings()), _create_logging(env)),
         middleware=(cors,),
     )
 

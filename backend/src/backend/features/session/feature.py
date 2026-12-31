@@ -1,4 +1,5 @@
 from fastapi_canon import Feature
+from fastapi_canon.integrations.database import Tables
 
 from backend.features.session.infrastructure.di import (
     CheckpointProvider,
@@ -30,21 +31,23 @@ feature = Feature(
     name="session",
     routers=[router, streams_router],
     providers=[SessionProvider, CheckpointProvider],
-    tables=[
-        SessionRow,
-        AgentCheckpointRow,
-        RunRow,
-        UserMessageRow,
-        MessageAttachmentRow,
-        ImageAttachmentRow,
-        AssistantMessageRow,
-        CurationEventRow,
-        PlaylistReferenceRow,
-        ArtistReferenceRow,
-        ToolCallSequenceRow,
-        ToolCallRow,
-        OnboardingQuestionRow,
-        PlaylistRow,
-        PlaylistTrackRow,
+    integrations=[
+        Tables(
+            SessionRow,
+            AgentCheckpointRow,
+            RunRow,
+            UserMessageRow,
+            MessageAttachmentRow,
+            ImageAttachmentRow,
+            AssistantMessageRow,
+            CurationEventRow,
+            PlaylistReferenceRow,
+            ArtistReferenceRow,
+            ToolCallSequenceRow,
+            ToolCallRow,
+            OnboardingQuestionRow,
+            PlaylistRow,
+            PlaylistTrackRow,
+        )
     ],
 )

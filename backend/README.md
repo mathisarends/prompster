@@ -90,9 +90,11 @@ comes from a library, so its provider calls `register_secrets`.
 Uvicorn stays at INFO because its WebSocket debug logs can expose cookies and messages.
 
 Logs go to stderr. Filter `fastapi_canon.access` for requests, `service.*` for startup
-and shutdown and `fastapi_canon.operations.jobs` for the worker. A failed turn is one
-`job.failed` record with traceback. Jobs over five minutes log a warning. Quick
-cleanups stay silent.
+and shutdown and `fastapi_canon.operations.jobs` for the worker.
+
+Requests log at INFO, even 5xx: alert on `status >= 500`. Aborted ones are WARNING.
+A failed turn is one `job.failed` record with traceback. Jobs over five minutes log
+a warning.
 
 ### architecture checks
 

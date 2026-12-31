@@ -2763,12 +2763,12 @@
       }
     },
     "securitySchemes": {
-      "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": {
+      "AccessToken": {
         "in": "cookie",
         "name": "access_token",
         "type": "apiKey"
       },
-      "CookieAuth_ref_AuthCookieSettings.2e.refresh_token_name": {
+      "RefreshToken": {
         "in": "cookie",
         "name": "refresh_token",
         "type": "apiKey"
@@ -2881,7 +2881,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.refresh_token_name": []
+            "RefreshToken": []
           }
         ],
         "summary": "Refresh",
@@ -2920,7 +2920,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Disconnect",
@@ -2966,7 +2966,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Connect",
@@ -3063,7 +3063,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Get Access Token",
@@ -3139,7 +3139,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Upload",
@@ -3269,7 +3269,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "List",
@@ -3313,7 +3313,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Create",
@@ -3359,7 +3359,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Get Entry Kind Schema",
@@ -3441,7 +3441,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Delete",
@@ -3528,7 +3528,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Get",
@@ -3625,7 +3625,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Update",
@@ -3771,7 +3771,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Restore Curation Event",
@@ -3870,7 +3870,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Submit Onboarding Answer",
@@ -3995,7 +3995,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Export Pdf",
@@ -4084,7 +4084,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Get Active Run",
@@ -4173,7 +4173,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Star",
@@ -4282,7 +4282,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Add Track",
@@ -4429,7 +4429,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Add Spotify Track",
@@ -4536,7 +4536,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Remove Track",
@@ -4625,7 +4625,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Unstar",
@@ -4728,7 +4728,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Search",
@@ -4781,7 +4781,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Delete Me",
@@ -4839,7 +4839,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Get Me",
@@ -4899,7 +4899,7 @@
         },
         "security": [
           {
-            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+            "AccessToken": []
           }
         ],
         "summary": "Get Delete Information",

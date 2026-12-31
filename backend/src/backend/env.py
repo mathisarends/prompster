@@ -1,7 +1,7 @@
 from enum import StrEnum
 from typing import Literal
 
-from fastapi_canon.integrations import Settings
+from fastapi_canon.integrations.settings import Settings
 from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import SettingsConfigDict
 

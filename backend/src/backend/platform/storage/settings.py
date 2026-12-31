@@ -1,4 +1,4 @@
-from fastapi_canon.integrations import Settings
+from fastapi_canon.integrations.settings import Settings
 from pydantic import SecretStr
 
 from backend.env import AppSettings
