@@ -13,7 +13,6 @@ from fastapi_canon.testing import WebSocketTestClient, running
 from fastapi_canon.websockets.testing import CallFailed, HandshakeRejected
 
 from backend.env import EnvSettings
-from backend.features.auth.presentation import AuthCookieSettings
 from backend.features.session.application import (
     AssistantMessageChunk,
     RunCommand,
@@ -36,6 +35,7 @@ from backend.features.session.presentation.schemas.streams.events import (
     SessionStreamEvent,
 )
 from backend.shared.authentication import (
+    AuthCookieSettings,
     SessionExpiredError,
     TokenIssuer,
     TokenPayload,

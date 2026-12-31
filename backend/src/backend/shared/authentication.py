@@ -5,9 +5,17 @@ from enum import StrEnum
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, SecretStr
 
 type SameSitePolicy = Literal["lax", "strict", "none"]
+
+
+class AuthenticationRequiredError(Exception):
+    pass
+
+
+class ForbiddenOriginError(Exception):
+    pass
 
 
 class SessionExpiredError(Exception):
@@ -27,6 +35,22 @@ class AuthenticatedUser:
 class AuthSession(BaseModel):
     access_token: str
     refresh_token: str
+
+
+@dataclass(frozen=True, slots=True)
+class AuthCookieSettings:
+    access_token_name: str
+    refresh_token_name: str
+    access_token_max_age_seconds: int
+    refresh_token_max_age_seconds: int
+    same_site_dev: SameSitePolicy
+    same_site_prod: SameSitePolicy
+
+
+@dataclass(frozen=True, slots=True)
+class OAuthStatePolicy:
+    ttl_seconds: int
+    signing_secret: SecretStr
 
 
 class TokenType(StrEnum):

@@ -9,12 +9,15 @@ from backend.features.auth.application import (
     SpotifyOAuthFlow,
 )
 from backend.features.auth.presentation.cookies import AuthCookies
-from backend.features.auth.presentation.errors import SESSION_INVALID_ERROR
-from backend.features.auth.presentation.gates import RefreshingUser, refreshing_session
 from backend.features.auth.presentation.popup import OAuthPopupResponse
 from backend.features.auth.presentation.state_cookies import (
     GoogleOAuthStateCookies,
     SpotifyLoginOAuthStateCookies,
+)
+from backend.presentation import (
+    SESSION_INVALID_ERROR,
+    RefreshingUser,
+    refreshing_session,
 )
 
 router = Router(

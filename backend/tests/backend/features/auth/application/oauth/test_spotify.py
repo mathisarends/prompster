@@ -4,13 +4,13 @@ from uuid import UUID
 from doubles.authentication import FakeTokenIssuer
 from doubles.users import FakeUserRepository
 
-from backend.features.auth.application.oauth import (
+from backend.features.auth import SpotifyIdentity
+from backend.features.auth.application import (
     SpotifyLogin,
     SpotifyLoginProvider,
     SpotifyOAuthFlow,
 )
-from backend.features.auth.domain import SpotifyIdentity
-from backend.features.user.domain import AuthProvider
+from backend.features.user import AuthProvider
 
 
 class _SpotifyLogin(SpotifyLogin):

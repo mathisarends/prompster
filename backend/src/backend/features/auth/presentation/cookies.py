@@ -1,19 +1,7 @@
-from dataclasses import dataclass
-
 from fastapi import Response
 
 from backend.env import EnvSettings
-from backend.shared.authentication import AuthSession, SameSitePolicy
-
-
-@dataclass(frozen=True, slots=True)
-class AuthCookieSettings:
-    access_token_name: str
-    refresh_token_name: str
-    access_token_max_age_seconds: int
-    refresh_token_max_age_seconds: int
-    same_site_dev: SameSitePolicy
-    same_site_prod: SameSitePolicy
+from backend.shared.authentication import AuthCookieSettings, AuthSession
 
 
 class AuthCookies:

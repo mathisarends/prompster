@@ -3,7 +3,6 @@ from typing import Annotated
 from fastapi import Query
 from fastapi_canon import Inject, Router
 
-from backend.features.auth.presentation import signed_in
 from backend.features.spotify.application import SpotifySearch
 from backend.features.spotify.domain import SpotifySearchType
 from backend.features.spotify.presentation.mapper import (
@@ -12,6 +11,7 @@ from backend.features.spotify.presentation.mapper import (
 from backend.features.spotify.presentation.schemas import (
     SpotifyUnifiedSearchResponse,
 )
+from backend.presentation import signed_in
 from backend.shared.authentication import AuthenticatedUser
 
 router = Router(

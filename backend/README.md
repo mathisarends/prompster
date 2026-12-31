@@ -19,8 +19,8 @@ Encapsulates:
 | `spotify` | Spotify account connection, playlist write-back |
 | `user` | User profile read / update |
 
-Each feature registers its routers and providers in `feature.py`.
-The app assembles these registrations without making subpackage imports load the HTTP layer.
+Each feature registers its routers and providers in `feature.py`. Other features import only
+the names its `__init__.py` exports, which never load the HTTP layer.
 
 ### Presentation layout
 
@@ -31,7 +31,7 @@ Start with a flat `presentation/` package. Add modules as needed.
 | `router.py` | Declare routes, inject dependencies, call the application and return mapped results |
 | `schemas.py` | Define request and response models, including wire-level validation |
 | `mapper.py` | Convert between application or domain values and API models |
-| `gates.py` | Define reusable access requirements, such as the shared gates of `auth` |
+| `gates.py` | Define reusable access requirements. The shared sign-in gates live in `backend.presentation` |
 | `errors.py` | Map public exceptions to Canon Problem Details |
 | `background.py` | Declare the jobs of the worker |
 
@@ -169,7 +169,7 @@ released. Errors shared by all operations are declared once on the namespaced ro
 On the router that owns the socket, `raises=` would also promise them for the handshake.
 
 Nothing holds a database connection while the model or Spotify works. `Turn` and
-`SpotifyExport` load in one `Scoped[SessionRepository].open()` block and save in
+`SpotifyExport` load in one `UnitOfWork[SessionRepository].open()` block and save in
 another, each one transaction.
 
 A turn is stored once, at its end; only its message is stored when

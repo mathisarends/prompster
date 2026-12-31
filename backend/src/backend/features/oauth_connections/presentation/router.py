@@ -2,7 +2,6 @@ from fastapi import Response, status
 from fastapi.responses import RedirectResponse
 from fastapi_canon import CanonResponse, Inject, Router
 
-from backend.features.auth.presentation import signed_in
 from backend.features.oauth_connections.application import (
     GetSpotifyAccessToken,
     SpotifyOAuthConnectionService,
@@ -17,6 +16,7 @@ from backend.features.oauth_connections.presentation.schemas import (
 from backend.features.oauth_connections.presentation.state_cookies import (
     SpotifyOAuthStateCookies,
 )
+from backend.presentation import signed_in
 from backend.shared.authentication import AuthenticatedUser
 
 router = Router(

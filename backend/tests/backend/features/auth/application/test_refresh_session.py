@@ -8,7 +8,7 @@ from doubles.users import FakeUserRepository
 from backend.features.auth.application import (
     RefreshSession,
 )
-from backend.features.user.domain import User
+from backend.features.user import User
 from backend.shared.authentication import (
     AuthSession,
     SessionInvalidError,

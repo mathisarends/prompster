@@ -6,12 +6,15 @@ from backend.features.user.presentation.schemas import (
     UserDeleteInformationResponse,
     UserMeResponse,
 )
+from backend.presentation import SESSION_INVALID_ERROR, signed_in
 from backend.shared.authentication import AuthenticatedUser
 
 router = Router(
     namespace="users",
     prefix="/users",
     tags=["users"],
+    requires=signed_in,
+    raises=[SESSION_INVALID_ERROR],
 )
 
 

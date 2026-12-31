@@ -14,10 +14,14 @@ architecture:
   layers:
     env: []
     shared: []
+    public: []
     domain: [shared]
-    application: [shared, domain]
-    infrastructure: [env, shared, domain, application]
-    presentation: [env, shared, domain, application]
+    application: [shared, domain, public]
+    infrastructure: [env, shared, domain, application, public]
+    presentation: [env, shared, domain, application, public]
+
+  feature_paths:
+    public: .
 
   layer_modules:
     infrastructure: [backend.platform]
@@ -26,7 +30,7 @@ architecture:
   third_party:
     everywhere: [pydantic]
     env: [fastapi_canon, pydantic_settings]
-    application: [fastapi_canon, structlog]
+    application: [structlog]
     presentation: [fastapi, fastapi_canon, starlette]
     infrastructure:
       - alembic
@@ -61,16 +65,27 @@ architecture:
     dependencies:
       auth: [user]
       oauth_connections: [auth]
-      session: [auth, llm, oauth_connections, spotify, user]
-      spotify: [auth]
+      session: [llm, oauth_connections, spotify, user]
     exposes:
-      auth: [application, domain, presentation]
-      llm: [application, domain]
-      oauth_connections: [application]
-      spotify: [application, domain]
-      user: [domain]
+      auth: [public]
+      llm: [public]
+      oauth_connections: [public]
+      spotify: [public]
+      user: [public]
 
 overrides:
+  - match: backend.features.*
+    rules:
+      architecture/forbidden-layer-dependency:
+        state: off
+        reason: The root of a feature re-exports names from its application and domain.
+  - match:
+      - backend.features.*.application
+      - backend.features.*.domain
+      - backend.features.*.infrastructure
+      - backend.features.*.presentation
+    rules:
+      architecture/forbidden-layer-dependency: on
   - match: backend.features.*.presentation
     style:
       bases:

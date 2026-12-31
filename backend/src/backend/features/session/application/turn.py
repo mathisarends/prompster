@@ -6,7 +6,6 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 import structlog
-from fastapi_canon import Scoped
 
 from backend.features.session.application.events import (
     AssistantMessageCancelled,
@@ -67,6 +66,7 @@ from backend.features.session.domain import (
     ToolResultItem,
     UserMessage,
 )
+from backend.shared.scopes import UnitOfWork
 
 logger = structlog.get_logger(__name__)
 
@@ -96,7 +96,7 @@ class _AgentRunState:
 class Turn:
     def __init__(
         self,
-        sessions: Scoped[SessionRepository],
+        sessions: UnitOfWork[SessionRepository],
         runner: Runner,
         inbox: RunInbox,
         title_generator: TitleGenerator,

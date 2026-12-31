@@ -1,5 +1,7 @@
-from dishka import Provider, Scope, provide
+from dishka import Provider, Scope, alias, provide
+from fastapi_canon import Scoped
 
+from backend.features.oauth_connections import GetSpotifyAccessToken
 from backend.features.session.application import (
     AbandonedRuns,
     AddSpotifyTrack,
@@ -56,12 +58,29 @@ from backend.features.session.infrastructure.titles import (
     LLMTitleGenerator,
 )
 from backend.features.session.infrastructure.workspaces import AgentWorkspaces
+from backend.features.user import UserRepository
+from backend.shared.scopes import UnitOfWork
 from backend.shared.storage import ObjectStorage
 from deck_pdf import SPOTIFY_COVER_HOSTS, DeckRenderer, HttpCoverArtLoader
 
 
 class CheckpointProvider(Provider):
     checkpoints = provide(AgentCheckpoints, scope=Scope.REQUEST)
+
+
+class UnitOfWorkProvider(Provider):
+    sessions = alias(
+        source=Scoped[SessionRepository], provides=UnitOfWork[SessionRepository]
+    )
+    users = alias(source=Scoped[UserRepository], provides=UnitOfWork[UserRepository])
+    spotify_access_tokens = alias(
+        source=Scoped[GetSpotifyAccessToken], provides=UnitOfWork[GetSpotifyAccessToken]
+    )
+    conversations = alias(
+        source=Scoped[Conversation], provides=UnitOfWork[Conversation]
+    )
+    runs = alias(source=Scoped[RunQueue], provides=UnitOfWork[RunQueue])
+    turns = alias(source=Scoped[Turn], provides=UnitOfWork[Turn])
 
 
 class SessionProvider(Provider):

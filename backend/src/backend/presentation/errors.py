@@ -1,10 +1,10 @@
 from fastapi_canon.error import Forbidden, Unauthenticated
 
-from backend.features.auth.application import (
+from backend.shared.authentication import (
     AuthenticationRequiredError,
     ForbiddenOriginError,
+    SessionInvalidError,
 )
-from backend.shared.authentication import SessionInvalidError
 
 AUTHENTICATION_REQUIRED_ERROR = Unauthenticated(AuthenticationRequiredError)
 FORBIDDEN_ORIGIN_ERROR = Forbidden(ForbiddenOriginError)

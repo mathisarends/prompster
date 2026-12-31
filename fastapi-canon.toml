@@ -15,14 +15,7 @@ require-complete = true
 roots = ["backend/src"]
 features = ["backend.features"]
 select = ["ALL"]
-# The next change of this stack fixes these findings and removes the entry.
-ignore = ["architecture"]
 fail-on = "warning"
-
-[[checks.structure.per-file-ignores]]
-rules = ["layout/router-location"]
-paths = ["backend/src/backend/features/user/feature.py"]
-reason = "The router moves together with the shared sign-in gate it needs."
 
 [[checks.structure.per-file-ignores]]
 rules = ["composition/unregistered-router"]

@@ -1,9 +1,7 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from fastapi_canon import Scoped
-
-from backend.features.oauth_connections.application import (
+from backend.features.oauth_connections import (
     GetSpotifyAccessToken,
     SpotifyConnectionNotFoundError,
     SpotifyTokenRevokedError,
@@ -20,8 +18,9 @@ from backend.features.session.domain import (
     SessionRepository,
     SpotifyConnectionRequiredError,
 )
-from backend.features.spotify.application import SpotifyPlaylistCreator
-from backend.features.user.domain import UserRepository
+from backend.features.spotify import SpotifyPlaylistCreator
+from backend.features.user import UserRepository
+from backend.shared.scopes import UnitOfWork
 
 _NAME_PREFIX = "prompster · "
 _NAME_MAX_LENGTH = 100
@@ -51,11 +50,11 @@ class SpotifyExportPlan:
 class SpotifyExport:
     def __init__(
         self,
-        sessions: Scoped[SessionRepository],
-        users: Scoped[UserRepository],
+        sessions: UnitOfWork[SessionRepository],
+        users: UnitOfWork[UserRepository],
         metadata_generator: PlaylistMetadataGenerator,
         spotify_playlist_creator: SpotifyPlaylistCreator,
-        get_spotify_access_token: Scoped[GetSpotifyAccessToken],
+        get_spotify_access_token: UnitOfWork[GetSpotifyAccessToken],
     ) -> None:
         self._sessions = sessions
         self._users = users

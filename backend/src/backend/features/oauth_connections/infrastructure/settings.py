@@ -20,7 +20,6 @@ class SpotifyAuthSettings(AppSettings, env_prefix="SPOTIFY_"):
         default="https://api.spotify.com/v1/me",
     )
     state_cookie_name: str = "spotify_oauth_state"
-    login_state_cookie_name: str = "spotify_login_state"
     token_encryption_key: SecretStr = Field(default=SecretStr(""))
 
     def validate_redirect_host(self, frontend_base_url: str) -> None:
