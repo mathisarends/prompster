@@ -11,14 +11,16 @@ architecture:
     - backend.features.*.infrastructure.provider
     - backend.platform.*.di
 
+  # A layer may also import everything that its listed layers may import.
+  layer_access: inherited
   layers:
     env: []
     shared: []
     public: []
     domain: [shared]
-    application: [shared, domain, public]
-    infrastructure: [env, shared, domain, application, public]
-    presentation: [env, shared, domain, application, public]
+    application: [domain, public]
+    infrastructure: [env, application]
+    presentation: [env, application]
 
   feature_paths:
     public: .
