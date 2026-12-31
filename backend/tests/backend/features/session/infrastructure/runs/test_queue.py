@@ -4,7 +4,7 @@ from uuid import UUID
 
 import pytest
 import pytest_asyncio
-from fastapi_canon import Composition, Feature
+from fastapi_canon import Application, Feature
 from fastapi_canon.integrations import Database
 from sqlalchemy import Column, MetaData, Table, Uuid
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,7 +23,7 @@ async def queue() -> AsyncIterator[SqlRunQueue]:
     sessions = Table("sessions", MetaData(), Column("id", Uuid, primary_key=True))
     feature = Feature(name="session", tables=[sessions, RunRow])
     database = Database.for_test(url=os.getenv("TEST_POSTGRES_URI", "sqlite://"))
-    composition = Composition(features=[feature], database=database)
+    composition = Application(features=[feature], database=database)
     async with composition.container() as container, container() as request:
         orm = await request.get(AsyncSession)
         await orm.execute(
@@ -91,6 +91,9 @@ async def test_only_runs_with_an_expired_lease_are_removed_as_expired(
     expired = await queue.remove_expired()
 
     assert expired == [abandoned]
+    assert not await queue.renew(abandoned.id, lease_seconds=60)
+    assert not await queue.remove(abandoned.id)
+    assert not await queue.renew(still_queued.id, lease_seconds=60)
     assert await queue.find_for_session(_FIRST_SESSION) is None
     assert await queue.find_for_session(_SECOND_SESSION) == still_queued
 
@@ -101,7 +104,7 @@ async def test_a_renewed_lease_keeps_the_run(queue: SqlRunQueue) -> None:
     await queue.add(running)
     await queue.claim(lease_seconds=_ALREADY_EXPIRED)
 
-    await queue.renew(running.id, lease_seconds=60)
+    assert await queue.renew(running.id, lease_seconds=60)
 
     assert await queue.remove_expired() == []
     assert await queue.find_for_session(_FIRST_SESSION) == running

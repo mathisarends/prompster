@@ -71,11 +71,11 @@ class RunQueue(ABC):
         """Take the oldest queued run for the length of the lease."""
 
     @abstractmethod
-    async def renew(self, run_id: UUID, *, lease_seconds: float) -> None:
+    async def renew(self, run_id: UUID, *, lease_seconds: float) -> bool:
         pass
 
     @abstractmethod
-    async def remove(self, run_id: UUID) -> None:
+    async def remove(self, run_id: UUID) -> bool:
         pass
 
     @abstractmethod

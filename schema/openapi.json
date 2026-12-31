@@ -2761,6 +2761,18 @@
         "title": "Body_image_attachments.upload",
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": {
+        "in": "cookie",
+        "name": "access_token",
+        "type": "apiKey"
+      },
+      "CookieAuth_ref_AuthCookieSettings.2e.refresh_token_name": {
+        "in": "cookie",
+        "name": "refresh_token",
+        "type": "apiKey"
+      }
     }
   },
   "info": {
@@ -2867,6 +2879,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.refresh_token_name": []
+          }
+        ],
         "summary": "Refresh",
         "tags": [
           "auth"
@@ -2901,6 +2918,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Disconnect",
         "tags": [
           "spotify"
@@ -2942,6 +2964,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Connect",
         "tags": [
           "spotify"
@@ -3034,6 +3061,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Get Access Token",
         "tags": [
           "spotify"
@@ -3105,6 +3137,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Upload",
         "tags": [
           "image-attachments"
@@ -3230,6 +3267,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "List",
         "tags": [
           "sessions"
@@ -3269,6 +3311,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Create",
         "tags": [
           "sessions"
@@ -3310,6 +3357,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Get Entry Kind Schema",
         "tags": [
           "session_schemas"
@@ -3387,6 +3439,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Delete",
         "tags": [
           "sessions"
@@ -3469,6 +3526,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Get",
         "tags": [
           "sessions"
@@ -3561,6 +3623,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Update",
         "tags": [
           "sessions"
@@ -3702,6 +3769,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Restore Curation Event",
         "tags": [
           "sessions"
@@ -3796,6 +3868,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Submit Onboarding Answer",
         "tags": [
           "sessions"
@@ -3916,6 +3993,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Export Pdf",
         "tags": [
           "sessions"
@@ -4000,6 +4082,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Get Active Run",
         "tags": [
           "sessions"
@@ -4084,6 +4171,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Star",
         "tags": [
           "sessions"
@@ -4188,6 +4280,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Add Track",
         "tags": [
           "sessions"
@@ -4330,6 +4427,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Add Spotify Track",
         "tags": [
           "sessions"
@@ -4432,6 +4534,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Remove Track",
         "tags": [
           "sessions"
@@ -4516,6 +4623,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Unstar",
         "tags": [
           "sessions"
@@ -4614,6 +4726,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Search",
         "tags": [
           "spotify"
@@ -4662,6 +4779,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Delete Me",
         "tags": [
           "users"
@@ -4715,6 +4837,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Get Me",
         "tags": [
           "users"
@@ -4770,6 +4897,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "CookieAuth_ref_AuthCookieSettings.2e.access_token_name": []
+          }
+        ],
         "summary": "Get Delete Information",
         "tags": [
           "users"

@@ -8,7 +8,7 @@ from uuid import UUID
 import pytest
 from dishka import Provider, Scope, provide
 from fastapi import FastAPI
-from fastapi_canon import Composition, Feature
+from fastapi_canon import Application, Feature
 from fastapi_canon.testing import WebSocketTestClient, running
 from fastapi_canon.websockets.testing import CallFailed, HandshakeRejected
 
@@ -115,7 +115,7 @@ def _app(turns: Provider, tokens: TokenIssuer | None = None) -> FastAPI:
         routers=[streams_router],
         providers=[Dependencies(), turns],
     )
-    return Composition(features=[feature], prefix="/api/v1").build(FastAPI())
+    return Application(features=[feature], prefix="/api/v1").build(FastAPI())
 
 
 async def _stream_events(

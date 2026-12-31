@@ -1,5 +1,5 @@
 import { Resource } from "../context.ts";
-import type { HttpOptions } from "../transport/http.ts";
+import { download, type HttpOptions } from "../transport/http.ts";
 import { path } from "../transport/url.ts";
 import type {
   PlaylistTrackResponse,
@@ -146,10 +146,11 @@ export class SessionClient extends Resource {
    *
    * HTTP GET /api/v1/sessions/{session_id}/playlist/pdf
    */
-  readonly exportPdf = withExportPdfErrors((
+  readonly exportPdf = withExportPdfErrors(download((
+    stream: boolean,
     input: { sessionId: SessionId; pages?: number | null },
     options?: HttpOptions,
-  ): Promise<Blob> => {
+  ) => {
     return Resource.context(this).http.get(
       path`/api/v1/sessions/${input.sessionId}/playlist/pdf`,
       {
@@ -158,9 +159,10 @@ export class SessionClient extends Resource {
         responses: { "200": ["application/pdf"] },
         query: { pages: input.pages },
         accept: "application/pdf",
+        stream,
       },
     );
-  });
+  }));
 
   /**
    * Export the session playlist with retry updates and the final playlist.

@@ -1,7 +1,7 @@
 from importlib.metadata import version
 
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi_canon import Composition, ErrorOptions, Feature, Service
+from fastapi_canon import Application, ErrorOptions, Feature, Service
 from fastapi_canon.integrations import JobLogging, Logging, Redaction
 from starlette.middleware import Middleware
 
@@ -12,11 +12,8 @@ from backend.features.llm.feature import feature as llm_feature
 from backend.features.oauth_connections.feature import (
     feature as oauth_connections_feature,
 )
-from backend.features.session.feature import (
-    feature as session_feature,
-    routine_jobs,
-    run_worker,
-)
+from backend.features.session.feature import feature as session_feature
+from backend.features.session.presentation import close_abandoned_runs
 from backend.features.spotify.feature import feature as spotify_feature
 from backend.features.user.feature import feature as user_feature
 from backend.platform.database.di import create_database
@@ -24,7 +21,10 @@ from backend.platform.database.settings import DatabaseSettings
 from backend.platform.redis.di import StreamsProvider
 from backend.platform.storage.di import ObjectStorageProvider
 
-_FEATURES = (
+_SLOW_JOB_MS = 5 * 60 * 1000
+
+FEATURES = (
+    Feature(name="platform", providers=(ObjectStorageProvider, StreamsProvider)),
     auth_feature,
     health_feature,
     llm_feature,
@@ -34,16 +34,8 @@ _FEATURES = (
     user_feature,
 )
 
-_SLOW_JOB_MS = 5 * 60 * 1000
 
-_PLATFORM_FEATURE = Feature(
-    name="platform",
-    providers=(ObjectStorageProvider, StreamsProvider),
-)
-
-
-def create_composition(env: EnvSettings) -> Composition:
-    level = LoggingLevelSettings().effective_log_level
+def create_application(env: EnvSettings) -> Application:
     cors = Middleware(
         CORSMiddleware,
         allow_origins=env.allowed_origins,
@@ -52,25 +44,37 @@ def create_composition(env: EnvSettings) -> Composition:
         allow_headers=["*"],
         expose_headers=["X-Request-ID"],
     )
-    return Composition(
-        features=(_PLATFORM_FEATURE, *_FEATURES),
+    return Application(
+        features=FEATURES,
         database=create_database(DatabaseSettings()),
         errors=ErrorOptions(type_base="https://api.prompster.dev/problems"),
         prefix="/api/v1",
-        service=Service(
-            name="prompster", version=version("backend"), environment=env.env.value
-        ),
-        logging=Logging(
-            redaction=Redaction(
-                keys=("prompt",),
-                query_params=("code", "state", "q", "query"),
-            ),
-            jobs=JobLogging(exclude_success=routine_jobs, slow_ms=_SLOW_JOB_MS),
-            level=level,
-            format="json" if env.is_prod else "console",
-            exclusive=env.is_prod,
-            overrides={"uvicorn": "INFO"},
-        ),
+        service=create_service("prompster", env),
+        logging=_create_logging(env),
         middleware=(cors,),
-        workers=(run_worker,),
+    )
+
+
+def runner_logging(env: EnvSettings) -> Logging:
+    return _create_logging(
+        env,
+        jobs=JobLogging(exclude_success=[close_abandoned_runs], slow_ms=_SLOW_JOB_MS),
+    )
+
+
+def create_service(name: str, env: EnvSettings) -> Service:
+    return Service(name=name, version=version("backend"), environment=env.env.value)
+
+
+def _create_logging(env: EnvSettings, *, jobs: JobLogging | None = None) -> Logging:
+    return Logging(
+        redaction=Redaction(
+            keys=("prompt",),
+            query_params=("code", "state", "q", "query"),
+        ),
+        jobs=jobs if jobs is not None else JobLogging(),
+        level=LoggingLevelSettings().effective_log_level,
+        format="json" if env.is_prod else "console",
+        exclusive=env.is_prod,
+        overrides={"uvicorn": "INFO"},
     )

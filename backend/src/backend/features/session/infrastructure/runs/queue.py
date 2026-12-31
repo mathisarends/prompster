@@ -51,15 +51,20 @@ class SqlRunQueue(RunQueue):
         await self._session.flush()
         return _to_run(row)
 
-    async def renew(self, run_id: UUID, *, lease_seconds: float) -> None:
-        await self._session.execute(
+    async def renew(self, run_id: UUID, *, lease_seconds: float) -> bool:
+        renewed = await self._session.scalar(
             update(RunRow)
-            .where(RunRow.id == run_id)
+            .where(RunRow.id == run_id, RunRow.lease_expires_at.is_not(None))
             .values(lease_expires_at=_lease_end(lease_seconds))
+            .returning(RunRow.id)
         )
+        return renewed is not None
 
-    async def remove(self, run_id: UUID) -> None:
-        await self._session.execute(delete(RunRow).where(RunRow.id == run_id))
+    async def remove(self, run_id: UUID) -> bool:
+        removed = await self._session.scalar(
+            delete(RunRow).where(RunRow.id == run_id).returning(RunRow.id)
+        )
+        return removed is not None
 
     async def remove_expired(self) -> Sequence[Run]:
         expired = await self._session.scalars(

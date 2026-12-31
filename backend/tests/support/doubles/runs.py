@@ -69,12 +69,16 @@ class InMemoryRunQueue(RunQueue):
         self.claimed.append(run)
         return run
 
-    async def renew(self, run_id: UUID, *, lease_seconds: float) -> None:
+    async def renew(self, run_id: UUID, *, lease_seconds: float) -> bool:
         self.renewed.append(run_id)
+        return any(run.id == run_id for run in self.claimed)
 
-    async def remove(self, run_id: UUID) -> None:
+    async def remove(self, run_id: UUID) -> bool:
+        if not any(run.id == run_id for run in (*self.queued, *self.claimed)):
+            return False
         self.queued = [run for run in self.queued if run.id != run_id]
         self.claimed = [run for run in self.claimed if run.id != run_id]
+        return True
 
     async def remove_expired(self) -> Sequence[Run]:
         expired, self.expired = self.expired, []

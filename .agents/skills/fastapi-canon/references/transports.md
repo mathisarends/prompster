@@ -1,7 +1,7 @@
 # Choose a transport
 
-- **SSE** for typed HTTP updates. Set `response_class=EventSourceResponse`
-  from `fastapi.sse` and annotate the generator with `AsyncIterator[T]`.
+- **SSE** for typed HTTP updates. Use `@router.sse.get(path)` or
+  `@router.sse.post(path)` and annotate the generator with `AsyncIterator[T]`.
   Check access and existence with `@gate()` before streaming. Declared
   errors in the generator end the event stream with `canon.problem`.
 - **WebSocket** for calls and message streams on one connection.
@@ -16,5 +16,5 @@ Use [short scopes](resources.md) for database work between messages.
 
 For WebRTC signaling, yield one peer per viewer from `@router.webrtc(path)`.
 For MCP tools, declare `@router.mcp.tool(requires=..., raises=...)` and enable
-`Composition(mcp=Mcp())`. Router gates and errors apply. Mount skills or a
+`Application(mcp=Mcp())`. Router gates and errors apply. Mount skills or a
 FastMCP server with `McpMount`.

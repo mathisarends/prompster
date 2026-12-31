@@ -1,6 +1,8 @@
 app = "backend.main:app"
+workers = ["backend.runner:runner"]
 
 [checks.composition]
+require-installed = ["backend.features"]
 fail-on = "warning"
 require-complete = true
 
