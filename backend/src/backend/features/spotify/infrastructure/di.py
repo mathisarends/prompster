@@ -1,7 +1,7 @@
 from collections.abc import AsyncGenerator
 
 from dishka import Provider, Scope, provide
-from fastapi_canon.logging import register_secrets
+from fastapi_canon.integrations.logging import register_secrets
 from spotifyify import SpotifyClient, SpotifyCredentials
 from spotifyify.cache_handler import MemoryCacheHandler
 

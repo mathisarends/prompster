@@ -10,7 +10,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from fastapi_canon import Service, inspect_app
 from fastapi_canon.composition import server_logging
-from fastapi_canon.integrations import Database
+from fastapi_canon.integrations.database import Database
+from fastapi_canon.integrations.logging import Logging
 
 from backend.composition import create_application
 from backend.env import EnvSettings
@@ -24,9 +25,13 @@ from backend.platform.storage import S3StorageCredentials
 
 
 def _health_api() -> FastAPI:
-    composition = create_application(EnvSettings())
-    return composition.for_test(
-        features=["health"], database=Database.for_test()
+    application = create_application(EnvSettings())
+    [production_logging] = [
+        item for item in application.integrations if isinstance(item, Logging)
+    ]
+    return application.for_test(
+        features=["health"],
+        integrations=[Database.for_test(), production_logging],
     ).build(FastAPI())
 
 

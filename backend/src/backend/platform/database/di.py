@@ -1,4 +1,4 @@
-from fastapi_canon.integrations import Database
+from fastapi_canon.integrations.database import Database
 
 from backend.platform.database.settings import DatabaseSettings
 

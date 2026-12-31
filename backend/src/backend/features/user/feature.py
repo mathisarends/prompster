@@ -1,4 +1,5 @@
 from fastapi_canon import Feature, Router
+from fastapi_canon.integrations.database import Tables
 
 from backend.features.auth.presentation import SESSION_INVALID_ERROR, signed_in
 from backend.features.user import presentation
@@ -18,5 +19,5 @@ feature = Feature(
     name="user",
     routers=[router],
     providers=[UserProvider],
-    tables=[UserRow, AuthIdentityRow],
+    integrations=[Tables(UserRow, AuthIdentityRow)],
 )

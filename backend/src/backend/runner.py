@@ -11,8 +11,7 @@ env = EnvSettings()
 runner = Worker(
     create_service("runner", env),
     features=FEATURES,
-    database=create_database(DatabaseSettings()),
     background=[run_jobs],
     grace_seconds=ref(RunWorkerOptions).grace_seconds,
-    logging=runner_logging(env),
+    integrations=(create_database(DatabaseSettings()), runner_logging(env)),
 )

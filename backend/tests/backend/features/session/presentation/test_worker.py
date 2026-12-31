@@ -261,7 +261,7 @@ def test_a_failed_turn_is_one_failed_job_and_a_routine_cleanup_stays_quiet(
     queue.expired = [abandoned]
     worker = Worker(
         "runner",
-        logging=runner_logging(EnvSettings()),
+        integrations=[runner_logging(EnvSettings())],
         features=[
             Feature(
                 name="session",
