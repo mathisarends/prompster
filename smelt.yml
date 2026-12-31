@@ -48,17 +48,19 @@ docs:
       - frontend/README.md
       - docs/getting-started.md
       - docs/migration.md
+      - docs/session-streams.md
+      - docs/translations.md
       - docs/reviews/lit-frontend/README.md
       # Prompts that the agent loads at runtime.
       - libs/agent/src/agent/instructions.md
       - libs/agent/src/agent/conversation/compaction.md
       - libs/agent/src/agent/review/critic.md
   prose_budgets:
-    # Temporary: the next change cuts the READMEs to the shared 400 words.
-    "**/README.md": 1552
     libs/deck_pdf/README.md: 300
     docs/getting-started.md: 1000
     docs/migration.md: 500
+    docs/session-streams.md: 500
+    docs/translations.md: 300
 
 tests:
   layout: mirror
