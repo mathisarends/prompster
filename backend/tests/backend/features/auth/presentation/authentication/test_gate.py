@@ -5,7 +5,7 @@ from uuid import UUID
 from dishka import Provider, Scope, provide
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from fastapi_canon import Composition, Feature, Inject, Router
+from fastapi_canon import Application, Feature, Inject, Router
 
 from backend.features.auth.presentation.authentication import (
     AuthCookieSettings,
@@ -61,7 +61,7 @@ def _client(tokens: TokenIssuer) -> TestClient:
         routers=[guarded, open_router],
         providers=[Settings()],
     )
-    return TestClient(Composition(features=[feature]).build(FastAPI()))
+    return TestClient(Application(features=[feature]).build(FastAPI()))
 
 
 def _tokens() -> Mock:
@@ -93,6 +93,27 @@ def test_gate_guards_routes_without_a_user_parameter() -> None:
 
     assert response.status_code == 401
     assert response.json()["code"] == "authentication_required"
+
+
+def test_empty_access_cookie_is_rejected_before_token_validation() -> None:
+    tokens = _tokens()
+    with _client(tokens) as client:
+        response = client.get("/me", headers={"cookie": "access="})
+
+    assert response.status_code == 401
+    assert response.json()["code"] == "authentication_required"
+    tokens.validate.assert_not_called()
+
+
+def test_openapi_uses_the_configured_cookie_for_each_gate() -> None:
+    with _client(_tokens()) as client:
+        schema = client.get("/openapi.json").json()
+
+    schemes = schema["components"]["securitySchemes"]
+    for path, name in (("/me", "access"), ("/refresh", "refresh")):
+        [requirement] = schema["paths"][path]["get"]["security"]
+        [scheme] = requirement
+        assert schemes[scheme] == {"type": "apiKey", "in": "cookie", "name": name}
 
 
 def test_rejects_an_expired_access_cookie() -> None:

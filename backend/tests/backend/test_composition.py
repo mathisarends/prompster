@@ -12,7 +12,7 @@ from fastapi_canon import Service, inspect_app
 from fastapi_canon.composition import server_logging
 from fastapi_canon.integrations import Database
 
-from backend.composition import create_composition
+from backend.composition import create_application
 from backend.env import EnvSettings
 from backend.features.auth.infrastructure import GoogleAuthSettings, JwtSettings
 from backend.features.llm.infrastructure.settings import LLMCredentials
@@ -24,7 +24,7 @@ from backend.platform.storage import S3StorageCredentials
 
 
 def _health_api() -> FastAPI:
-    composition = create_composition(EnvSettings())
+    composition = create_application(EnvSettings())
     return composition.for_test(
         features=["health"], database=Database.for_test()
     ).build(FastAPI())

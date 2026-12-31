@@ -62,7 +62,7 @@ docker compose down
 
 ## Agent sandbox
 
-Set `AGENT_SANDBOX_IMAGE` (for example `python:3.14-slim`, pulled beforehand) to give the agent an isolated workspace with shell and file tools. The worker starts one container per turn, so it needs the Docker CLI and engine: run it on the host with `uv run --package backend fastapi-canon worker runner`. The Compose worker has no Docker access.
+Set `AGENT_SANDBOX_IMAGE` (for example `python:3.14-slim`, pulled beforehand) to give the agent an isolated workspace with shell and file tools. The worker starts one container per turn, so it needs the Docker CLI and engine: run it on the host with `uv run --package backend fastapi-canon worker --app backend.runner:runner`. The Compose worker has no Docker access.
 
 ## Codex authentication
 

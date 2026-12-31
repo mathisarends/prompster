@@ -18,7 +18,6 @@ from backend.features.session.application import (
     RunKind,
     RunQueue,
     RunUpdate,
-    RunWorkerOptions,
     Turn,
 )
 
@@ -48,19 +47,17 @@ def _no_turn_without_model_credentials() -> Turn:
 
 
 class _Deployment:
-    def __init__(self, turn: Scoped[Turn], *, lease_seconds: float = 60.0) -> None:
-        self._lease_seconds = lease_seconds
+    def __init__(self, turn: Scoped[Turn]) -> None:
         self.queue = InMemoryRunQueue(_RUN)
         self.feed = InMemoryRunFeed()
         self.execute = ExecuteRun(
             turn=turn,
             feed=self.feed,
             runs=scoped(RunQueue, self.queue),
-            options=RunWorkerOptions(lease_seconds=lease_seconds),
         )
 
     async def claim_and_execute(self) -> None:
-        run = await self.queue.claim(lease_seconds=self._lease_seconds)
+        run = await self.queue.claim(lease_seconds=60)
         assert run == _RUN
         await self.execute(run, encode=_text_of)
 
@@ -166,24 +163,15 @@ async def test_a_turn_cancelled_with_its_worker_is_reported_as_interrupted() -> 
 
 
 @pytest.mark.asyncio
-async def test_the_lease_is_renewed_before_it_expires() -> None:
-    deployment = _Deployment(
-        _turn_yielding(lambda run: _a_turn_outlasting_a_renewal(deployment.queue)),
-        lease_seconds=0.03,
-    )
+async def test_a_worker_cannot_close_a_feed_after_cleanup_removed_its_run() -> None:
+    async def events(run: Run) -> AsyncGenerator[Event]:
+        yield _chunk("Moment")
+        await deployment.queue.remove(run.id)
 
+    deployment = _Deployment(_turn_yielding(events))
     await deployment.claim_and_execute()
 
-    assert set(deployment.queue.renewed) == {_RUN.id}
-
-
-async def _a_turn_outlasting_a_renewal(
-    queue: InMemoryRunQueue,
-) -> AsyncGenerator[Event]:
-    async with asyncio.timeout(5):
-        while not queue.renewed:
-            await asyncio.sleep(0.005)
-    yield _chunk("Fertig")
+    assert deployment.updates() == [RunUpdate(cursor="1", payload="Moment")]
 
 
 @pytest.mark.asyncio

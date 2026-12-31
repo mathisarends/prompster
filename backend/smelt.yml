@@ -5,7 +5,7 @@ project:
 
 architecture:
   features: backend.features
-  composition_root: [backend.main, backend.app, backend.composition]
+  composition_root: [backend.main, backend.app, backend.composition, backend.runner]
   wiring:
     - backend.features.*.feature
     - backend.features.*.infrastructure.di

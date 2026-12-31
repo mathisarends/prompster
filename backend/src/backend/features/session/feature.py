@@ -1,4 +1,4 @@
-from fastapi_canon import Feature, Worker
+from fastapi_canon import Feature
 
 from backend.features.session.infrastructure.di import (
     CheckpointProvider,
@@ -22,9 +22,7 @@ from backend.features.session.infrastructure.orm import (
     UserMessageRow,
 )
 from backend.features.session.presentation import (
-    close_abandoned_runs,
     router,
-    run_jobs,
     streams_router,
 )
 
@@ -50,11 +48,3 @@ feature = Feature(
         PlaylistTrackRow,
     ],
 )
-
-run_worker = Worker(
-    "runner",
-    background=[run_jobs],
-    grace_seconds=run_jobs.settings.grace_seconds,
-)
-
-routine_jobs = (close_abandoned_runs,)

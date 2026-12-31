@@ -60,7 +60,7 @@ and access errors. Listing and creating sessions do not inherit them.
 
 ### Authentication
 
-`Composition(prefix="/api/v1")` mounts the API while health checks stay at the root.
+`Application(prefix="/api/v1")` mounts the API while health checks stay at the root.
 Protected HTTP routers and the session WebSocket use the same `signed_in` gate.
 It validates the access cookie once per request or connection. Canon supplies the
 result to handlers via `Inject[AuthenticatedUser]`.
@@ -107,9 +107,9 @@ uv run --package backend fastapi-canon check composition
 uv run --package backend fastapi-canon check errors
 ```
 
-[`fastapi-canon.toml`](../fastapi-canon.toml) names the app and how strict both checks are.
+[`fastapi-canon.toml`](../fastapi-canon.toml) checks both processes and feature registration.
 
-The commit hooks and CI run the Smelt and Ruff checks on the full workspace.
+Commit hooks and CI check the workspace.
 The matching agent skill lives in [`.agents/skills/smelt`](../.agents/skills/smelt).
 
 Each SDK has an owner under `architecture.importers` in [`smelt.yml`](../smelt.yml), so
@@ -144,11 +144,11 @@ router that includes it owns the `WebSocket`.
 | `session.resume_run` | `SessionRunParams` | continues a paused turn |
 
 The API queues a turn in `session_runs`, one per session. The `runner` worker
-runs it and appends its events to a Redis stream that the API replays, so a turn
-outlives its socket and `session.watch_run` rejoins it. Without a running turn a method
+claims it atomically, renews its lease and appends events to Redis.
+The turn outlives its socket and `session.watch_run` rejoins it. Without a running turn a method
 does nothing; the stream reports what it changed.
 
-`requires=[allowed_origin, signed_in]` checks the WebSocket origin before reading
+`requires=allowed_origin & signed_in` checks the WebSocket origin before reading
 the access cookie. Browsers send cookies on cross-site handshakes and CORS does
 not cover WebSockets. A missing or foreign origin returns 403. A missing, invalid
 or expired credential returns 401. Both rejections appear in OpenRPC. The
@@ -240,5 +240,5 @@ uv run --package backend fastapi-canon serve --reload
 ```
 
 Run from the repository root with database, JWT, OAuth, S3 and Redis settings.
-Turns run in `fastapi-canon worker runner`.
+Turns run in `fastapi-canon worker --app backend.runner:runner`.
 Reload watches both libraries too. Disable it in Compose with `RELOAD=false`.

@@ -1,8 +1,6 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from starlette.requests import HTTPConnection
-
 from backend.features.auth.presentation.authentication.errors import (
     AuthenticationRequiredError,
 )
@@ -32,16 +30,11 @@ class RefreshingUser:
 
 
 def token_payload(
-    conn: HTTPConnection,
+    token: str,
     token_issuer: TokenIssuer,
     *,
-    cookie_name: str,
     expected_type: TokenType,
 ) -> TokenPayload:
-    token = conn.cookies.get(cookie_name)
-    if not token:
-        raise AuthenticationRequiredError
-
     try:
         return token_issuer.validate(token, expected_type=expected_type)
     except (SessionExpiredError, SessionInvalidError) as exc:

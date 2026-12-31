@@ -197,7 +197,7 @@ router = Router(
         "/sessions/rpc",
         name="session_rpc",
         summary="Session message streams.",
-        requires=[allowed_origin, signed_in],
+        requires=allowed_origin & signed_in,
     ),
     include=[session],
 )

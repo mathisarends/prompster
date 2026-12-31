@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from backend.composition import create_composition
+from backend.composition import create_application
 from backend.env import EnvSettings
 from backend.features.health.presentation import router as health_router
 
@@ -16,7 +16,7 @@ def create_app() -> FastAPI:
     )
 
     _mount_health_outside_the_versioned_api(app)
-    create_composition(env).build(app)
+    create_application(env).build(app)
 
     return app
 

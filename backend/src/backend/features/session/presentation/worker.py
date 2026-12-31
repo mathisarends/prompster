@@ -1,4 +1,4 @@
-from fastapi_canon import Background, Inject, Scoped
+from fastapi_canon import Background, Inject, Lease, Scoped, ref
 
 from backend.features.session.application import (
     AbandonedRuns,
@@ -13,7 +13,8 @@ from backend.features.session.presentation.streams.stream import encode_session_
 
 _LOOK_FOR_ABANDONED_RUNS_EVERY_SECONDS = 30.0
 
-run_jobs = Background(settings=RunWorkerOptions)
+run_jobs = Background()
+settings = ref(RunWorkerOptions)
 
 
 async def _claim(
@@ -23,7 +24,19 @@ async def _claim(
         return await runs.claim(lease_seconds=options.lease_seconds)
 
 
-@run_jobs.consume(_claim, concurrency=run_jobs.settings.concurrency, wakeup=RunQueued)
+async def _renew(
+    run: Run, queue: Inject[Scoped[RunQueue]], options: Inject[RunWorkerOptions]
+) -> bool:
+    async with queue.open() as runs:
+        return await runs.renew(run.id, lease_seconds=options.lease_seconds)
+
+
+@run_jobs.consume(
+    _claim,
+    concurrency=settings.concurrency,
+    wakeup=RunQueued,
+    lease=Lease(_renew, ttl_seconds=settings.lease_seconds),
+)
 async def execute_run(run: Run, execute: Inject[ExecuteRun]) -> None:
     await execute(run, encode=encode_session_event)
 

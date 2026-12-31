@@ -1,7 +1,7 @@
 from dishka import Provider, Scope, provide
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from fastapi_canon import Composition, ErrorOptions, Feature
+from fastapi_canon import Application, ErrorOptions, Feature
 
 from backend.features.health.application import ReadinessCheck
 from backend.features.health.domain import ServiceNotReadyError
@@ -34,7 +34,7 @@ def _client(*, ready: bool = True) -> TestClient:
         routers=[router],
         providers=[_StubProvider(ready)],
     )
-    Composition(
+    Application(
         features=[feature],
         errors=ErrorOptions(type_base="https://example.test/problems"),
     ).build(app)

@@ -11,10 +11,10 @@ from doubles.runs import InMemoryRunQueue, RunnerWaitingForStop, ScriptedRunner
 from doubles.sessions import FakeMessageAttachmentStore, FakeSessionRepository
 from doubles.streams import InMemoryStreams
 from fastapi import FastAPI
-from fastapi_canon import Composition, Feature, Worker
+from fastapi_canon import Application, Feature, Worker
 from fastapi_canon.testing import WebSocketTestClient, running
 
-from backend.composition import create_composition
+from backend.composition import runner_logging
 from backend.env import EnvSettings
 from backend.features.auth.presentation import AuthCookieSettings
 from backend.features.session.application import (
@@ -131,7 +131,7 @@ class _Dependencies(Provider):
 
     @provide(scope=Scope.APP)
     def options(self) -> RunWorkerOptions:
-        return RunWorkerOptions(concurrency=2)
+        return RunWorkerOptions(concurrency=2, lease_seconds=0.6)
 
 
 class _Deployment:
@@ -146,19 +146,13 @@ class _Deployment:
             streams=InMemoryStreams(),
             runner=self.runner,
         )
-        composition = Composition(
-            features=[
-                Feature(
-                    name="session",
-                    routers=[streams_router],
-                    providers=[dependencies],
-                )
-            ],
-            prefix="/api/v1",
-            workers=[Worker("runner", background=[run_jobs])],
+        feature = Feature(
+            name="session",
+            routers=[streams_router],
+            providers=[dependencies],
         )
-        self.api = composition.build(FastAPI())
-        self.worker = composition.worker("runner")
+        self.api = Application(features=[feature], prefix="/api/v1").build(FastAPI())
+        self.worker = Worker("runner", features=[feature], background=[run_jobs])
 
     def message(self) -> dict[str, Any]:
         return {"sessionId": str(self.session.id), "content": "Hallo"}
@@ -194,6 +188,25 @@ def test_a_worker_runs_the_turn_that_the_api_queued() -> None:
     ]
     assert deployment.sessions.saved_sessions[-1].title == "Sommerhits"
     assert deployment.queue.claimed == []
+
+
+@pytest.mark.asyncio
+async def test_worker_renews_a_claim_while_the_turn_is_running() -> None:
+    deployment = _Deployment(Session.create(title="Deck", owner_id=_USER_ID))
+    async with (
+        asyncio.timeout(10),
+        running(deployment.worker),
+        running(deployment.api),
+        WebSocketTestClient(deployment.api, _PATH, headers=_HEADERS) as rpc,
+        rpc.stream("session.send_message", deployment.message()) as events,
+    ):
+        await events.next(timeout_seconds=5)
+        while not deployment.queue.renewed:
+            await asyncio.sleep(0.01)
+        assert set(deployment.queue.renewed) == {deployment.queue.claimed[0].id}
+        deployment.runner.may_finish.set()
+        remaining = [event async for event in events]
+        assert _types(remaining)[-1] == "message.assistant_completed"
 
 
 def test_the_turn_survives_its_socket_and_can_be_watched_and_stopped() -> None:
@@ -246,9 +259,9 @@ def test_a_failed_turn_is_one_failed_job_and_a_routine_cleanup_stays_quiet(
     abandoned = Run(id=UUID(int=41), session_id=UUID(int=5), kind=RunKind.MESSAGE)
     queue = InMemoryRunQueue(failing)
     queue.expired = [abandoned]
-    composition = Composition(
-        service="prompster",
-        logging=create_composition(EnvSettings()).logging,
+    worker = Worker(
+        "runner",
+        logging=runner_logging(EnvSettings()),
         features=[
             Feature(
                 name="session",
@@ -264,11 +277,11 @@ def test_a_failed_turn_is_one_failed_job_and_a_routine_cleanup_stays_quiet(
                 ],
             )
         ],
-        workers=[Worker("runner", background=[run_jobs])],
+        background=[run_jobs],
     )
 
     async def run() -> None:
-        async with asyncio.timeout(10), running(composition.worker("runner")):
+        async with asyncio.timeout(10), running(worker):
             while queue.queued or queue.claimed or queue.expired:
                 await asyncio.sleep(0.01)
 

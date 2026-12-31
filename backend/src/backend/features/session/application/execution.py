@@ -18,7 +18,6 @@ from backend.features.session.application.turn import Turn
 
 logger = structlog.get_logger(__name__)
 
-_RENEWALS_PER_LEASE = 3
 _WORKER_STOPPED = "The worker stopped before the turn ended."
 
 
@@ -39,16 +38,13 @@ class ExecuteRun:
         turn: Scoped[Turn],
         feed: RunFeed,
         runs: Scoped[RunQueue],
-        options: RunWorkerOptions,
     ) -> None:
         self._turn = turn
         self._feed = feed
         self._runs = runs
-        self._lease_seconds = options.lease_seconds
 
     async def __call__(self, run: Run, *, encode: Callable[[Event], str]) -> None:
         failure: RunFailure | None = None
-        lease = asyncio.create_task(self._keep_lease(run))
         try:
             async with (
                 self._turn.open() as turn,
@@ -64,21 +60,12 @@ class ExecuteRun:
             error.add_note(f"Run {run.id} of session {run.session_id} failed")
             raise
         finally:
-            lease.cancel()
             await asyncio.shield(self._finish(run, failure))
-
-    async def _keep_lease(self, run: Run) -> None:
-        while True:
-            await asyncio.sleep(self._lease_seconds / _RENEWALS_PER_LEASE)
-            try:
-                async with self._runs.open() as runs:
-                    await runs.renew(run.id, lease_seconds=self._lease_seconds)
-            except Exception:
-                logger.exception("run.lease_renewal_failed", run_id=run.id)
 
     async def _finish(self, run: Run, failure: RunFailure | None) -> None:
         async with self._runs.open() as runs:
-            await runs.remove(run.id)
+            if not await runs.remove(run.id):
+                return
         await self._feed.close(run.key, failure=failure)
 
 
