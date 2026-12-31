@@ -98,7 +98,7 @@ async def test_a_stream_is_deleted_once_nothing_was_added_for_the_kept_time(
     stream = await _stream_no_earlier_run_wrote_to(streams)
     await streams.append(stream, {"n": "1"}, max_entries=10, keep_seconds=1)
 
-    # smelt: ignore-next[tests/real-time-wait] -- Redis expires keys in real time, one second at the least
+    # smelt: ignore[tests/real-time-wait] -- Redis expires keys in real time, one second at the least
     await asyncio.sleep(1.5)
 
     assert await streams.read(stream, after=None, wait_seconds=0.05) == []

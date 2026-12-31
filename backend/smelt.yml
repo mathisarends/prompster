@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.41.0/docs/schema/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.42.0/docs/schema/smelt.schema.json
 project:
   exclude:
     "migrations/**": Alembic revisions are immutable history and run outside the app.
@@ -11,14 +11,16 @@ architecture:
     - backend.features.*.infrastructure.provider
     - backend.platform.*.di
 
+  # A layer may also import everything that its listed layers may import.
+  layer_access: inherited
   layers:
     env: []
     shared: []
     public: []
     domain: [shared]
-    application: [shared, domain, public]
-    infrastructure: [env, shared, domain, application, public]
-    presentation: [env, shared, domain, application, public]
+    application: [domain, public]
+    infrastructure: [env, application]
+    presentation: [env, application]
 
   feature_paths:
     public: .
@@ -99,7 +101,3 @@ overrides:
       complexity/excess-constructor-parameters:
         state: off
         reason: Entities are restored from their stored fields, which are not collaborators.
-
-rules:
-  fastapi-canon/redundant-channel-name: on
-  fastapi-canon/redundant-server-name: on
