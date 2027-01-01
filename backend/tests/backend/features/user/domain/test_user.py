@@ -1,7 +1,11 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from backend.features.user import AuthIdentity, AuthProvider, User
+from backend.features.user.domain import (
+    AuthIdentity,
+    AuthProvider,
+    User,
+)
 
 
 class TestUserDomainUser:

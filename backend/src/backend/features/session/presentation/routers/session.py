@@ -5,15 +5,7 @@ from backend.features.session.application import (
     ResolveImageUrls,
     Sessions,
 )
-from backend.features.session.presentation.errors import (
-    PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
-    PLAYLIST_TRACK_NOT_FOUND_ERROR,
-    SESSION_ACCESS_DENIED_ERROR,
-    SESSION_NOT_FOUND_ERROR,
-    USER_CURATION_EVENT_ALREADY_CONSUMED_ERROR,
-    USER_CURATION_EVENT_MISSING_TRACK_YEAR_ERROR,
-    USER_CURATION_EVENT_NOT_FOUND_ERROR,
-)
+from backend.features.session.presentation import errors
 from backend.features.session.presentation.identifiers import SessionId
 from backend.features.session.presentation.mappers.sessions import (
     present_session,
@@ -34,7 +26,7 @@ router = Router(
     namespace="session",
     prefix="/sessions/{session_id}",
     tags=["sessions"],
-    raises=[SESSION_NOT_FOUND_ERROR, SESSION_ACCESS_DENIED_ERROR],
+    raises=[errors.SESSION_NOT_FOUND, errors.SESSION_ACCESS_DENIED],
     include=[playlist],
 )
 
@@ -142,11 +134,11 @@ async def delete(
 @router.post(
     "/curation-events/{event_id}/restore",
     raises=[
-        PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
-        PLAYLIST_TRACK_NOT_FOUND_ERROR,
-        USER_CURATION_EVENT_NOT_FOUND_ERROR,
-        USER_CURATION_EVENT_ALREADY_CONSUMED_ERROR,
-        USER_CURATION_EVENT_MISSING_TRACK_YEAR_ERROR,
+        errors.PLAYLIST_TRACK_LIMIT_EXCEEDED,
+        errors.PLAYLIST_TRACK_NOT_FOUND,
+        errors.USER_CURATION_EVENT_NOT_FOUND,
+        errors.USER_CURATION_EVENT_ALREADY_CONSUMED,
+        errors.USER_CURATION_EVENT_MISSING_TRACK_YEAR,
     ],
 )
 async def restore_curation_event(

@@ -1,7 +1,7 @@
 from dishka import Provider, Scope, alias, provide
 from fastapi_canon import Scoped
 
-from backend.features.oauth_connections import GetSpotifyAccessToken
+from backend.features.oauth_connections.application import GetSpotifyAccessToken
 from backend.features.session.application import (
     AbandonedRuns,
     AddSpotifyTrack,
@@ -58,7 +58,7 @@ from backend.features.session.infrastructure.titles import (
     LLMTitleGenerator,
 )
 from backend.features.session.infrastructure.workspaces import AgentWorkspaces
-from backend.features.user import UserRepository
+from backend.features.user.domain import UserRepository
 from backend.shared.scopes import UnitOfWork
 from backend.shared.storage import ObjectStorage
 from deck_pdf import SPOTIFY_COVER_HOSTS, DeckRenderer, HttpCoverArtLoader

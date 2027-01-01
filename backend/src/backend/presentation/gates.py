@@ -6,10 +6,7 @@ from fastapi import WebSocket
 from fastapi_canon import CookieAuth, Inject, authenticated, gate, ref
 
 from backend.env import EnvSettings
-from backend.presentation.errors import (
-    AUTHENTICATION_REQUIRED_ERROR,
-    FORBIDDEN_ORIGIN_ERROR,
-)
+from backend.presentation import errors
 from backend.shared.authentication import (
     AuthCookieSettings,
     AuthenticatedUser,
@@ -29,13 +26,13 @@ class RefreshingUser:
     id: UUID
 
 
-@gate(denied=FORBIDDEN_ORIGIN_ERROR)
+@gate(denied=errors.FORBIDDEN_ORIGIN)
 async def allowed_origin(websocket: WebSocket, env: Inject[EnvSettings]) -> bool:
     return websocket.headers.get("origin") in env.allowed_origins
 
 
 @authenticated(
-    denied=AUTHENTICATION_REQUIRED_ERROR,
+    denied=errors.AUTHENTICATION_REQUIRED,
     expires_at=lambda user: user.access_expires_at.timestamp(),
 )
 async def signed_in(
@@ -50,7 +47,7 @@ async def signed_in(
     return AuthenticatedUser(id=payload.user_id, access_expires_at=payload.expires_at)
 
 
-@authenticated(denied=AUTHENTICATION_REQUIRED_ERROR)
+@authenticated(denied=errors.AUTHENTICATION_REQUIRED)
 async def refreshing_session(
     token: Annotated[str, CookieAuth(cookies.refresh_token_name)],
     token_issuer: Inject[TokenIssuer],

@@ -4,7 +4,11 @@ from unittest.mock import create_autospec
 import pytest
 
 from backend.features.auth.application.oauth.profile import resolve_oauth_user
-from backend.features.user import AuthProvider, User, UserRepository
+from backend.features.user.domain import (
+    AuthProvider,
+    User,
+    UserRepository,
+)
 
 
 @pytest.mark.parametrize(

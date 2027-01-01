@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from backend.features.user import (
+from backend.features.user.domain import (
     AuthIdentity,
     AuthProvider,
     User,

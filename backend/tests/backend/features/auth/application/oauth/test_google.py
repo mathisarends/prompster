@@ -5,7 +5,7 @@ from doubles.users import FakeUserRepository
 
 from backend.features.auth.application import GoogleOAuthFlow, GoogleOAuthProvider
 from backend.features.auth.domain import GoogleIdentity
-from backend.features.user import AuthProvider
+from backend.features.user.domain import AuthProvider
 
 
 class _GoogleProvider(GoogleOAuthProvider):

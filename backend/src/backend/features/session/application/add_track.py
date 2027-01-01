@@ -2,7 +2,7 @@ from uuid import UUID
 
 from backend.features.session.application.service import Sessions
 from backend.features.session.domain import PlaylistTrack
-from backend.features.spotify import SpotifySearch
+from backend.features.spotify.application import SpotifySearch
 
 
 class AddSpotifyTrack:

@@ -7,25 +7,7 @@ from backend.features.session.application import (
     SpotifyExport,
     Turns,
 )
-from backend.features.session.presentation.errors import (
-    INVALID_IMAGE_ATTACHMENT_ERROR,
-    INVALID_SESSION_PHASE_TRANSITION_ERROR,
-    NO_CURRENT_ASSISTANT_MESSAGE_ERROR,
-    NO_PENDING_TOOL_CALL_SEQUENCE_ERROR,
-    PENDING_TOOL_CALLS_ERROR,
-    PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
-    PLAYLIST_TRACK_NOT_FOUND_ERROR,
-    SESSION_ACCESS_DENIED_ERROR,
-    SESSION_EXPORT_REQUIRES_SPOTIFY_CONNECTION_ERROR,
-    SESSION_NOT_FOUND_ERROR,
-    SESSION_PLAYLIST_EMPTY_ERROR,
-    SESSION_PLAYLIST_MISSING_SPOTIFY_TRACKS_ERROR,
-    SESSION_RUN_FAILED_ERROR,
-    SESSION_RUN_IN_PROGRESS_ERROR,
-    SESSION_RUN_INTERRUPTED_ERROR,
-    TOOL_CALL_ALREADY_RESOLVED_ERROR,
-    TOOL_CALL_NOT_FOUND_ERROR,
-)
+from backend.features.session.presentation import errors
 from backend.features.session.presentation.event_stream import session_events
 from backend.features.session.presentation.mappers.attachments import (
     to_session_image_attachment_references,
@@ -48,28 +30,28 @@ from backend.features.session.presentation.spotify_export import spotify_export_
 from backend.shared.authentication import AuthenticatedUser
 
 _RUNNING_TURN_ERRORS = (
-    SESSION_RUN_FAILED_ERROR,
-    SESSION_RUN_INTERRUPTED_ERROR,
-    PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
-    PLAYLIST_TRACK_NOT_FOUND_ERROR,
-    NO_CURRENT_ASSISTANT_MESSAGE_ERROR,
-    NO_PENDING_TOOL_CALL_SEQUENCE_ERROR,
-    TOOL_CALL_ALREADY_RESOLVED_ERROR,
-    TOOL_CALL_NOT_FOUND_ERROR,
+    errors.SESSION_RUN_FAILED,
+    errors.SESSION_RUN_INTERRUPTED,
+    errors.PLAYLIST_TRACK_LIMIT_EXCEEDED,
+    errors.PLAYLIST_TRACK_NOT_FOUND,
+    errors.NO_CURRENT_ASSISTANT_MESSAGE,
+    errors.NO_PENDING_TOOL_CALL_SEQUENCE,
+    errors.TOOL_CALL_ALREADY_RESOLVED,
+    errors.TOOL_CALL_NOT_FOUND,
 )
-_AGENT_RUN_ERRORS = (SESSION_RUN_IN_PROGRESS_ERROR, *_RUNNING_TURN_ERRORS)
+_AGENT_RUN_ERRORS = (errors.SESSION_RUN_IN_PROGRESS, *_RUNNING_TURN_ERRORS)
 
 router = Router(
     namespace="session",
-    raises=[SESSION_NOT_FOUND_ERROR, SESSION_ACCESS_DENIED_ERROR],
+    raises=[errors.SESSION_NOT_FOUND, errors.SESSION_ACCESS_DENIED],
 )
 
 
 @router.ws.stream(
     summary="Send a message and stream the resulting session updates.",
     raises=(
-        PENDING_TOOL_CALLS_ERROR,
-        INVALID_IMAGE_ATTACHMENT_ERROR,
+        errors.PENDING_TOOL_CALLS,
+        errors.INVALID_IMAGE_ATTACHMENT,
         *_AGENT_RUN_ERRORS,
     ),
 )
@@ -95,7 +77,7 @@ async def send_message(
 @router.ws.stream(
     summary="Complete onboarding and stream the resulting session updates.",
     raises=(
-        INVALID_SESSION_PHASE_TRANSITION_ERROR,
+        errors.INVALID_SESSION_PHASE_TRANSITION,
         *_AGENT_RUN_ERRORS,
     ),
 )
@@ -134,9 +116,9 @@ async def watch_run(
 @router.ws.stream(
     summary="Export the session playlist with retry updates and the final playlist.",
     raises=(
-        SESSION_PLAYLIST_EMPTY_ERROR,
-        SESSION_PLAYLIST_MISSING_SPOTIFY_TRACKS_ERROR,
-        SESSION_EXPORT_REQUIRES_SPOTIFY_CONNECTION_ERROR,
+        errors.SESSION_PLAYLIST_EMPTY,
+        errors.SESSION_PLAYLIST_MISSING_SPOTIFY_TRACKS,
+        errors.SESSION_EXPORT_REQUIRES_SPOTIFY_CONNECTION,
     ),
 )
 async def export_spotify(

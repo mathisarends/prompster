@@ -15,7 +15,8 @@ from agent import (
     Phase as AgentPhase,
     Spotify,
 )
-from backend.features.llm import ChatModels, LLMRegistry
+from backend.features.llm.application import ChatModels
+from backend.features.llm.domain import LLMRegistry
 from backend.features.session.application import (
     ActiveRun,
     RunCommand,
