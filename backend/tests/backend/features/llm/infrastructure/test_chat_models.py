@@ -31,9 +31,13 @@ def _model_info(provider: LLMProvider, model_id: str = "a-model-id") -> LLMModel
         id=model_id,
         provider_model="a-model-added-only-in-yaml",
         provider=provider,
-        presentation=ModelPresentation(label="Model", profile="Fast", order=10),
-        capabilities=ModelCapabilities(reasoning_effort=(ReasoningEffort.MEDIUM,)),
+        presentation=ModelPresentation(label="Model", profile="Fast"),
+        capabilities=ModelCapabilities(
+            temperature=False,
+            reasoning_effort=(ReasoningEffort.MEDIUM,),
+        ),
         defaults=ModelDefaults(reasoning_effort=ReasoningEffort.MEDIUM),
+        input_token_limit=100_000,
     )
 
 

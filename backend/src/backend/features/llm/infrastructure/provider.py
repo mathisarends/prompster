@@ -17,12 +17,15 @@ _LLM_CONFIG_PATH = Path(__file__).parents[1] / "models.yml"
 
 class LLMFeatureProvider(Provider):
     @provide(scope=Scope.APP)
-    def registry(self) -> LLMRegistry:
-        return load_llm_registry(_LLM_CONFIG_PATH)
-
-    @provide(scope=Scope.APP)
     def credentials(self) -> LLMCredentials:
         return LLMCredentials()
+
+    @provide(scope=Scope.APP)
+    def registry(self, credentials: LLMCredentials) -> LLMRegistry:
+        return load_llm_registry(
+            _LLM_CONFIG_PATH,
+            providers_with_credentials=credentials.providers_with_credentials(),
+        )
 
     @provide(scope=Scope.APP)
     async def chat_models(
