@@ -2,7 +2,6 @@ from typing import Final
 
 from dishka import Provider, Scope, provide
 
-from backend.env import EnvSettings
 from backend.features.auth.application import (
     GoogleOAuthFlow,
     GoogleOAuthProvider,
@@ -37,10 +36,6 @@ class AuthProvider(Provider):
     refresh_session = provide(RefreshSession, scope=Scope.REQUEST)
 
     @provide(scope=Scope.APP)
-    def provide_env_settings(self) -> EnvSettings:
-        return EnvSettings()
-
-    @provide(scope=Scope.APP)
     def provide_auth_settings(self) -> AuthSettings:
         return AuthSettings()
 
@@ -72,8 +67,14 @@ class AuthProvider(Provider):
         return GoogleAuthSettings()
 
     @provide(scope=Scope.APP)
-    def provide_oauth_state_policy(self, jwt_settings: JwtSettings) -> OAuthStatePolicy:
+    def provide_oauth_state_settings(self) -> OAuthStateSettings:
+        return OAuthStateSettings()
+
+    @provide(scope=Scope.APP)
+    def provide_oauth_state_policy(
+        self, state_settings: OAuthStateSettings, jwt_settings: JwtSettings
+    ) -> OAuthStatePolicy:
         return OAuthStatePolicy(
-            ttl_seconds=OAuthStateSettings().ttl_seconds,
+            ttl_seconds=state_settings.ttl_seconds,
             signing_secret=jwt_settings.jwt_secret,
         )

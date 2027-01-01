@@ -16,7 +16,7 @@ def create_app() -> FastAPI:
     )
 
     _mount_health_outside_the_versioned_api(app)
-    create_application(env).build(app)
+    create_application().build(app)
 
     return app
 

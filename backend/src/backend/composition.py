@@ -1,5 +1,6 @@
 from importlib.metadata import version
 
+from dishka import Provider, Scope, provide
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_canon import Application, ErrorOptions, Feature, Service
 from fastapi_canon.integrations.logging import JobLogging, Logging, Redaction
@@ -16,15 +17,34 @@ from backend.features.session.feature import feature as session_feature
 from backend.features.session.presentation import close_abandoned_runs
 from backend.features.spotify.feature import feature as spotify_feature
 from backend.features.user.feature import feature as user_feature
-from backend.platform.database.di import create_database
+from backend.platform.database.di import DatabaseSettingsProvider, create_database
 from backend.platform.database.settings import DatabaseSettings
 from backend.platform.redis.di import StreamsProvider
 from backend.platform.storage.di import ObjectStorageProvider
 
 _SLOW_JOB_MS = 5 * 60 * 1000
 
+
+class EnvironmentProvider(Provider):
+    @provide(scope=Scope.APP)
+    def environment(self) -> EnvSettings:
+        return EnvSettings()
+
+    @provide(scope=Scope.APP)
+    def logging_level(self) -> LoggingLevelSettings:
+        return LoggingLevelSettings()
+
+
 FEATURES = (
-    Feature(name="platform", providers=(ObjectStorageProvider, StreamsProvider)),
+    Feature(
+        name="platform",
+        providers=(
+            EnvironmentProvider,
+            DatabaseSettingsProvider,
+            ObjectStorageProvider,
+            StreamsProvider,
+        ),
+    ),
     auth_feature,
     health_feature,
     llm_feature,
@@ -35,7 +55,8 @@ FEATURES = (
 )
 
 
-def create_application(env: EnvSettings) -> Application:
+def create_application() -> Application:
+    env = EnvSettings()
     cors = Middleware(
         CORSMiddleware,
         allow_origins=env.allowed_origins,

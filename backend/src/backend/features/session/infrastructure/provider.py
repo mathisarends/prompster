@@ -121,13 +121,23 @@ class SessionProvider(Provider):
     abandoned_runs = provide(AbandonedRuns, scope=Scope.REQUEST)
 
     @provide(scope=Scope.APP)
-    def provide_agent_workspaces(self, storage: ObjectStorage) -> AgentWorkspaces:
-        image = AgentWorkspaceSettings().agent_sandbox_image
-        return AgentWorkspaces(storage, image or None)
+    def workspace_settings(self) -> AgentWorkspaceSettings:
+        return AgentWorkspaceSettings()
 
     @provide(scope=Scope.APP)
-    def provide_run_worker_options(self) -> RunWorkerOptions:
-        settings = RunWorkerSettings()
+    def worker_settings(self) -> RunWorkerSettings:
+        return RunWorkerSettings()
+
+    @provide(scope=Scope.APP)
+    def provide_agent_workspaces(
+        self, storage: ObjectStorage, settings: AgentWorkspaceSettings
+    ) -> AgentWorkspaces:
+        return AgentWorkspaces(storage, settings.agent_sandbox_image or None)
+
+    @provide(scope=Scope.APP)
+    def provide_run_worker_options(
+        self, settings: RunWorkerSettings
+    ) -> RunWorkerOptions:
         return RunWorkerOptions(
             concurrency=settings.run_worker_concurrency,
             grace_seconds=settings.run_worker_grace_seconds,

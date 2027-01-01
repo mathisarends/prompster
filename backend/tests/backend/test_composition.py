@@ -14,7 +14,6 @@ from fastapi_canon.integrations.database import Database
 from fastapi_canon.integrations.logging import Logging
 
 from backend.composition import create_application
-from backend.env import EnvSettings
 from backend.features.auth.infrastructure import (
     AuthSettings,
     GoogleAuthSettings,
@@ -31,7 +30,7 @@ pytestmark = pytest.mark.usefixtures("required_settings")
 
 
 def _health_api() -> FastAPI:
-    application = create_application(EnvSettings())
+    application = create_application()
     [production_logging] = [
         item for item in application.integrations if isinstance(item, Logging)
     ]
@@ -123,8 +122,6 @@ def test_production_logs_mask_loaded_secrets_in_plain_text(
     capsys: pytest.CaptureFixture[str],
     request: pytest.FixtureRequest,
 ) -> None:
-    monkeypatch.setenv("S3_ENDPOINT_URL", "http://storage.test")
-    monkeypatch.setenv("S3_ACCESS_KEY", "access")
     unique = request.node.callspec.indices["variable"]
     monkeypatch.setenv(variable, f"configured/{unique}+1")
     load()
@@ -176,6 +173,7 @@ def test_login_and_connection_flows_keep_their_state_in_separate_cookies(
         client_id="client-id",
         client_secret="client-secret",
         redirect_uri="https://example.com/callback",
+        token_encryption_key="encryption-key",
     )
 
     assert AuthSettings().spotify_login_state_cookie_name == "login"

@@ -1,5 +1,5 @@
 app = "backend.main:app"
-workers = ["backend.runner:runner"]
+workers = ["backend.runner:create_runner"]
 
 [checks.composition]
 require-installed = ["backend.features"]

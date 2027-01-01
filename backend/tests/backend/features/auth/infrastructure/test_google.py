@@ -61,18 +61,18 @@ class TestGoogleOAuthClient:
     @staticmethod
     def _settings(**overrides: str) -> GoogleAuthSettings:
         settings = {
-            "google_client_id": "google-client-id",
-            "google_client_secret": "google-client-secret",
-            "google_redirect_uri": "https://app.example.com/auth/google/callback",
-            "google_authorization_endpoint": "https://accounts.example.com/authorize",
-            "google_token_endpoint": "https://accounts.example.com/token",
-            "google_userinfo_endpoint": "https://accounts.example.com/userinfo",
+            "client_id": "google-client-id",
+            "client_secret": "google-client-secret",
+            "redirect_uri": "https://app.example.com/auth/google/callback",
+            "authorization_endpoint": "https://accounts.example.com/authorize",
+            "token_endpoint": "https://accounts.example.com/token",
+            "userinfo_endpoint": "https://accounts.example.com/userinfo",
         }
         settings.update(overrides)
         return GoogleAuthSettings(_env_file=None, **settings)
 
     def test_builds_authorization_url_with_required_oauth_parameters(self) -> None:
-        client = GoogleOAuthClient(self._settings(google_scope="openid email"))
+        client = GoogleOAuthClient(self._settings(scope="openid email"))
 
         authorization_url = client.build_authorization_url(state=" state-123 ")
 
@@ -89,9 +89,9 @@ class TestGoogleOAuthClient:
     @pytest.mark.parametrize(
         ("settings", "message"),
         [
-            ({"google_client_id": ""}, "client ID"),
-            ({"google_client_secret": ""}, "client secret"),
-            ({"google_redirect_uri": ""}, "redirect URI"),
+            ({"client_id": ""}, "client ID"),
+            ({"client_secret": ""}, "client secret"),
+            ({"redirect_uri": ""}, "redirect URI"),
         ],
     )
     def test_rejects_incomplete_configuration(

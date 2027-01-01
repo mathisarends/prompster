@@ -2,7 +2,7 @@ from enum import StrEnum
 from typing import Literal
 
 from fastapi_canon.integrations.settings import Settings
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import SettingsConfigDict
 
 
@@ -24,8 +24,14 @@ class AppSettings(Settings):
 
 
 class EnvSettings(AppSettings):
-    env: _EnvironmentMode = _EnvironmentMode.DEV
-    frontend_base_url: str = "http://127.0.0.1:5173"
+    env: _EnvironmentMode = Field(
+        default=_EnvironmentMode.DEV,
+        description="dev or prod. prod hides the API docs and logs JSON.",
+    )
+    frontend_base_url: str = Field(
+        default="http://127.0.0.1:5173",
+        description="Origin of the frontend, for CORS, cookies and sign-in popups.",
+    )
 
     @property
     def is_dev(self) -> bool:
@@ -51,7 +57,10 @@ class LoggingLevelSettings(AppSettings):
     env: _EnvironmentMode = _EnvironmentMode.DEV
     log_level: _LogLevel | None = Field(
         default=None,
-        validation_alias=AliasChoices("LOG_LEVEL", "log_level"),
+        description=(
+            "DEBUG, INFO, WARNING, ERROR or CRITICAL. "
+            "Default: DEBUG in dev and INFO in prod."
+        ),
     )
 
     @property

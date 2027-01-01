@@ -6,7 +6,7 @@ The default setup runs the backend, the agent worker, PostgreSQL, Redis, and Sea
 
 ## Configure the environment
 
-Copy `.env.example` to `.env`. Replace the placeholder values for services you use, and leave optional Google credentials empty if you only use Spotify sign-in.
+Copy `.env.example` to `.env`, which describes every setting. Fill in the `SPOTIFY_*` values marked as required and `OPENAI_API_KEY`. The Compose file supplies the other required values. Leave the Google credentials empty if you only use Spotify sign-in.
 
 | Variable | Value for local development |
 | --- | --- |
@@ -36,7 +36,7 @@ If you already have the Python workspace installed, the equivalent command is:
 uv run --package backend python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
-The Compose file supplies local database, storage, and JWT defaults. `POSTGRES_*` and `S3_ACCESS_KEY`/`S3_SECRET_KEY` values in `.env` set the database and object-storage credentials; the S3 pair also signs in to the SeaweedFS admin UI. SeaweedFS creates the `STORAGE_BUCKET_NAME` bucket on startup. These defaults are intended for local development.
+The Compose file supplies local database, storage, and JWT defaults. It passes only the variables that it lists to the containers. `POSTGRES_*` and `S3_ACCESS_KEY`/`S3_SECRET_KEY` values in `.env` set the database and object-storage credentials; the S3 pair also signs in to the SeaweedFS admin UI. SeaweedFS creates the `STORAGE_BUCKET_NAME` bucket on startup. These defaults are intended for local development.
 
 ## Start the app
 
@@ -62,7 +62,7 @@ docker compose down
 
 ## Agent sandbox
 
-Set `AGENT_SANDBOX_IMAGE` (for example `python:3.14-slim`, pulled beforehand) to give the agent an isolated workspace with shell and file tools. The worker starts one container per turn, so it needs the Docker CLI and engine: run it on the host with `uv run --package backend fastapi-canon worker --app backend.runner:runner`. The Compose worker has no Docker access.
+Set `AGENT_SANDBOX_IMAGE` (for example `python:3.14-slim`, pulled beforehand) to give the agent an isolated workspace with shell and file tools. The worker starts one container per turn, so it needs the Docker CLI and engine: run it on the host with `uv run --package backend fastapi-canon worker --app backend.runner:create_runner`. The Compose worker has no Docker access.
 
 ## Codex authentication
 
@@ -124,7 +124,8 @@ a provider without credentials are hidden from the selector.
 | Symptom | Check |
 | --- | --- |
 | Sign-in returns to the landing page | Frontend hostname, callback hostname, and registered redirect URI must agree. |
-| The backend or worker stops with `Invalid settings for SpotifyAuthSettings` | Both check their settings at startup. Replace all `SPOTIFY_*` placeholders and generate a valid Fernet key. |
+| The backend or worker stops with `Invalid settings for …` | Both check their settings at startup and list the variables to fix. |
+| They stop with `Cannot resolve SpotifyAuthSettings (SpotifyRedirectHostMismatchError)` | `SPOTIFY_REDIRECT_URI` and `FRONTEND_BASE_URL` must use the same host. |
 | Agent requests fail with missing credentials | Check the selected model's provider and its credentials. Default background tasks use OpenAI. |
 | A message gets no answer | The `worker` service runs the turn; check that it is up and read its logs. A turn whose worker stopped ends as interrupted within about a minute. |
 | Codex works locally but not in Docker | Use `scripts/start_codex.sh`; confirm the selected directory contains a readable `auth.json`. |

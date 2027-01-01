@@ -7,11 +7,13 @@ from backend.features.session.presentation import background
 from backend.platform.database.di import create_database
 from backend.platform.database.settings import DatabaseSettings
 
-env = EnvSettings()
-runner = Worker(
-    create_service("runner", env),
-    features=FEATURES,
-    background=[background],
-    grace_seconds=ref(RunWorkerOptions).grace_seconds,
-    integrations=(create_database(DatabaseSettings()), runner_logging(env)),
-)
+
+def create_runner() -> Worker:
+    env = EnvSettings()
+    return Worker(
+        create_service("runner", env),
+        features=FEATURES,
+        background=[background],
+        grace_seconds=ref(RunWorkerOptions).grace_seconds,
+        integrations=(create_database(DatabaseSettings()), runner_logging(env)),
+    )

@@ -3,6 +3,7 @@ from backend.features.oauth_connections.application.access_token import (
 )
 from backend.features.oauth_connections.application.errors import (
     SpotifyConnectionNotFoundError,
+    SpotifyRedirectHostMismatchError,
     SpotifyTokenRevokedError,
 )
 from backend.features.oauth_connections.application.login import (
@@ -25,6 +26,7 @@ __all__ = [
     "SpotifyConnectionNotFoundError",
     "SpotifyOAuthConnectionService",
     "SpotifyOAuthProvider",
+    "SpotifyRedirectHostMismatchError",
     "SpotifyTokenRevokedError",
     "SpotifyTokens",
     "SpotifyUserProfile",

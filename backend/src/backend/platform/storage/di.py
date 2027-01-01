@@ -14,8 +14,13 @@ class ObjectStorageProvider(Provider):
         return StorageSettings()
 
     @provide(scope=Scope.APP)
-    def object_storage(self, config: StorageSettings) -> ObjectStorage:
-        credentials = S3StorageCredentials()
+    def credentials(self) -> S3StorageCredentials:
+        return S3StorageCredentials()
+
+    @provide(scope=Scope.APP)
+    def object_storage(
+        self, config: StorageSettings, credentials: S3StorageCredentials
+    ) -> ObjectStorage:
         return S3ObjectStorage.connect(
             endpoint_url=credentials.endpoint_url,
             access_key=credentials.access_key,

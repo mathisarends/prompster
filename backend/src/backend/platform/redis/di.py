@@ -13,7 +13,7 @@ class StreamsProvider(Provider):
 
     @provide(scope=Scope.APP)
     async def streams(self, settings: RedisSettings) -> AsyncIterator[Streams]:
-        streams = RedisStreams.connect(settings.redis_url)
+        streams = RedisStreams.connect(settings.redis_url.get_secret_value())
         try:
             yield streams
         finally:

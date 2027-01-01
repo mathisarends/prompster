@@ -49,6 +49,7 @@ class TestSpotifyOAuthClient:
             client_id="client-id",
             client_secret="client-secret",
             redirect_uri="https://example.com/callback",
+            token_encryption_key="encryption-key",
             userinfo_endpoint="https://example.com/me",
         )
 
