@@ -14,7 +14,9 @@ _CONFIG_PATH = (
 
 class TestListLlmOptionsRoute:
     def test_returns_enabled_models_in_presentation_order(self) -> None:
-        registry = load_llm_registry(_CONFIG_PATH)
+        registry = load_llm_registry(
+            _CONFIG_PATH, providers_with_credentials=frozenset(LLMProvider)
+        )
 
         response = asyncio.run(list_options(registry))
 

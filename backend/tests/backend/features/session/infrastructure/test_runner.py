@@ -15,12 +15,7 @@ from spotifyify import SpotifyClient
 
 from agent import AgentCheckpoint, AgentCommit, Phase as AgentPhase
 from backend.features.llm import ChatModels
-from backend.features.llm.domain import (
-    LLMConfig,
-    LLMModelInfo,
-    LLMRegistry,
-    ModelPresentation,
-)
+from backend.features.llm.domain import LLMConfig, LLMProvider, LLMRegistry
 from backend.features.session.application import (
     ActiveRun,
     Run,
@@ -196,22 +191,41 @@ def _replying_model(prompts: list[list[str]], reply: str) -> FunctionModel:
 
 
 def _runner(llm: FunctionModel, checkpoints: _MemoryCheckpoints) -> AgentRunner:
-    model = LLMModelInfo(
-        id="scripted",
-        provider_model="scripted",
-        presentation=ModelPresentation(label="Scripted", profile="test", order=0),
-    )
     return AgentRunner(
         llm=llm,
         chat_models=cast(ChatModels, None),
         spotify=cast(SpotifyClient, SimpleNamespace(http=_SpotifyHttp())),
         input_builder=BuildAgentInput(FakeMessageAttachmentStore()),
         checkpoints=scoped(AgentCheckpoints, checkpoints),
-        llm_registry=LLMRegistry(
-            LLMConfig(version=1, default_model_id="scripted", models=(model,))
-        ),
+        llm_registry=_scripted_registry(),
         workspaces=AgentWorkspaces(cast(ObjectStorage, None), image=None),
     )
+
+
+def _scripted_registry() -> LLMRegistry:
+    config = LLMConfig.model_validate(
+        {
+            "version": 2,
+            "default": "scripted",
+            "models": {
+                "scripted": {
+                    "input_token_limit": 272_000,
+                    "temperature": False,
+                    "reasoning_effort": {"supported": []},
+                }
+            },
+            "offerings": [
+                {
+                    "id": "scripted",
+                    "model": "scripted",
+                    "provider": "openai",
+                    "label": "Scripted",
+                    "profile": "test",
+                }
+            ],
+        }
+    )
+    return LLMRegistry(config, providers_with_credentials=frozenset(LLMProvider))
 
 
 def _endless_model() -> FunctionModel:

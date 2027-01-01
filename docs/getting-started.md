@@ -100,9 +100,9 @@ codex -c 'cli_auth_credentials_store="file"' login
 ```
 
 See the [Codex credential storage documentation](https://learn.chatgpt.com/docs/auth#credential-storage).
-Select a **Codex** model in the UI to use this login. Backend features that use
-the registry's default model still use OpenAI and require `OPENAI_API_KEY` with
-the current configuration.
+Select a **Codex** model in the UI to use this login. The registry's default
+model is an OpenAI model, so the API does not start without `OPENAI_API_KEY`
+in the current configuration.
 
 To manage the stack directly, set `CODEX_AUTH_DIR` explicitly and use both files:
 
@@ -115,6 +115,9 @@ configuration only passes `OPENAI_API_KEY`; use the override to make Codex
 subscription credentials available inside the backend container.
 
 Model definitions and defaults live in [`backend/src/backend/features/llm/models.yml`](../backend/src/backend/features/llm/models.yml).
+`models` holds the facts of each provider model once. `offerings` lists what
+users can pick, in display order, and `default` names one of them. Offerings of
+a provider without credentials are hidden from the selector.
 
 ## Common issues
 
