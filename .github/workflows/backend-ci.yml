@@ -9,6 +9,9 @@ on:
       - "pyproject.toml"
       - "uv.lock"
       - "smelt.yml"
+      - ".env.example"
+      - "compose.yml"
+      - "scripts/export_env_example.sh"
       - ".pre-commit-config.yaml"
       - ".smelt/**"
       - "fastapi-canon.toml"
@@ -23,6 +26,9 @@ on:
       - "pyproject.toml"
       - "uv.lock"
       - "smelt.yml"
+      - ".env.example"
+      - "compose.yml"
+      - "scripts/export_env_example.sh"
       - ".pre-commit-config.yaml"
       - ".smelt/**"
       - "fastapi-canon.toml"
@@ -106,14 +112,11 @@ jobs:
       - name: Run deck-pdf tests
         run: uv run --package deck-pdf pytest libs/deck_pdf/tests/ -v
 
-      - name: Check feature structure
-        run: uv run --package backend fastapi-canon check structure
+      - name: Check structure, composition and declared errors
+        run: uv run --package backend fastapi-canon check
 
-      - name: Check composition
-        run: uv run --package backend fastapi-canon check composition
-
-      - name: Check declared application errors
-        run: uv run --package backend fastapi-canon check errors
+      - name: Check that .env.example lists the current settings
+        run: bash scripts/export_env_example.sh --check
 
       - name: Inspect table ownership and foreign keys
         run: uv run --package backend fastapi-canon db tables
