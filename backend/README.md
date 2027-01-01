@@ -8,21 +8,22 @@ Follow the [setup guide](../docs/getting-started.md) for the settings and apply 
 
 ```bash
 uv run --package backend fastapi-canon serve --reload
-uv run --package backend fastapi-canon worker --app backend.runner:runner
+uv run --package backend fastapi-canon worker --app backend.runner:create_runner
 ```
 
-Reload watches both libraries too. In Compose, `RELOAD=false` disables it.
+Reload also watches both libraries. In Compose, set `RELOAD=false` to disable it.
 
 ## Conventions
 
 - Each feature registers its routers and providers in `feature.py`. Others import what its `domain` and `application` packages export.
 - Orchestration belongs in `application/`, not in routers. `backend.presentation` holds the shared sign-in gates.
 - Declare shared errors on the narrowest router. Set a route's `name` only where the handler would shadow a builtin, as in `session.list`: names become client methods.
+- Give each `AppSettings` class an APP provider, then run `bash scripts/export_env_example.sh`.
 - Type IDs such as `SessionId` as one `NewType` everywhere, so the client's compiler rejects mix-ups.
 - Python code outside migrations has no comments. Docstrings only state an interface's contract or describe a tool to the model. Reasons for a design go into a README or `docs/`.
 - [`smelt.yml`](smelt.yml) names the layer that may import each library. Shared fakes live in [`tests/support/doubles`](tests/support/doubles).
 
-Images are uploaded to a stash per user, because a session may not exist yet, and move into the session once a message references them.
+Images wait in a stash per user until a message references them.
 
 [Session streams](../docs/session-streams.md) explains how a turn runs, survives a closed socket and is stored.
 

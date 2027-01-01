@@ -1,6 +1,6 @@
 from enum import StrEnum
 
-from pydantic import AliasChoices, Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 
 from backend.env import AppSettings
 from backend.shared.authentication import SameSitePolicy
@@ -16,58 +16,42 @@ class AuthSettings(AppSettings):
     jwt_refresh_token_cookie_name: str = "refresh_token"
     spotify_login_state_cookie_name: str = "spotify_login_state"
 
-    cookie_samesite_dev: SameSitePolicy = "lax"
-    cookie_samesite_prod: SameSitePolicy = "strict"
+    cookie_samesite_dev: SameSitePolicy = Field(
+        default="lax", description="lax, strict or none. Default: lax."
+    )
+    cookie_samesite_prod: SameSitePolicy = Field(
+        default="strict", description="lax, strict or none. Default: strict."
+    )
 
 
 class JwtSettings(AppSettings):
-    jwt_secret: SecretStr = SecretStr("dev-secret-change-me")
-    jwt_algorithm: _JwtAlgorithm = _JwtAlgorithm.HS256
+    jwt_secret: SecretStr = Field(
+        default=SecretStr("dev-secret-change-me"),
+        description=(
+            "Signs sessions and OAuth state. The default is public, so set your own "
+            "outside development: bash scripts/generate_jwt_secret.sh"
+        ),
+    )
+    jwt_algorithm: _JwtAlgorithm = Field(
+        default=_JwtAlgorithm.HS256, description="HS256 or RS256."
+    )
     jwt_access_token_expire_minutes: int = 60 * 24
     jwt_refresh_token_expire_days: int = 7
 
 
 class GoogleAuthSettings(AppSettings, env_prefix="GOOGLE_"):
     client_id: str = Field(
-        default="",
-        validation_alias=AliasChoices("GOOGLE_CLIENT_ID", "google_client_id"),
+        default="", description="Google OAuth client. Leave empty without Google."
     )
-    client_secret: SecretStr = Field(
-        default=SecretStr(""),
-        validation_alias=AliasChoices(
-            "GOOGLE_CLIENT_SECRET",
-            "google_client_secret",
-        ),
-    )
+    client_secret: SecretStr = SecretStr("")
     redirect_uri: str = Field(
         default="",
-        validation_alias=AliasChoices("GOOGLE_REDIRECT_URI", "google_redirect_uri"),
+        description="http://127.0.0.1:8000/api/v1/auth/google/callback locally.",
     )
-    authorization_endpoint: str = Field(
-        default="https://accounts.google.com/o/oauth2/v2/auth",
-        validation_alias=AliasChoices(
-            "GOOGLE_AUTHORIZATION_ENDPOINT",
-            "google_authorization_endpoint",
-        ),
-    )
-    scope: str = Field(
-        default="openid profile",
-        validation_alias=AliasChoices("GOOGLE_SCOPE", "google_scope"),
-    )
-    token_endpoint: str = Field(
-        default="https://oauth2.googleapis.com/token",
-        validation_alias=AliasChoices(
-            "GOOGLE_TOKEN_ENDPOINT",
-            "google_token_endpoint",
-        ),
-    )
-    userinfo_endpoint: str = Field(
-        default="https://openidconnect.googleapis.com/v1/userinfo",
-        validation_alias=AliasChoices(
-            "GOOGLE_USERINFO_ENDPOINT",
-            "google_userinfo_endpoint",
-        ),
-    )
+    authorization_endpoint: str = "https://accounts.google.com/o/oauth2/v2/auth"
+    scope: str = "openid profile"
+    token_endpoint: str = "https://oauth2.googleapis.com/token"
+    userinfo_endpoint: str = "https://openidconnect.googleapis.com/v1/userinfo"
     state_cookie_name: str = "oauth_state"
 
     @field_validator(

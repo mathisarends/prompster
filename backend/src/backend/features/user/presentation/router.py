@@ -11,14 +11,14 @@ from backend.shared.authentication import AuthenticatedUser
 
 router = Router(
     namespace="users",
-    prefix="/users",
+    prefix="/users/me",
     tags=["users"],
     requires=signed_in,
     raises=[errors.SESSION_INVALID],
 )
 
 
-@router.get("/me")
+@router.get("")
 async def get_me(
     current_user: Inject[AuthenticatedUser],
     service: Inject[UserService],
@@ -27,7 +27,7 @@ async def get_me(
     return to_user_me_response(user=user)
 
 
-@router.get("/me/delete-information")
+@router.get("/delete-information")
 async def get_delete_information(
     current_user: Inject[AuthenticatedUser],
     service: Inject[UserService],
@@ -38,7 +38,7 @@ async def get_delete_information(
     )
 
 
-@router.delete("/me", response=CanonResponse.empty())
+@router.delete("", response=CanonResponse.empty())
 async def delete_me(
     current_user: Inject[AuthenticatedUser],
     service: Inject[UserService],

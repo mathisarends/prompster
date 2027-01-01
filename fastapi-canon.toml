@@ -1,8 +1,19 @@
 app = "backend.main:app"
-workers = ["backend.runner:runner"]
+workers = ["backend.runner:create_runner"]
 
 [checks.composition]
 require-installed = ["backend.features"]
+require-gates = true
+public-operations = [
+    "auth.google_callback",
+    "auth.google_login",
+    "auth.logout",
+    "auth.spotify_login",
+    "auth.spotify_login_callback",
+    "llm.list_options",
+    "system.health_check",
+    "system.readiness_check",
+]
 fail-on = "warning"
 require-complete = true
 
@@ -15,13 +26,13 @@ require-complete = true
 roots = ["backend/src"]
 features = ["backend.features"]
 select = ["ALL"]
-fail-on = "warning"
+fail-on = "note"
 require-complete = true
 
 [[checks.structure.per-file-ignores]]
 rules = ["composition/unregistered-router"]
 paths = ["backend/src/backend/features/health/presentation/router.py"]
-reason = "backend.app mounts the probes on the FastAPI app, outside the /api/v1 prefix."
+reason = "False positive in 0.56.0: backend.app mounts the probes with app.include_router(), which the rule does not read."
 
 [codegen]
 version = 2
