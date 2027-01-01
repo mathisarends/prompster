@@ -3,86 +3,23 @@ project:
   exclude:
     "migrations/**": Alembic revisions are immutable history and run outside the app.
 
+# fastapi-canon checks the layers and public packages of the features. This adds what it misses.
 architecture:
   features: backend.features
+  cross_feature: {default: allow}
+  shared: [backend.shared, backend.platform, backend.presentation]
   composition_root: [backend.main, backend.app, backend.composition, backend.runner]
-  wiring:
-    - backend.features.*.feature
-    - backend.features.*.infrastructure.provider
-    - backend.platform.*.di
-
-  # A layer may also import everything that its listed layers may import.
-  layer_access: inherited
-  layers:
-    env: []
-    shared: []
-    domain: [shared]
-    application: [domain]
-    infrastructure: [env, application]
-    presentation: [env, application]
-
-  layer_modules:
-    infrastructure: [backend.platform]
-
-  # Who may import which library. Anything not listed is forbidden.
+  # Use cases reach the agent, the PDF renderer and Spotify only through ports.
   third_party:
-    everywhere: [pydantic]
-    env: [fastapi_canon, pydantic_settings]
-    application: [structlog]
-    presentation: [fastapi, fastapi_canon, starlette]
-    infrastructure:
-      - alembic
-      - cryptography
-      - dishka
-      - fastapi_canon
-      - harnessed
-      - httpx
-      - obstore
-      - pydantic_ai
-      - spotifyify
-      - sqlalchemy
-      - sqlmodel
-      - structlog
-      - yaml
-    # Only these modules, not their whole layer.
-    backend.features.auth.infrastructure.jwt: [jwt]
-    backend.features.llm.application: [pydantic_ai]
-    backend.platform.redis: [redis]
-
-  packages:
-    - match: backend.features.*
-      required: [application, domain, infrastructure, presentation]
-    - match: [backend.features.*.application, backend.features.*.domain]
-      min_imports_to_bundle: 2
-      min_importers_to_export: 2
-      test_access: mirrored
-
-  # Only intended dependencies belong here, and the graph must stay acyclic:
-  # session -> oauth_connections -> auth -> user.
-  cross_feature:
-    dependencies:
-      auth: [user]
-      oauth_connections: [auth]
-      session: [llm, oauth_connections, spotify, user]
-    exposes:
-      auth: [application, domain]
-      llm: [application, domain]
-      oauth_connections: [application]
-      spotify: [application, domain]
-      user: [domain]
+    backend.features.session.infrastructure: [agent, deck_pdf, harnessed, spotifyify]
+    backend.features.spotify.infrastructure: [spotifyify]
 
 overrides:
   - match: backend.features.*.presentation
     rules:
       modeling/prefer-project-base-class:
-        bases:
-          pydantic.BaseModel: backend.presentation.schema.Schema
+        bases: {pydantic.BaseModel: backend.presentation.schema.Schema}
   # Stream events are told apart by type, HTTP session entries by kind.
   - match: backend.features.session.presentation.schemas.streams
     rules:
       modeling/discriminator-name-convention: {name: type}
-  - match: backend.features.*.domain
-    rules:
-      complexity/excess-constructor-parameters:
-        state: off
-        reason: Entities are restored from their stored fields, which are not collaborators.

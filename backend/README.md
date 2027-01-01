@@ -21,7 +21,7 @@ Reload also watches both libraries. In Compose, set `RELOAD=false` to disable it
 - Give each `AppSettings` class an APP provider, then run `bash scripts/export_env_example.sh`.
 - Type IDs such as `SessionId` as one `NewType` everywhere, so the client's compiler rejects mix-ups.
 - Python code outside migrations has no comments. Docstrings only state an interface's contract or describe a tool to the model. Reasons for a design go into a README or `docs/`.
-- [`smelt.yml`](smelt.yml) names the layer that may import each library. Shared fakes live in [`tests/support/doubles`](tests/support/doubles).
+- [`smelt.yml`](smelt.yml) adds the boundaries Canon misses. Shared fakes live in [`tests/support/doubles`](tests/support/doubles).
 
 Images wait in a stash per user until a message references them.
 
