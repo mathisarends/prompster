@@ -11,7 +11,10 @@ from backend.features.session.presentation.schemas.streams.spotify_export import
     SpotifyExportEvent,
     SpotifyExportRetryEvent,
 )
-from backend.features.spotify import SpotifyRetry, forward_retries_to
+from backend.features.spotify.application import (
+    SpotifyRetry,
+    forward_retries_to,
+)
 
 
 async def spotify_export_events(

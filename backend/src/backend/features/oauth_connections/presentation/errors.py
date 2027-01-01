@@ -7,10 +7,10 @@ from backend.features.oauth_connections.application import (
     SpotifyTokenRevokedError,
 )
 
-SPOTIFY_CONNECTION_NOT_FOUND_ERROR = Conflict(
+SPOTIFY_CONNECTION_NOT_FOUND = Conflict(
     SpotifyConnectionNotFoundError, title="Spotify is not connected"
 )
-SPOTIFY_TOKEN_REVOKED_ERROR = Error(
+SPOTIFY_TOKEN_REVOKED = Error(
     error=SpotifyTokenRevokedError,
     status=status.HTTP_410_GONE,
     code="spotify_token_revoked",

@@ -14,7 +14,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from spotifyify import SpotifyClient
 
 from agent import AgentCheckpoint, AgentCommit, Phase as AgentPhase
-from backend.features.llm import ChatModels
+from backend.features.llm.application import ChatModels
 from backend.features.llm.domain import LLMConfig, LLMProvider, LLMRegistry
 from backend.features.session.application import (
     ActiveRun,

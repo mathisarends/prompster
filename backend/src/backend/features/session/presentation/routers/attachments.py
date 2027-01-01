@@ -7,9 +7,7 @@ from backend.features.session.application import (
     ImageUpload,
     StashImage,
 )
-from backend.features.session.presentation.errors import (
-    INVALID_IMAGE_ATTACHMENT_ERROR,
-)
+from backend.features.session.presentation import errors
 from backend.features.session.presentation.mappers.attachments import (
     to_uploaded_image_response,
 )
@@ -28,7 +26,7 @@ router = Router(
 @router.post(
     "",
     status_code=status.HTTP_201_CREATED,
-    raises=[INVALID_IMAGE_ATTACHMENT_ERROR],
+    raises=[errors.INVALID_IMAGE_ATTACHMENT],
 )
 async def upload(
     current_user: Inject[AuthenticatedUser],

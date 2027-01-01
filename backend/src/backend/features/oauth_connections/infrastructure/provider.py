@@ -1,7 +1,7 @@
 from dishka import Provider, Scope, provide
 
 from backend.env import EnvSettings
-from backend.features.auth import SpotifyLoginProvider
+from backend.features.auth.application import SpotifyLoginProvider
 from backend.features.oauth_connections.application import (
     GetSpotifyAccessToken,
     SpotifyAccountLoginProvider,

@@ -3,7 +3,7 @@ import asyncio
 import pytest
 from doubles.spotify import FakeSpotifyTrackLookup
 
-from backend.features.spotify import SpotifySearch
+from backend.features.spotify.application import SpotifySearch
 from backend.features.spotify.domain import (
     InvalidTrackUriError,
     Track,

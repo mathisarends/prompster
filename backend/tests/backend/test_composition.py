@@ -27,6 +27,8 @@ from backend.features.oauth_connections.infrastructure.settings import (
 from backend.features.spotify.infrastructure import SpotifyProvider
 from backend.platform.storage import S3StorageCredentials
 
+pytestmark = pytest.mark.usefixtures("required_settings")
+
 
 def _health_api() -> FastAPI:
     application = create_application(EnvSettings())
@@ -123,9 +125,6 @@ def test_production_logs_mask_loaded_secrets_in_plain_text(
 ) -> None:
     monkeypatch.setenv("S3_ENDPOINT_URL", "http://storage.test")
     monkeypatch.setenv("S3_ACCESS_KEY", "access")
-    monkeypatch.setenv("SPOTIFY_CLIENT_ID", "client")
-    monkeypatch.setenv("SPOTIFY_CLIENT_SECRET", "client-secret")
-    monkeypatch.setenv("SPOTIFY_REDIRECT_URI", "http://127.0.0.1:8000/callback")
     unique = request.node.callspec.indices["variable"]
     monkeypatch.setenv(variable, f"configured/{unique}+1")
     load()

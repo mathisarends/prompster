@@ -15,7 +15,7 @@ Reload watches both libraries too. In Compose, `RELOAD=false` disables it.
 
 ## Conventions
 
-- Each feature registers its routers and providers in `feature.py`. Others import only what its `__init__.py` exports, which never loads the HTTP layer.
+- Each feature registers its routers and providers in `feature.py`. Others import what its `domain` and `application` packages export.
 - Orchestration belongs in `application/`, not in routers. `backend.presentation` holds the shared sign-in gates.
 - Declare shared errors on the narrowest router. Set a route's `name` only where the handler would shadow a builtin, as in `session.list`: names become client methods.
 - Type IDs such as `SessionId` as one `NewType` everywhere, so the client's compiler rejects mix-ups.
@@ -33,9 +33,7 @@ uv run smelt policy check --active
 uv run smelt check
 uv run ruff check --no-fix --no-fix-only
 uv run ruff format --check
-uv run --package backend fastapi-canon check structure --require-complete
-uv run --package backend fastapi-canon check composition
-uv run --package backend fastapi-canon check errors
+uv run --package backend fastapi-canon check
 ```
 
 The Redis and checkpoint tests need `TEST_REDIS_URL` and `TEST_POSTGRES_URI`. Canon uses a temporary schema there. Everything else runs without configuration, thanks to a local default for `DB_URI`.
@@ -50,7 +48,7 @@ uv run --package backend fastapi-canon generate
 
 Logs go to stderr, as JSON at INFO in production and to the console at DEBUG in development. `LOG_LEVEL` overrides the level.
 
-- Requests log at INFO, even 5xx, so alert on `status >= 500`. A failed turn is one `job.failed` record, and a job over five minutes logs a warning.
+- Requests log at INFO, 5xx at ERROR or, if the exception has its own record, at WARNING. Alert on `status >= 500`. A failed turn is one `job.failed` record, and a job over five minutes logs a warning.
 - Match `X-Request-ID` to `request_id`. WebSocket calls share a `connection_id`.
 - Canon masks `prompt`, search terms, OAuth parameters and every `SecretStr` of an `AppSettings` class. Pass other secrets to `register_secrets` and never log other private data.
 - Keep Uvicorn at INFO: its WebSocket debug logs can expose cookies and messages.

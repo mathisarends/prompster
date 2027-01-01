@@ -1,9 +1,7 @@
 from fastapi_canon import Inject, Router
 
 from backend.features.health.application import ReadinessCheck
-from backend.features.health.presentation.errors import (
-    SERVICE_NOT_READY_ERROR,
-)
+from backend.features.health.presentation import errors
 from backend.features.health.presentation.schemas import (
     HealthResponse,
     ReadinessResponse,
@@ -20,7 +18,7 @@ async def health_check() -> HealthResponse:
     return HealthResponse()
 
 
-@router.get("/readiness", raises=[SERVICE_NOT_READY_ERROR])
+@router.get("/readiness", raises=[errors.SERVICE_NOT_READY])
 async def readiness_check(
     readiness: Inject[ReadinessCheck],
 ) -> ReadinessResponse:

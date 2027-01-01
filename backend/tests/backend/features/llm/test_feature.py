@@ -6,6 +6,8 @@ from fastapi_canon.integrations.database import Database
 from backend.composition import create_application
 from backend.env import EnvSettings
 
+pytestmark = pytest.mark.usefixtures("required_settings")
+
 
 def _llm_api() -> FastAPI:
     application = create_application(EnvSettings())

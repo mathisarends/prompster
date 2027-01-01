@@ -3,7 +3,11 @@ from unittest.mock import Mock
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.features.user import AuthIdentity, AuthProvider, User
+from backend.features.user.domain import (
+    AuthIdentity,
+    AuthProvider,
+    User,
+)
 from backend.features.user.infrastructure.models import (
     AuthIdentityRow,
     UserRow,

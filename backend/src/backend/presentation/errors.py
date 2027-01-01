@@ -6,6 +6,6 @@ from backend.shared.authentication import (
     SessionInvalidError,
 )
 
-AUTHENTICATION_REQUIRED_ERROR = Unauthenticated(AuthenticationRequiredError)
-FORBIDDEN_ORIGIN_ERROR = Forbidden(ForbiddenOriginError)
-SESSION_INVALID_ERROR = Unauthenticated(SessionInvalidError, title="Invalid session")
+AUTHENTICATION_REQUIRED = Unauthenticated(AuthenticationRequiredError)
+FORBIDDEN_ORIGIN = Forbidden(ForbiddenOriginError)
+SESSION_INVALID = Unauthenticated(SessionInvalidError, title="Invalid session")

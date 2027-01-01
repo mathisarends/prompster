@@ -6,14 +6,7 @@ from backend.features.session.application import (
     ExportPlaylistPdf,
     Sessions,
 )
-from backend.features.session.presentation.errors import (
-    INVALID_SPOTIFY_TRACK_URI_ERROR,
-    PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
-    PLAYLIST_TRACK_NOT_FOUND_ERROR,
-    SESSION_PLAYLIST_EMPTY_ERROR,
-    SPOTIFY_TRACK_NOT_FOUND_ERROR,
-    SPOTIFY_TRACK_YEAR_MISSING_ERROR,
-)
+from backend.features.session.presentation import errors
 from backend.features.session.presentation.identifiers import SessionId
 from backend.features.session.presentation.mappers.playlist import (
     to_playlist_track_response,
@@ -32,7 +25,7 @@ router = Router(namespace="session")
 @router.post(
     "/tracks",
     status_code=status.HTTP_201_CREATED,
-    raises=[PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR],
+    raises=[errors.PLAYLIST_TRACK_LIMIT_EXCEEDED],
 )
 async def add_track(
     session_id: SessionId,
@@ -57,10 +50,10 @@ async def add_track(
     "/tracks/spotify",
     status_code=status.HTTP_201_CREATED,
     raises=[
-        PLAYLIST_TRACK_LIMIT_EXCEEDED_ERROR,
-        INVALID_SPOTIFY_TRACK_URI_ERROR,
-        SPOTIFY_TRACK_NOT_FOUND_ERROR,
-        SPOTIFY_TRACK_YEAR_MISSING_ERROR,
+        errors.PLAYLIST_TRACK_LIMIT_EXCEEDED,
+        errors.INVALID_SPOTIFY_TRACK_URI,
+        errors.SPOTIFY_TRACK_NOT_FOUND,
+        errors.SPOTIFY_TRACK_YEAR_MISSING,
     ],
 )
 async def add_spotify_track(
@@ -78,7 +71,7 @@ async def add_spotify_track(
 
 @router.delete(
     "/tracks/{track_id}",
-    raises=[PLAYLIST_TRACK_NOT_FOUND_ERROR],
+    raises=[errors.PLAYLIST_TRACK_NOT_FOUND],
     response=CanonResponse.empty(),
 )
 async def remove_track(
@@ -97,7 +90,7 @@ async def remove_track(
 
 @router.get(
     "/playlist/pdf",
-    raises=[SESSION_PLAYLIST_EMPTY_ERROR],
+    raises=[errors.SESSION_PLAYLIST_EMPTY],
     response=CanonResponse.binary(
         "application/pdf",
         description="Playlist deck PDF.",

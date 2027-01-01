@@ -6,10 +6,7 @@ from backend.features.oauth_connections.application import (
     GetSpotifyAccessToken,
     SpotifyOAuthConnectionService,
 )
-from backend.features.oauth_connections.presentation.errors import (
-    SPOTIFY_CONNECTION_NOT_FOUND_ERROR,
-    SPOTIFY_TOKEN_REVOKED_ERROR,
-)
+from backend.features.oauth_connections.presentation import errors
 from backend.features.oauth_connections.presentation.schemas import (
     SpotifyAccessTokenResponse,
 )
@@ -63,8 +60,8 @@ async def disconnect(
 @router.get(
     "/token",
     raises=[
-        SPOTIFY_CONNECTION_NOT_FOUND_ERROR,
-        SPOTIFY_TOKEN_REVOKED_ERROR,
+        errors.SPOTIFY_CONNECTION_NOT_FOUND,
+        errors.SPOTIFY_TOKEN_REVOKED,
     ],
 )
 async def get_access_token(

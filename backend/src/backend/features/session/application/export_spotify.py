@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from backend.features.oauth_connections import (
+from backend.features.oauth_connections.application import (
     GetSpotifyAccessToken,
     SpotifyConnectionNotFoundError,
     SpotifyTokenRevokedError,
@@ -18,8 +18,8 @@ from backend.features.session.domain import (
     SessionRepository,
     SpotifyConnectionRequiredError,
 )
-from backend.features.spotify import SpotifyPlaylistCreator
-from backend.features.user import UserRepository
+from backend.features.spotify.application import SpotifyPlaylistCreator
+from backend.features.user.domain import UserRepository
 from backend.shared.scopes import UnitOfWork
 
 _NAME_PREFIX = "prompster · "

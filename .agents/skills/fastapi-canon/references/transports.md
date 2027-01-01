@@ -15,6 +15,6 @@
 Use [short scopes](resources.md) for database work between messages.
 
 For WebRTC signaling, yield one peer per viewer from `@router.webrtc(path)`.
-For MCP tools, declare `@router.mcp.tool(requires=..., raises=...)` and enable
-`Application(integrations=[Mcp()])`. Router gates and errors apply. Mount skills or a
-FastMCP server with `McpMount`.
+For MCP tools, bind `mcp = router.mcp`, declare `@mcp.tool(requires=..., raises=...)` and enable
+`Application(integrations=[Mcp()])`. Router gates and errors apply to these tools.
+`McpMount` adds skills or a FastMCP server without any gate. Protect it with `Mcp(auth=...)`.

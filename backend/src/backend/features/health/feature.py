@@ -1,10 +1,10 @@
 from fastapi_canon import Feature
 
 from backend.features.health.infrastructure import HealthProvider
-from backend.features.health.presentation import SERVICE_NOT_READY_ERROR
+from backend.features.health.presentation import errors
 
 feature = Feature(
     name="health",
     providers=[HealthProvider],
-    raises=[SERVICE_NOT_READY_ERROR],
+    raises=[errors.SERVICE_NOT_READY],
 )

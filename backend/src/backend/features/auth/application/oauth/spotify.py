@@ -6,7 +6,10 @@ from backend.features.auth.application.oauth.schemas import (
     SpotifyLoginAuthorizationRequest,
     SpotifyLoginCallbackResult,
 )
-from backend.features.user import AuthProvider, UserRepository
+from backend.features.user.domain import (
+    AuthProvider,
+    UserRepository,
+)
 from backend.shared.authentication import TokenIssuer
 
 _STATE_TOKEN_BYTES = 32

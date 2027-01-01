@@ -124,7 +124,7 @@ a provider without credentials are hidden from the selector.
 | Symptom | Check |
 | --- | --- |
 | Sign-in returns to the landing page | Frontend hostname, callback hostname, and registered redirect URI must agree. |
-| Spotify settings fail validation | Replace all `SPOTIFY_*` placeholders and generate a valid Fernet key. |
+| The backend or worker stops with `Invalid settings for SpotifyAuthSettings` | Both check their settings at startup. Replace all `SPOTIFY_*` placeholders and generate a valid Fernet key. |
 | Agent requests fail with missing credentials | Check the selected model's provider and its credentials. Default background tasks use OpenAI. |
 | A message gets no answer | The `worker` service runs the turn; check that it is up and read its logs. A turn whose worker stopped ends as interrupted within about a minute. |
 | Codex works locally but not in Docker | Use `scripts/start_codex.sh`; confirm the selected directory contains a readable `auth.json`. |

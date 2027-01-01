@@ -16,14 +16,10 @@ architecture:
   layers:
     env: []
     shared: []
-    public: []
     domain: [shared]
-    application: [domain, public]
+    application: [domain]
     infrastructure: [env, application]
     presentation: [env, application]
-
-  feature_paths:
-    public: .
 
   layer_modules:
     infrastructure: [backend.platform]
@@ -69,25 +65,13 @@ architecture:
       oauth_connections: [auth]
       session: [llm, oauth_connections, spotify, user]
     exposes:
-      auth: [public]
-      llm: [public]
-      oauth_connections: [public]
-      spotify: [public]
-      user: [public]
+      auth: [application, domain]
+      llm: [application, domain]
+      oauth_connections: [application]
+      spotify: [application, domain]
+      user: [domain]
 
 overrides:
-  - match: backend.features.*
-    rules:
-      architecture/forbidden-layer-dependency:
-        state: off
-        reason: The root of a feature re-exports names from its application and domain.
-  - match:
-      - backend.features.*.application
-      - backend.features.*.domain
-      - backend.features.*.infrastructure
-      - backend.features.*.presentation
-    rules:
-      architecture/forbidden-layer-dependency: on
   - match: backend.features.*.presentation
     style:
       bases:

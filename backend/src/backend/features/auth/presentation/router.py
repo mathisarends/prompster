@@ -15,8 +15,8 @@ from backend.features.auth.presentation.state_cookies import (
     SpotifyLoginOAuthStateCookies,
 )
 from backend.presentation import (
-    SESSION_INVALID_ERROR,
     RefreshingUser,
+    errors,
     refreshing_session,
 )
 
@@ -159,7 +159,7 @@ async def logout(
 @router.post(
     "/refresh",
     requires=refreshing_session,
-    raises=[SESSION_INVALID_ERROR],
+    raises=[errors.SESSION_INVALID],
     response=CanonResponse.empty(),
 )
 async def refresh(

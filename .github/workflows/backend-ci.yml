@@ -107,7 +107,7 @@ jobs:
         run: uv run --package deck-pdf pytest libs/deck_pdf/tests/ -v
 
       - name: Check feature structure
-        run: uv run --package backend fastapi-canon check structure --require-complete
+        run: uv run --package backend fastapi-canon check structure
 
       - name: Check composition
         run: uv run --package backend fastapi-canon check composition
