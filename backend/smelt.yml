@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.42.0/docs/schema/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.43.0/docs/schema/smelt.schema.json
 project:
   exclude:
     "migrations/**": Alembic revisions are immutable history and run outside the app.
@@ -73,13 +73,14 @@ architecture:
 
 overrides:
   - match: backend.features.*.presentation
-    style:
-      bases:
-        pydantic.BaseModel: backend.presentation.schema.Schema
+    rules:
+      modeling/prefer-project-base-class:
+        bases:
+          pydantic.BaseModel: backend.presentation.schema.Schema
   # Stream events are told apart by type, HTTP session entries by kind.
   - match: backend.features.session.presentation.schemas.streams
-    style:
-      discriminator_name: type
+    rules:
+      modeling/discriminator-name-convention: {name: type}
   - match: backend.features.*.domain
     rules:
       complexity/excess-constructor-parameters:

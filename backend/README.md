@@ -30,7 +30,7 @@ Images wait in a stash per user until a message references them.
 ## Check a change
 
 ```bash
-uv run smelt policy check --active
+uv run smelt style sync --check --active
 uv run smelt check
 uv run ruff check --no-fix --no-fix-only
 uv run ruff format --check

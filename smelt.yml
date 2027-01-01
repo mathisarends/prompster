@@ -1,14 +1,7 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.42.0/docs/schema/smelt.schema.json
-# Shared policy for the uv workspace. Member architectures live in
-# backend/smelt.yml, libs/agent/smelt.yml and libs/deck_pdf/smelt.yml.
-#
-# .smelt/base.yml holds the shared Smelt Policy. This file adds what only this
-# project knows and where it deviates. `smelt policy sync` updates it.
-version: 5
-extends: [.smelt/base.yml]
-extensions:
-  - .smelt/rules/*.py
-  - package:smelt-cli/dishka
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.43.0/docs/schema/smelt.schema.json
+version: 6
+extends: [.smelt/style.yml]
+extensions: [.smelt/rules/*.py, package:smelt-cli/dishka]
 
 project:
   workspace: uv
@@ -16,60 +9,59 @@ project:
   test_roots: [tests]
 
 architecture:
-  import_graph:
-    cycles: {extend: [features, layers, siblings]}
+  import_graph: {cycles: [modules, features, layers, siblings]}
   members:
     backend: {may_depend_on: [libs/agent, libs/deck_pdf]}
-
-style:
-  imports: {style: absolute}
-  # The client groups the Spotify API: client.playlists.create(...).
-  navigation:
-    namespace_types:
-      - backend.features.auth.infrastructure.settings.GoogleAuthSettings
-      - backend.features.auth.infrastructure.settings.JwtSettings
-      - backend.features.oauth_connections.infrastructure.settings.SpotifyAuthSettings
-      - spotifyify.SpotifyClient
-  future_annotations: forbid
-  forbidden_names: {extend: [manager, managers]}
-  file_naming: {compose_basename: compose}
-
-docs:
-  # Human documentation. Agent skills are installed by their tools and prompts
-  # under libs/agent/src are read by the model.
-  markdown:
-    - README.md
-    - backend/README.md
-    - frontend/README.md
-    - "libs/*/README.md"
-    - "docs/**/*.md"
-  allow:
-    extend:
-      - frontend/README.md
-      - docs/getting-started.md
-      - docs/migration.md
-      - docs/session-streams.md
-      - docs/translations.md
-      - docs/reviews/lit-frontend/README.md
-      # Prompts that the agent loads at runtime.
-      - libs/agent/src/agent/instructions.md
-      - libs/agent/src/agent/conversation/compaction.md
-      - libs/agent/src/agent/review/critic.md
-  prose_budgets:
-    libs/deck_pdf/README.md: 300
-    docs/getting-started.md: 1000
-    docs/migration.md: 500
-    docs/session-streams.md: 500
-    docs/translations.md: 300
 
 tests:
   layout: mirror
   mirror: '{root}/{path}/test_{module}.py'
   forbidden_mock_paths: ['**/tests/**/domain/**']
 
+docs:
+  allow:
+    - README.md
+    - "{member}/README.md"
+    - frontend/README.md
+    - docs/getting-started.md
+    - docs/migration.md
+    - docs/session-streams.md
+    - docs/translations.md
+    - docs/reviews/lit-frontend/README.md
+    - "**/skills/**/*.md"
+    # Prompts that the agent loads at runtime.
+    - libs/agent/src/agent/instructions.md
+    - libs/agent/src/agent/conversation/compaction.md
+    - libs/agent/src/agent/review/critic.md
+  prose_budgets:
+    "**/README.md": 400
+    libs/deck_pdf/README.md: 300
+    docs/getting-started.md: 1000
+    docs/migration.md: 500
+    docs/session-streams.md: 500
+    docs/translations.md: 300
+
 rules:
-  docs/missing-document-budget: on
-  layout/forbidden-nested-class: on
+  architecture/import-cycle: on
+  architecture/unclassified-module: on
+  architecture/uncovered-source: on
+  api/excess-package-import-paths: on
+  api/missing-facade-export: on
   project/feature-registration: on
-  # Library checks that the shared policy leaves to each project.
+  visibility/foreign-private-access: on
+  docs/excess-instruction-words: {max: 250}
   dishka/redundant-provider: on
+  layout/import-style-convention: {style: absolute}
+  layout/module-name-convention: {forbidden_names: {extend: [manager, managers]}}
+  layout/file-name-convention: {compose_basename: compose}
+  typing/forbidden-future-annotations: {mode: forbid}
+  api/misplaced-dunder-all: on
+  complexity/inline-constructor-receiver: on
+  modeling/duplicate-str-enum: on
+  complexity/excess-attribute-depth:
+    # Settings hold secrets, and the client groups its API: client.playlists.create(...).
+    namespace_types:
+      - backend.features.auth.infrastructure.settings.GoogleAuthSettings
+      - backend.features.auth.infrastructure.settings.JwtSettings
+      - backend.features.oauth_connections.infrastructure.settings.SpotifyAuthSettings
+      - spotifyify.SpotifyClient
