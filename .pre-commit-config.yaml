@@ -7,9 +7,9 @@ repos:
         language: system
         types_or: [python, pyi, markdown]
         require_serial: true
-      - id: smelt-policy
-        name: smelt policy
-        entry: uv run --frozen smelt policy check --active
+      - id: smelt-style
+        name: smelt style
+        entry: uv run --frozen smelt style sync --check --active
         language: system
         pass_filenames: false
         always_run: true
